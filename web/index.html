@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Imperial Simulator</title>
+<meta name="description" content="A walkable, stylised 1:1 Imperial College South Kensington campus in your browser. Ride up Queen's Tower, cross Exhibition Road, race to your lecture.">
+<meta name="theme-color" content="#0b1530">
+<!-- Sharing cards (X, WhatsApp, iMessage, Slack). Set the address with: python3 tools/set_site_url.py https://your-site -->
+<link rel="canonical" href="https://imperial-simulator.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Imperial Simulator">
+<meta property="og:url" content="https://imperial-simulator.pages.dev/">
+<meta property="og:title" content="Imperial Simulator">
+<meta property="og:description" content="Walk Imperial College's South Kensington campus in your browser. Ride up Queen's Tower, cross Exhibition Road, race to your lecture.">
+<meta property="og:image" content="https://imperial-simulator.pages.dev/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Queen's Tower and the South Kensington campus, built in a stylised 3D style">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Imperial Simulator">
+<meta name="twitter:description" content="Walk Imperial College's South Kensington campus in your browser. Ride up Queen's Tower, cross Exhibition Road, race to your lecture.">
+<meta name="twitter:image" content="https://imperial-simulator.pages.dev/og-image.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/utils/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js"
+} }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="boot" class="boot"></div>
+
+<div id="title" class="title loading">
+  <div class="title-inner">
+    <h1><span>Imperial</span> <span>Simulator</span></h1>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="menu">
+      <button id="play" class="pill primary">Play</button>
+      <button id="custom" class="pill">Customize character</button>
+    </div>
+    <p id="title-note" class="title-note"></p>
+  </div>
+  <div class="fact" id="fact"></div>
+  <div class="corner-credit">Student project · © OpenStreetMap contributors</div>
+</div>
+
+<div id="hud" class="hud hidden">
+  <div class="mm-wrap"><canvas id="minimap" width="264" height="264"></canvas><div class="mm-label" id="mm-label"></div></div>
+  <div class="clock"><b id="time">--:--</b><span id="weather">LONDON</span></div>
+  <div class="place"><b id="place"></b><span id="zone"></span></div>
+  <button id="gear" class="gear" aria-label="Settings">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.6-.1-1.2 1.9-1.5-1.9-3.3-2.3.9a7.6 7.6 0 0 0-2-1.2L15.4 3h-3.8l-.4 2.4c-.7.3-1.4.7-2 1.2l-2.3-.9L5 9l1.9 1.5a7 7 0 0 0 0 2.4L5 14.5l1.9 3.3 2.3-.9c.6.5 1.3.9 2 1.2l.4 2.4h3.8l.4-2.4c.7-.3 1.4-.7 2-1.2l2.3.9 1.9-3.3-1.9-1.5Z"/></svg>
+  </button>
+  <div class="prompt hidden" id="prompt"></div>
+  <div class="dash hidden" id="dash">
+    <div class="dash-title">LECTURE DASH</div>
+    <div class="dash-target" id="dash-target"></div>
+    <div class="dash-time" id="dash-time">0:00.0</div>
+    <div class="dash-par" id="dash-par"></div>
+    <div class="dash-arrow" id="dash-arrow">▲</div>
+  </div>
+  <div class="hints" id="hints"><span><kbd>L</kbd> lecture dash</span><span><kbd>M</kbd> map</span><span><kbd>E</kbd> bike</span><span><kbd>P</kbd> photo</span></div>
+  <div class="toast" id="toast"></div>
+  <div class="fps hidden" id="fps"></div>
+  <div class="corner-credit">© OpenStreetMap contributors</div>
+</div>
+
+<div id="bigmap" class="overlay hidden">
+  <canvas id="mapcanvas"></canvas>
+  <div class="map-help">Click anywhere to teleport · <kbd>M</kbd> or <kbd>Esc</kbd> to close</div>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="tabs"><button data-tab="controls" class="on">Controls</button><button data-tab="display">Display</button><button data-tab="about">About</button></div>
+    <div class="tab" data-tab="controls">
+      <h3>Move</h3>
+      <div class="keys">
+        <span>Walk</span><kbd>W A S D</kbd><span>Sprint</span><kbd>Shift</kbd><span>Jump</span><kbd>Space</kbd>
+        <span>Bike on / off</span><kbd>E</kbd><span>Ride up Queen's Tower</span><kbd>E</kbd>
+      </div>
+      <h3>Camera</h3>
+      <div class="keys"><span>Look</span><kbd>Mouse</kbd><span>Zoom</span><kbd>Wheel</kbd><span>First person</span><kbd>V</kbd></div>
+      <h3>World</h3>
+      <div class="keys"><span>Map and teleport</span><kbd>M</kbd><span>Lecture dash</span><kbd>L</kbd><span>Save a photo</span><kbd>P</kbd><span>Minimap north-up</span><kbd>Y</kbd><span>Show FPS</span><kbd>`</kbd></div>
+    </div>
+    <div class="tab hidden" data-tab="display">
+      <label>Quality <select id="opt-quality"><option value="high">High</option><option value="low">Low (faster)</option></select></label>
+      <label>Time of day <select id="opt-time"><option value="live">Live London time</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+      <label>Weather <select id="opt-weather"><option value="live">Live London weather</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
+      <label>Season <select id="opt-season"><option value="live">Live</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></label>
+      <label class="check"><input type="checkbox" id="opt-invert"> Invert mouse Y</label>
+    </div>
+    <div class="tab hidden" data-tab="about">
+      <p>A walkable, stylised model of Imperial College London's South Kensington campus. Buildings, paths, parks, trees and street furniture come from OpenStreetMap; heights come from floor counts.</p>
+      <p>Map data © OpenStreetMap contributors, available under the Open Database Licence. Weather from Open-Meteo.</p>
+    </div>
+    <div class="panel-buttons">
+      <button id="btn-character" class="pill">Character</button>
+      <button id="btn-menu" class="pill">Main menu</button>
+      <button id="btn-resume" class="pill primary">Resume</button>
+    </div>
+  </div>
+</div>
+
+<div id="avatar" class="overlay hidden see-through">
+  <div class="panel side">
+    <h2>Who are you?</h2>
+    <p class="sub">Every Imperial student starts somewhere. Drag to spin.</p>
+    <label>Name <input id="av-name" maxlength="18" placeholder="Your name"></label>
+    <div class="opt-row"><span>Skin</span><div class="swatches" id="av-skin"></div></div>
+    <div class="opt-row"><span>Hair</span><div class="chips" id="av-hair"></div></div>
+    <div class="opt-row"><span>Hair colour</span><div class="swatches" id="av-hairc"></div></div>
+    <div class="opt-row"><span>Top</span><div class="chips" id="av-top"></div></div>
+    <div class="opt-row"><span>Top colour</span><div class="swatches" id="av-topc"></div></div>
+    <div class="opt-row"><span>Trousers</span><div class="swatches" id="av-legc"></div></div>
+    <div class="panel-buttons">
+      <button id="av-random" class="pill">Randomise</button>
+      <button id="av-done" class="pill primary">Looks right</button>
+    </div>
+  </div>
+</div>
+
+<div id="touch" class="touch hidden">
+  <div class="stick" id="stick"><i id="stick-knob"></i></div>
+  <div class="tbtns">
+    <button id="t-jump">Jump</button>
+    <button id="t-act">E</button>
+    <button id="t-run">Run</button>
+    <button id="t-map">Map</button>
+    <button id="t-dash">Dash</button>
+    <button id="t-photo">Photo</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+// Builds the campus from world.json: ground, parks, roads, buildings, walls, trees and street furniture.
+// Also answers questions about the world: collisions, ground height, place names.
+import * as THREE from 'three';
+import {
+  BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
+  BOX, CYL, centroidOf, pointInRing,
+} from './geom.js';
+
+const AREA_KINDS = ['park', 'grass', 'garden', 'pitch', 'water', 'paved', 'parking', 'wood', 'construction', 'playground', 'track'];
+const AREA_STYLE = {
+  park: ['#8db562', 1], grass: ['#97bc69', 1], garden: ['#87ae5c', 1], wood: ['#77a153', 1],
+  pitch: ['#74aa5f', 2], playground: ['#cba77d', 2], track: ['#b4664f', 2],
+  water: ['#5f93ba', 3], paved: ['#d8d1c3', 4], parking: ['#aba79f', 4], construction: ['#c4b69c', 4],
+};
+// road classes from build_world.py: 0 major, 1 minor, 2 service, 3 pedestrian street, 4 footway, 5 steps, 6 cycleway, 7 gravel, 8 Exhibition Road
+const ROAD_COLOR = ['#5b5e66', '#66696f', '#74767b', '#d4cdbf', '#e1dacc', '#c8c1b3', '#8e9095', '#d8c9a4', '#d3cabc'];
+const GROUND = '#c9c2b5';
+const PAVEMENT = '#d8d1c4';
+const MARKING = '#efeee9';
+const BARRIER_STYLE = [
+  { h: 1.6, t: 0.32, c: '#b8a48a' }, // wall
+  { h: 1.2, t: 0.07, c: '#2a2c31' }, // fence / railings
+  { h: 1.35, t: 0.9, c: '#557f3f' }, // hedge
+  { h: 0.9, t: 0.45, c: '#a39b8c' }, // retaining wall
+];
+export const SEASONS = {
+  spring: { crowns: ['#8fbf5a', '#7fb24f', '#9cc766', '#86b955', '#a7cf72'], scale: 0.95 },
+  summer: { crowns: ['#5f8f45', '#6b9a4c', '#557f3d', '#4f7a3a', '#668f47'], scale: 1.0 },
+  autumn: { crowns: ['#c7862f', '#d49a3a', '#b9692b', '#a8562a', '#cfae4a', '#8a8f3e', '#6b8a40', '#b87a3a'], scale: 0.95 },
+  winter: { crowns: ['#8b7c69', '#7e705f', '#958670', '#6f6a5c'], scale: 0.72 },
+};
+export const STEP_UP = 1.45;
+
+const TORUS = new THREE.TorusGeometry(0.33, 0.03, 5, 14);
+const HEMI = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+const SPHERE = new THREE.SphereGeometry(1, 10, 8);
+
+const PROPS = {
+  bench: () => mergeParts([
+    part(BOX, '#8a6b4d', { y: 0.46, sx: 1.7, sy: 0.07, sz: 0.42 }),
+    part(BOX, '#8a6b4d', { y: 0.76, z: -0.2, rx: -0.12, sx: 1.7, sy: 0.42, sz: 0.06 }),
+    part(BOX, '#34373c', { x: -0.72, y: 0.23, sx: 0.07, sy: 0.46, sz: 0.42 }),
+    part(BOX, '#34373c', { x: 0.72, y: 0.23, sx: 0.07, sy: 0.46, sz: 0.42 }),
+  ]),
+  bin: () => mergeParts([
+    part(CYL(0.24, 0.22, 0.95, 10), '#2f3b34', { y: 0.475 }),
+    part(CYL(0.26, 0.26, 0.06, 10), '#46524a', { y: 0.97 }),
+  ]),
+  postbox: () => mergeParts([
+    part(CYL(0.26, 0.26, 1.2, 12), '#c4202a', { y: 0.72 }),
+    part(CYL(0.29, 0.29, 0.12, 12), '#c4202a', { y: 1.38 }),
+    part(HEMI, '#c4202a', { y: 1.44, sx: 0.29, sy: 0.13, sz: 0.29 }),
+    part(CYL(0.28, 0.3, 0.12, 12), '#1d1f22', { y: 0.06 }),
+    part(BOX, '#1d1f22', { y: 1.12, z: 0.25, sx: 0.22, sy: 0.04, sz: 0.05 }),
+  ]),
+  phonebox: () => {
+    const p = [
+      part(BOX, '#c4202a', { y: 1.25, sx: 0.96, sy: 2.5, sz: 0.96 }),
+      part(BOX, '#c4202a', { y: 2.58, sx: 1.04, sy: 0.18, sz: 1.04 }),
+    ];
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2, sx = Math.sin(a) * 0.49, sz = Math.cos(a) * 0.49;
+      p.push(part(BOX, '#2b3540', { x: sx, z: sz, y: 1.32, ry: a, sx: 0.66, sy: 1.5, sz: 0.02 }));
+      p.push(part(BOX, '#f0ede4', { x: sx, z: sz, y: 2.33, ry: a, sx: 0.6, sy: 0.12, sz: 0.02 }));
+    }
+    return mergeParts(p);
+  },
+  bikedock: () => {
+    const p = [part(BOX, '#5a5d62', { y: 0.82, sx: 6, sy: 0.1, sz: 0.1 })];
+    for (let k = 0; k < 5; k++) {
+      const x = -2.4 + k * 1.2;
+      p.push(part(TORUS, '#1f2024', { x, y: 0.34, z: 0.55, ry: Math.PI / 2 }));
+      p.push(part(TORUS, '#1f2024', { x, y: 0.34, z: -0.45, ry: Math.PI / 2 }));
+      p.push(part(BOX, '#d0262c', { x, y: 0.62, z: 0.05, sx: 0.06, sy: 0.06, sz: 1.0 }));
+      p.push(part(BOX, '#d0262c', { x, y: 0.5, z: -0.25, sx: 0.06, sy: 0.45, sz: 0.06 }));
+      p.push(part(BOX, '#222222', { x, y: 0.8, z: -0.28, sx: 0.12, sy: 0.05, sz: 0.24 }));
+      p.push(part(BOX, '#2a2b2f', { x, y: 0.95, z: 0.48, sx: 0.5, sy: 0.04, sz: 0.04 }));
+    }
+    return mergeParts(p);
+  },
+  bikerack: () => mergeParts([
+    part(BOX, '#585b60', { x: -0.33, y: 0.39, sx: 0.05, sy: 0.78, sz: 0.05 }),
+    part(BOX, '#585b60', { x: 0.33, y: 0.39, sx: 0.05, sy: 0.78, sz: 0.05 }),
+    part(BOX, '#585b60', { y: 0.78, sx: 0.71, sy: 0.05, sz: 0.05 }),
+  ]),
+  lamp: () => mergeParts([
+    part(CYL(0.05, 0.08, 5.2, 6), '#2b2e34', { y: 2.6 }),
+    part(CYL(0.13, 0.15, 0.5, 8), '#2b2e34', { y: 0.25 }),
+    part(BOX, '#2b2e34', { y: 5.08, z: 0.25, sx: 0.05, sy: 0.05, sz: 0.5 }),
+  ]),
+  busstop: () => mergeParts([
+    part(BOX, '#3a3d42', { y: 2.5, sx: 3.6, sy: 0.1, sz: 1.5 }),
+    part(BOX, '#a9c2d0', { y: 1.3, z: -0.68, sx: 3.6, sy: 2.2, sz: 0.04 }),
+    part(BOX, '#3a3d42', { x: -1.75, y: 1.25, z: -0.68, sx: 0.07, sy: 2.5, sz: 0.07 }),
+    part(BOX, '#3a3d42', { x: 1.75, y: 1.25, z: -0.68, sx: 0.07, sy: 2.5, sz: 0.07 }),
+    part(BOX, '#3a3d42', { x: -1.75, y: 1.25, z: 0.6, sx: 0.07, sy: 2.5, sz: 0.07 }),
+    part(BOX, '#6b6e73', { y: 0.5, z: -0.45, sx: 1.6, sy: 0.06, sz: 0.3 }),
+    part(CYL(0.04, 0.04, 2.9, 6), '#555a60', { x: 2.3, y: 1.45, z: 0.4 }),
+    part(BOX, '#d1232a', { x: 2.3, y: 2.75, z: 0.4, sx: 0.5, sy: 0.5, sz: 0.06 }),
+  ]),
+  drinking: () => mergeParts([part(BOX, '#9b978e', { y: 0.475, sx: 0.3, sy: 0.95, sz: 0.3 })]),
+  statue: () => mergeParts([
+    part(BOX, '#cdc5b4', { y: 0.95, sx: 1.3, sy: 1.9, sz: 1.3 }),
+    part(CYL(0.28, 0.34, 1.5, 8), '#5a4f3f', { y: 2.65 }),
+    part(SPHERE, '#5a4f3f', { y: 3.55, sx: 0.2, sy: 0.2, sz: 0.2 }),
+  ]),
+  picnic: () => mergeParts([
+    part(BOX, '#8a6b4d', { y: 0.74, sx: 1.8, sy: 0.06, sz: 0.75 }),
+    part(BOX, '#8a6b4d', { y: 0.44, z: 0.62, sx: 1.8, sy: 0.05, sz: 0.28 }),
+    part(BOX, '#8a6b4d', { y: 0.44, z: -0.62, sx: 1.8, sy: 0.05, sz: 0.28 }),
+    part(BOX, '#6f563e', { x: -0.7, y: 0.37, sx: 0.06, sy: 0.74, sz: 1.5 }),
+    part(BOX, '#6f563e', { x: 0.7, y: 0.37, sx: 0.06, sy: 0.74, sz: 1.5 }),
+  ]),
+  fountain: () => mergeParts([
+    part(CYL(1.6, 1.7, 0.55, 16), '#cfc7b6', { y: 0.275 }),
+    part(CYL(1.45, 1.45, 0.05, 16), '#6b9cc1', { y: 0.53 }),
+    part(CYL(0.16, 0.22, 1.3, 8), '#cfc7b6', { y: 0.9 }),
+  ]),
+};
+
+const CELL = 16;
+const ckey = (ix, iz) => (ix + 4096) * 8192 + (iz + 4096);
+const EMPTY = [];
+
+class Colliders {
+  constructor() { this.polys = []; this.cells = new Map(); }
+
+  add(ring, y0, y1, tag) {
+    if (ringArea(ring) < 0) ring = ring.slice().reverse();
+    const p = { ring, y0, y1, tag, x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+    for (const [x, z] of ring) {
+      if (x < p.x0) p.x0 = x; if (x > p.x1) p.x1 = x;
+      if (z < p.z0) p.z0 = z; if (z > p.z1) p.z1 = z;
+    }
+    this.polys.push(p);
+    for (let ix = Math.floor(p.x0 / CELL); ix <= Math.floor(p.x1 / CELL); ix++) {
+      for (let iz = Math.floor(p.z0 / CELL); iz <= Math.floor(p.z1 / CELL); iz++) {
+        const k = ckey(ix, iz);
+        let a = this.cells.get(k);
+        if (!a) this.cells.set(k, (a = []));
+        a.push(p);
+      }
+    }
+    return p;
+  }
+
+  remove(p) {
+    this.polys = this.polys.filter((q) => q !== p);
+    for (const [k, a] of this.cells) {
+      const i = a.indexOf(p);
+      if (i >= 0) a.splice(i, 1);
+      if (!a.length) this.cells.delete(k);
+    }
+  }
+
+  inside(x, z, y) {
+    for (const p of this.cells.get(ckey(Math.floor(x / CELL), Math.floor(z / CELL))) || EMPTY) {
+      if (y >= p.y0 - 0.05 && y < p.y1 && x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && pointInRing(x, z, p.ring)) return p;
+    }
+    return null;
+  }
+
+  resolve(pos, r) {
+    const seen = new Set();
+    for (let ix = Math.floor((pos.x - r) / CELL); ix <= Math.floor((pos.x + r) / CELL); ix++) {
+      for (let iz = Math.floor((pos.z - r) / CELL); iz <= Math.floor((pos.z + r) / CELL); iz++) {
+        for (const p of this.cells.get(ckey(ix, iz)) || EMPTY) {
+          if (seen.has(p)) continue;
+          seen.add(p);
+          if (pos.y < p.y0 - 0.05 || pos.y >= p.y1) continue;
+          if (pos.x < p.x0 - r || pos.x > p.x1 + r || pos.z < p.z0 - r || pos.z > p.z1 + r) continue;
+          this.pushOut(pos, r, p);
+        }
+      }
+    }
+  }
+
+  pushOut(pos, r, p) {
+    const ring = p.ring;
+    const n = ring.length;
+    const inside = pointInRing(pos.x, pos.z, ring);
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const [ax, az] = ring[i];
+      const [bx, bz] = ring[(i + 1) % n];
+      const dx = bx - ax, dz = bz - az;
+      const L2 = dx * dx + dz * dz;
+      if (L2 < 1e-9) continue;
+      let t = ((pos.x - ax) * dx + (pos.z - az) * dz) / L2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = ax + t * dx, qz = az + t * dz;
+      const d = Math.hypot(pos.x - qx, pos.z - qz);
+      if (inside) {
+        if (!best || d < best.d) best = { d, qx, qz, dx, dz, L: Math.sqrt(L2) };
+      } else if (d < r) {
+        if (d > 1e-6) {
+          pos.x = qx + ((pos.x - qx) / d) * r;
+          pos.z = qz + ((pos.z - qz) / d) * r;
+        } else {
+          const L = Math.sqrt(L2);
+          pos.x = qx + (dz / L) * r;
+          pos.z = qz - (dx / L) * r;
+        }
+      }
+    }
+    if (inside && best) {
+      pos.x = best.qx + (best.dz / best.L) * (r + 0.02);
+      pos.z = best.qz - (best.dx / best.L) * (r + 0.02);
+    }
+  }
+}
+
+function hash(i, k = 0) {
+  const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+export class World {
+  constructor(data, { quality = 'high', season = 'summer' } = {}) {
+    this.data = data;
+    this.quality = quality;
+    this.group = new THREE.Group();
+    this.bounds = data.bounds;
+    this.platforms = [];
+    this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
+    this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.lampHeadMat = new THREE.MeshLambertMaterial({ color: '#f6edd6', emissive: '#ffcf86', emissiveIntensity: 0 });
+    this.buildingMat = makeBuildingMaterial();
+    this.buildGround();
+    this.buildBuildings();
+    this.buildBarriers();
+    this.buildTrees(season);
+    this.buildFurniture();
+    this.buildColliders();
+    this.buildPlaces();
+  }
+
+  // ---------------------------------------------------------------- ground, parks and roads
+  buildGround() {
+    const d = this.data;
+    const layers = {};
+    const L = (name) => (layers[name] ||= new FlatBuilder());
+    L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
+    for (const a of d.areas) {
+      const kind = AREA_KINDS[a.k];
+      const [color, layer] = AREA_STYLE[kind];
+      L('area' + layer).poly(a.r.map(ringOf), 0.01 * layer, rgb(color));
+    }
+    this.roadNames = new Map();
+    for (const r of d.roads) {
+      const pts = ringOf(r.p);
+      if (pts.length < 2) continue;
+      if (r.s) L('pave').ribbon(pts, r.w + 6, 0.05, rgb(PAVEMENT));
+      if (r.k <= 2 || r.k === 8) L('road').ribbon(pts, r.w, 0.06, rgb(ROAD_COLOR[r.k]));
+      else L('path').ribbon(pts, r.w, 0.08, rgb(ROAD_COLOR[r.k]));
+      if ((r.k === 0 || r.k === 1) && r.w >= 7) L('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
+      if (r.n != null) {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [ax, az] = pts[i];
+          const [bx, bz] = pts[i + 1];
+          const x0 = Math.min(ax, bx) - 15, x1 = Math.max(ax, bx) + 15, z0 = Math.min(az, bz) - 15, z1 = Math.max(az, bz) + 15;
+          for (let ix = Math.floor(x0 / 32); ix <= Math.floor(x1 / 32); ix++) {
+            for (let iz = Math.floor(z0 / 32); iz <= Math.floor(z1 / 32); iz++) {
+              const k = ckey(ix, iz);
+              let arr = this.roadNames.get(k);
+              if (!arr) this.roadNames.set(k, (arr = []));
+              arr.push([ax, az, bx, bz, r.n, r.w]);
+            }
+          }
+        }
+      }
+    }
+    const order = ['base', 'area1', 'area2', 'area3', 'area4', 'pave', 'road', 'mark', 'path'];
+    order.forEach((name, i) => {
+      if (layers[name]) this.group.add(layers[name].mesh(this.flatMat, -100 + i));
+    });
+  }
+
+  // ---------------------------------------------------------------- buildings
+  buildBuildings() {
+    const chunks = new Map();
+    for (const b of this.data.buildings) {
+      const k = ckey(Math.floor(b.r[0][0] / 200), Math.floor(b.r[0][1] / 200));
+      let bb = chunks.get(k);
+      if (!bb) chunks.set(k, (bb = new BuildingBuilder()));
+      bb.addBuilding(b);
+    }
+    for (const bb of chunks.values()) this.addBuilt(bb);
+  }
+
+  addBuilt(bb, cast = true) {
+    if (!bb.vertexCount) return null;
+    const mesh = new THREE.Mesh(bb.geometry(), this.buildingMat);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  buildBarriers() {
+    const bb = new BuildingBuilder();
+    for (const b of this.data.barriers) {
+      const st = BARRIER_STYLE[b.k] || BARRIER_STYLE[0];
+      const pts = ringOf(b.p);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i];
+        const [cx, cz] = pts[i + 1];
+        const len = Math.hypot(cx - ax, cz - az);
+        if (len < 0.2) continue;
+        const nx = (-(cz - az) / len) * st.t * 0.5, nz = ((cx - ax) / len) * st.t * 0.5;
+        let ring = [[ax + nx, az + nz], [cx + nx, cz + nz], [cx - nx, cz - nz], [ax - nx, az - nz]];
+        if (ringArea(ring) < 0) ring = ring.reverse();
+        bb.addBuilding({ r: [ring.flat()], h: st.h, c: st.c, rc: st.c, w: 0 });
+      }
+    }
+    const mesh = this.addBuilt(bb, false);
+    if (mesh) mesh.castShadow = this.quality === 'high';
+  }
+
+  // ---------------------------------------------------------------- trees
+  buildTrees(season) {
+    const T = this.data.trees;
+    const n = T.length / 4;
+    const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
+    trunkGeo.translate(0, 0.5, 0);
+    const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'high' ? 1 : 0);
+    const blobGeo = new THREE.IcosahedronGeometry(1, 0);
+    const trunkMat = new THREE.MeshLambertMaterial({ color: '#6e5646' });
+    const crownMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
+    this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
+    this.crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
+    this.blobs = new THREE.InstancedMesh(blobGeo, crownMat, n);
+    for (const m of [this.trunks, this.crowns, this.blobs]) {
+      m.castShadow = this.quality === 'high';
+      m.receiveShadow = true;
+      this.group.add(m);
+    }
+    this.setSeason(season);
+  }
+
+  setSeason(name) {
+    const S = SEASONS[name] || SEASONS.summer;
+    if (this.season === name) return;
+    this.season = name;
+    const T = this.data.trees;
+    const n = T.length / 4;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    const col = new THREE.Color();
+    const Y = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < n; i++) {
+      const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale;
+      const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
+      q.identity();
+      this.trunks.setMatrixAt(i, m.compose(p.set(x, 0, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
+      q.setFromAxisAngle(Y, r1 * Math.PI * 2);
+      this.crowns.setMatrixAt(i, m.compose(p.set(x, h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
+      col.set(S.crowns[Math.floor(r2 * S.crowns.length)]);
+      this.crowns.setColorAt(i, col);
+      const a = r3 * Math.PI * 2, d = cr * 0.55;
+      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
+      col.multiplyScalar(0.88);
+      this.blobs.setColorAt(i, col);
+    }
+    for (const mesh of [this.trunks, this.crowns, this.blobs]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }
+
+  // ---------------------------------------------------------------- furniture
+  buildFurniture() {
+    const F = this.data.furniture;
+    const kinds = this.data.furnitureKinds;
+    const byKind = new Map();
+    for (let i = 0; i < F.length; i += 4) {
+      const kind = kinds[F[i]];
+      if (!byKind.has(kind)) byKind.set(kind, []);
+      byKind.get(kind).push([F[i + 1], F[i + 2], F[i + 3]]);
+    }
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+    const Y = new THREE.Vector3(0, 1, 0);
+    const high = this.quality === 'high';
+    for (const [kind, list] of byKind) {
+      const make = PROPS[kind];
+      if (!make) continue;
+      const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
+      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, 0, z), q.setFromAxisAngle(Y, a), s)));
+      mesh.castShadow = high && kind !== 'lamp' && kind !== 'bikerack';
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      this.group.add(mesh);
+      if (kind === 'lamp') {
+        const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.22, 0.34), this.lampHeadMat, list.length);
+        const off = new THREE.Vector3();
+        list.forEach(([x, z, a], j) => {
+          off.set(0, 4.94, 0.5).applyAxisAngle(Y, a);
+          heads.setMatrixAt(j, m.compose(p.set(x + off.x, off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
+        });
+        heads.computeBoundingSphere();
+        this.group.add(heads);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- collisions and walkable platforms
+  buildColliders() {
+    this.col = new Colliders();
+    const qt = this.data.landmarks.queensTower;
+    for (const c of this.data.colliders) {
+      const ring = ringOf(c.p);
+      let top = c.h;
+      const [cx, cz] = centroidOf(ring);
+      if (qt && Math.hypot(cx - qt.x, cz - qt.z) < 4) top = 60; // you can stand on the tower's gallery
+      this.col.add(ring, 0, top, { cx, cz });
+    }
+  }
+
+  addCollider(ring, y0, y1) { return this.col.add(ring, y0, y1); }
+
+  removeColliderNear(x, z, maxDist) {
+    let best = null;
+    for (const p of this.col.polys) {
+      if (!p.tag) continue;
+      const d = Math.hypot(p.tag.cx - x, p.tag.cz - z);
+      if (d < maxDist && (!best || d < best.d)) best = { d, p };
+    }
+    if (best) this.col.remove(best.p);
+  }
+
+  /** A square walkable surface at height y (rotated by `a`), optionally with a hole of radius coreR. */
+  addPlatform({ x, z, a = 0, half, y, minY = -Infinity, coreR = 0 }) {
+    this.platforms.push({ x, z, c: Math.cos(a), s: Math.sin(a), half, y, minY, coreR });
+  }
+
+  groundAt(x, z, y) {
+    let g = 0;
+    for (const p of this.platforms) {
+      if (y < p.minY || p.y > y + STEP_UP) continue;
+      const dx = x - p.x, dz = z - p.z;
+      const u = dx * p.c + dz * p.s, v = -dx * p.s + dz * p.c;
+      if (Math.abs(u) > p.half || Math.abs(v) > p.half) continue;
+      if (p.coreR && dx * dx + dz * dz < p.coreR * p.coreR) continue;
+      if (p.y > g) g = p.y;
+    }
+    return g;
+  }
+
+  collide(pos, r) { this.col.resolve(pos, r); }
+
+  solidAt(x, z, y) { return y < 0.05 || !!this.col.inside(x, z, y); }
+
+  clampToBounds(pos) {
+    const [x0, z0, x1, z1] = this.bounds;
+    pos.x = Math.min(x1 - 8, Math.max(x0 + 8, pos.x));
+    pos.z = Math.min(z1 - 8, Math.max(z0 + 8, pos.z));
+  }
+
+  /** Nearest spot at ground level that is not inside a building. */
+  freeSpot(x, z) {
+    const ok = (px, pz) => !this.col.inside(px, pz, 0.5) && !this.col.inside(px + 0.6, pz, 0.5) && !this.col.inside(px - 0.6, pz, 0.5)
+      && !this.col.inside(px, pz + 0.6, 0.5) && !this.col.inside(px, pz - 0.6, 0.5);
+    if (ok(x, z)) return [x, z];
+    for (let r = 2; r < 90; r += 2) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+        if (ok(px, pz)) return [px, pz];
+      }
+    }
+    return [x, z];
+  }
+
+  // ---------------------------------------------------------------- place names
+  buildPlaces() {
+    this.zones = this.data.zones.map((zn) => {
+      const ring = ringOf(zn.r);
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      return { n: zn.n, campus: !!zn.campus, ring, x0, x1, z0, z1 };
+    });
+    const lawn = this.data.labels.find((l) => l.n === "Queen's Lawn");
+    const qt = this.data.landmarks.queensTower || { x: 0, z: 0 };
+    const sx = lawn ? lawn.x : qt.x + 25, sz = lawn ? lawn.z : qt.z + 25;
+    const [fx, fz] = this.freeSpot(sx, sz);
+    this.spawn = { x: fx, z: fz, faceX: qt.x, faceZ: qt.z };
+  }
+
+  zoneAt(x, z) {
+    for (const zn of this.zones) {
+      if (x >= zn.x0 && x <= zn.x1 && z >= zn.z0 && z <= zn.z1 && pointInRing(x, z, zn.ring)) {
+        return zn.campus ? 'Imperial College London · South Kensington' : zn.n;
+      }
+    }
+    return 'South Kensington';
+  }
+
+  placeAt(x, z) {
+    let best = null;
+    for (const l of this.data.labels) {
+      const d = Math.hypot(l.x - x, l.z - z) - Math.min(l.r, 90) * 0.6;
+      if (d < 14 && (!best || d < best.d)) best = { d, n: l.n };
+    }
+    if (best) return best.n;
+    let road = null;
+    for (const [ax, az, bx, bz, n, w] of this.roadNames.get(ckey(Math.floor(x / 32), Math.floor(z / 32))) || EMPTY) {
+      const dx = bx - ax, dz = bz - az;
+      const L2 = dx * dx + dz * dz || 1;
+      let t = ((x - ax) * dx + (z - az) * dz) / L2;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(x - (ax + t * dx), z - (az + t * dz)) - w / 2;
+      if (d < 9 && (!road || d < road.d)) road = { d, n };
+    }
+    return road ? this.data.names[road.n] : '';
+  }
+
+  setNight(n) {
+    buildingUniforms.uNight.value = n;
+    this.lampHeadMat.emissiveIntensity = n * 2.2;
+  }
+}

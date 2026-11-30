@@ -1,0 +1,418 @@
+// Imperial Simulator: boot, game states, HUD and the main loop.
+import * as THREE from 'three';
+import { World } from './world.js';
+import { buildLandmarks } from './landmarks.js';
+import { Env, londonMonth, seasonFor } from './env.js';
+import { Player, CameraRig, LOOKS, DEFAULT_LOOK, randomLook } from './player.js';
+import { Input } from './input.js';
+import { MapImage, MiniMap, BigMap } from './map.js';
+import { LectureDash, fmt } from './dash.js';
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem('imperial-sim:' + k);
+      return v == null ? d : JSON.parse(v);
+    } catch { return d; }
+  },
+  set(k, v) {
+    try { localStorage.setItem('imperial-sim:' + k, JSON.stringify(v)); } catch { /* private mode */ }
+  },
+};
+
+let booted = false;
+const note = (m) => { $('title-note').textContent = m; };
+addEventListener('error', (e) => { if (!booted && e.message) note(`Could not start the game: ${String(e.message).slice(0, 140)}. Try reloading.`); });
+addEventListener('unhandledrejection', (e) => { if (!booted) note(`Could not start the game: ${String(e.reason?.message ?? e.reason).slice(0, 140)}.`); });
+const slowNote = setTimeout(() => { if (!booted) note('Building the campus. On a phone this can take a little while.'); }, 9000);
+const setBar = (f) => { $('bar').style.transform = `scaleX(${Math.min(1, f)})`; };
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+const savedSettings = store.get('settings', null);
+const settings = { quality: 'high', time: 'live', weather: 'live', season: 'live', invert: false, northUp: false, fps: false, ...(savedSettings || {}) };
+if (!savedSettings && (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600)) settings.quality = 'low';
+const saveSettings = () => store.set('settings', settings);
+
+async function loadWorld() {
+  const res = await fetch('data/world.json');
+  if (!res.ok) throw new Error(`world.json (${res.status})`);
+  const total = Number(res.headers.get('content-length')) || 0;
+  if (!res.body || !total) { setBar(0.6); return res.json(); }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    setBar((0.7 * got) / total);
+  }
+  const buf = new Uint8Array(got);
+  let o = 0;
+  for (const c of chunks) { buf.set(c, o); o += c.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+async function main() {
+  const canvas = $('game');
+  if (!document.createElement('canvas').getContext('webgl2')) {
+    note('This browser has no WebGL 2, which the game needs.');
+    return;
+  }
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.quality === 'high', powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, settings.quality === 'high' ? 1.75 : 1));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = settings.quality === 'high';
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.3, 3000);
+  addEventListener('resize', () => {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  });
+
+  const data = await loadWorld();
+  setBar(0.75);
+  await nextFrame();
+  const liveSeason = () => seasonFor(londonMonth());
+  const world = new World(data, { quality: settings.quality, season: settings.season === 'live' ? liveSeason() : settings.season });
+  scene.add(world.group);
+  scene.add(buildLandmarks(world, data));
+  setBar(0.9);
+  await nextFrame();
+
+  const env = new Env(scene, renderer, { quality: settings.quality });
+  env.timeMode = settings.time;
+  env.weatherMode = settings.weather;
+  let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
+  const player = new Player(world, look);
+  scene.add(player.object);
+  const rig = new CameraRig(camera, world);
+  const input = new Input(canvas);
+  const mapImg = new MapImage(world);
+  const mini = new MiniMap($('minimap'), mapImg);
+  mini.northUp = settings.northUp;
+  const dash = new LectureDash(world, scene);
+  const qt = data.landmarks.queensTower || { x: 0, z: 0, a: 0 };
+  const towerFocus = new THREE.Vector3(qt.x, 0, qt.z);
+
+  const spawn = () => {
+    const s = world.spawn;
+    const face = Math.atan2(s.faceX - s.x, s.faceZ - s.z);
+    player.place(s.x, s.z, 0, face);
+    rig.yaw = face + Math.PI;
+    rig.pitch = 0.22;
+  };
+  spawn();
+
+  // ------------------------------------------------------------ HUD helpers
+  let toastTimer = 0;
+  const toast = (html, secs = 3.2) => {
+    const t = $('toast');
+    t.innerHTML = html;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), secs * 1000);
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const showPrompt = (text) => {
+    const p = $('prompt');
+    if (!text) { p.classList.add('hidden'); return; }
+    p.innerHTML = text;
+    p.classList.remove('hidden');
+  };
+  if (input.touch) $('hints').classList.add('hidden');
+
+  // ------------------------------------------------------------ states
+  let state = 'title';
+  let returnTo = 'title';
+  const big = new BigMap($('bigmap'), $('mapcanvas'), mapImg, (x, z) => {
+    const [fx, fz] = world.freeSpot(x, z);
+    player.setRiding(false);
+    player.place(fx, fz, 0);
+    closeMap();
+    const where = world.placeAt(fx, fz);
+    toast(where ? `Teleported to <b>${esc(where)}</b>` : 'Teleported');
+  });
+
+  function setState(s) {
+    state = s;
+    const playing = s === 'play';
+    input.enabled = playing || s === 'avatar';
+    input.allowLock = playing;
+    if (!playing) input.releaseLock();
+    $('title').classList.toggle('off', s !== 'title');
+    $('hud').classList.toggle('hidden', !(s === 'play' || s === 'menu' || s === 'map'));
+    $('settings').classList.toggle('hidden', s !== 'menu');
+    $('avatar').classList.toggle('hidden', s !== 'avatar');
+    $('touch').classList.toggle('hidden', !(playing && input.touch));
+    if (s !== 'map') big.close();
+  }
+  // Esc while the mouse is captured only releases the capture in most browsers, so open the menu then
+  let lockMenuAt = 0;
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && state === 'play') { lockMenuAt = performance.now(); setState('menu'); }
+  });
+  function openMap() { setState('map'); big.open(player, dash.target); }
+  function closeMap() { setState('play'); }
+
+  const nearTowerBase = () => Math.hypot(player.pos.x - qt.x, player.pos.z - qt.z) < 15 && player.pos.y < 2;
+  const onGallery = () => player.pos.y > 60;
+
+  input.onAction = (a) => {
+    if (a === 'menu') {
+      if (state === 'play') setState('menu');
+      else if (state === 'menu') { if (performance.now() - lockMenuAt > 400) setState('play'); }
+      else if (state === 'map') closeMap();
+      else if (state === 'avatar') finishAvatar();
+      return;
+    }
+    if (a === 'map') {
+      if (state === 'play') openMap();
+      else if (state === 'map') closeMap();
+      return;
+    }
+    if (state !== 'play') return;
+    if (a === 'photo') { snapRequested = true; return; }
+    if (a === 'act' || a === 'bike') {
+      if (a === 'act' && nearTowerBase()) {
+        player.setRiding(false);
+        const ang = Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z);
+        player.place(qt.x + Math.sin(ang) * 6.8, qt.z + Math.cos(ang) * 6.8, 66, ang);
+        rig.yaw = ang;
+        rig.pitch = 0.35;
+        toast("<b>Top of Queen's Tower</b><small>66 m up. Walk off the edge if you dare, or press E to ride back down.</small>", 4.5);
+        return;
+      }
+      if (a === 'act' && onGallery()) {
+        const ang = Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z);
+        const [fx, fz] = world.freeSpot(qt.x + Math.sin(ang) * 11, qt.z + Math.cos(ang) * 11);
+        player.place(fx, fz, 0, ang);
+        return;
+      }
+      player.setRiding(!player.riding);
+      toast(player.riding ? 'On your bike · <kbd>Shift</kbd> to go faster' : 'Off the bike', 1.6);
+      return;
+    }
+    if (a === 'view') { rig.first = !rig.first; return; }
+    if (a === 'north') { mini.northUp = settings.northUp = !mini.northUp; saveSettings(); return; }
+    if (a === 'fps') { settings.fps = !settings.fps; saveSettings(); $('fps').classList.toggle('hidden', !settings.fps); return; }
+    if (a === 'dash') {
+      if (dash.active) { dash.cancel(); toast('Lecture dash cancelled', 1.6); return; }
+      const t = dash.start(player.pos);
+      if (t) toast(`<b>Lecture Dash</b><small>Your lecture is in ${esc(t.n)}. Follow the gold beam. Par ${fmt(t.par)}.</small>`, 4);
+    }
+  };
+
+  // ------------------------------------------------------------ title
+  $('play').addEventListener('click', () => {
+    setState('play');
+    if (!input.touch) toast('Click to look around · <kbd>W A S D</kbd> to walk · <kbd>Esc</kbd> for settings', 4);
+  });
+  $('custom').addEventListener('click', () => { returnTo = 'title'; openAvatar(); });
+  $('minimap').addEventListener('click', () => { if (state === 'play') openMap(); });
+  $('gear').addEventListener('click', () => { if (state === 'play') setState('menu'); });
+  const facts = data.facts || [];
+  let factIdx = 0;
+  const showFact = () => {
+    const f = $('fact');
+    f.style.opacity = 0;
+    setTimeout(() => { f.textContent = facts[factIdx++ % facts.length] || ''; f.style.opacity = 1; }, 400);
+  };
+  showFact();
+  setInterval(() => { if (state === 'title') showFact(); }, 6000);
+
+  // ------------------------------------------------------------ settings panel
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('hidden', t.dataset.tab !== b.dataset.tab));
+  }));
+  const bindSelect = (id, key, apply) => {
+    const el = $(id);
+    el.value = settings[key];
+    el.addEventListener('change', () => { settings[key] = el.value; saveSettings(); apply(el.value); });
+  };
+  bindSelect('opt-quality', 'quality', () => location.reload());
+  bindSelect('opt-time', 'time', (v) => { env.timeMode = v; });
+  bindSelect('opt-weather', 'weather', (v) => { env.weatherMode = v; });
+  bindSelect('opt-season', 'season', (v) => world.setSeason(v === 'live' ? liveSeason() : v));
+  $('opt-invert').checked = settings.invert;
+  $('opt-invert').addEventListener('change', (e) => { settings.invert = e.target.checked; saveSettings(); });
+  $('fps').classList.toggle('hidden', !settings.fps);
+  $('btn-resume').addEventListener('click', () => setState('play'));
+  $('btn-menu').addEventListener('click', () => { dash.cancel(); setState('title'); });
+  $('btn-character').addEventListener('click', () => { returnTo = 'menu'; openAvatar(); });
+
+  // ------------------------------------------------------------ character editor
+  const avatarSaved = () => store.set('look', look);
+  const renderAvatarUI = () => {
+    const swatch = (id, key, list) => {
+      const box = $(id);
+      box.innerHTML = '';
+      for (const c of list) {
+        const b = document.createElement('button');
+        b.style.background = c;
+        b.title = c;
+        b.classList.toggle('on', look[key] === c);
+        b.addEventListener('click', () => { look = { ...look, [key]: c }; player.avatar.setLook(look); avatarSaved(); renderAvatarUI(); });
+        box.appendChild(b);
+      }
+    };
+    const chips = (id, key, list) => {
+      const box = $(id);
+      box.innerHTML = '';
+      for (const v of list) {
+        const b = document.createElement('button');
+        b.textContent = { tshirt: 'T-shirt' }[v] || v[0].toUpperCase() + v.slice(1);
+        b.classList.toggle('on', look[key] === v);
+        b.addEventListener('click', () => { look = { ...look, [key]: v }; player.avatar.setLook(look); avatarSaved(); renderAvatarUI(); });
+        box.appendChild(b);
+      }
+    };
+    swatch('av-skin', 'skin', LOOKS.skin);
+    chips('av-hair', 'hair', LOOKS.hair);
+    swatch('av-hairc', 'hairColor', LOOKS.hairColor);
+    chips('av-top', 'top', LOOKS.top);
+    swatch('av-topc', 'topColor', LOOKS.topColor);
+    swatch('av-legc', 'legColor', LOOKS.legColor);
+  };
+  $('av-name').value = look.name || '';
+  $('av-name').addEventListener('input', (e) => { look = { ...look, name: e.target.value.slice(0, 18) }; avatarSaved(); });
+  $('av-random').addEventListener('click', () => { look = randomLook(look.name); player.avatar.setLook(look); avatarSaved(); renderAvatarUI(); });
+  $('av-done').addEventListener('click', () => finishAvatar());
+  function openAvatar() { renderAvatarUI(); setState('avatar'); }
+  function finishAvatar() { setState(returnTo); }
+
+  // ------------------------------------------------------------ photo mode
+  // The canvas holds only the 3D view (the HUD is HTML), so a copy taken right after a frame is drawn is a clean picture.
+  let snapRequested = false;
+  function savePhoto() {
+    const src = renderer.domElement;
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    const g = c.getContext('2d');
+    g.drawImage(src, 0, 0);
+    const s = c.height / 900;
+    g.font = `300 ${Math.round(21 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    g.textAlign = 'right';
+    g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    g.shadowBlur = 10 * s;
+    g.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    g.fillText('I M P E R I A L   S I M U L A T O R', c.width - 26 * s, c.height - 24 * s);
+    c.toBlob((blob) => {
+      if (!blob) { toast('Could not save the photo in this browser'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `imperial-simulator-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast('Photo saved to your Downloads', 2);
+    }, 'image/png');
+  }
+
+  // ------------------------------------------------------------ loop
+  let last = performance.now();
+  let hudTimer = 0, fpsTimer = 0, frames = 0, seasonTimer = 0;
+  let orbit = 0.6;
+  let first = true;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    let focus = player.pos;
+    if (state === 'play') {
+      const [dx, dy] = input.takeLook();
+      rig.look(dx, dy, settings.invert);
+      const w = input.takeWheel();
+      if (w) rig.zoom(w);
+      player.update(dt, input, rig.yaw);
+      rig.update(player);
+      const done = dash.update(dt, player, rig.yaw);
+      if (done) {
+        const onTime = done.time <= done.par;
+        toast(`<b>${onTime ? 'Made it on time!' : 'Late for the lecture'}</b><small>${esc(done.name)} in ${fmt(done.time)} (par ${fmt(done.par)})${done.newBest ? ' · new personal best' : done.best ? ` · best ${fmt(done.best)}` : ''}</small>`, 5);
+      }
+      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : '');
+    } else if (state === 'title') {
+      input.takeLook();
+      orbit += dt * 0.045;
+      camera.position.set(qt.x + Math.cos(orbit) * 175, 82, qt.z + Math.sin(orbit) * 175);
+      camera.lookAt(qt.x, 34, qt.z);
+      focus = towerFocus;
+      showPrompt('');
+    } else if (state === 'avatar') {
+      const [dx] = input.takeLook();
+      player.yaw += dx * 0.012;
+      player.object.rotation.y = player.yaw;
+      player.avatar.root.visible = true;
+      player.avatar.animate(dt, 0, true, false);
+      const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
+      camera.position.set(player.pos.x + fwdX * 3.1 - fwdZ * 0.9, player.pos.y + 1.45, player.pos.z + fwdZ * 3.1 + fwdX * 0.9);
+      camera.lookAt(player.pos.x - fwdZ * 0.75, player.pos.y + 1.05, player.pos.z + fwdX * 0.75);
+    } else {
+      input.takeLook();
+      input.takeWheel();
+    }
+
+    env.update(dt, focus, camera);
+    world.setNight(env.night);
+
+    hudTimer -= dt;
+    if (hudTimer <= 0 && state !== 'title') {
+      hudTimer = 0.3;
+      const lab = env.label();
+      $('time').textContent = lab.time;
+      $('weather').textContent = lab.weather;
+      let place, zone;
+      if (onGallery()) { place = "Top of Queen's Tower"; zone = '66 metres above the Queen’s Lawn'; }
+      else { place = world.placeAt(player.pos.x, player.pos.z); zone = world.zoneAt(player.pos.x, player.pos.z); }
+      if ($('place').textContent !== place) $('place').textContent = place;
+      $('zone').textContent = zone;
+      $('mm-label').textContent = place;
+    }
+    seasonTimer -= dt;
+    if (seasonTimer <= 0) {
+      seasonTimer = 600;
+      if (settings.season === 'live') world.setSeason(liveSeason());
+    }
+    if (state === 'play' || state === 'menu' || state === 'map') mini.draw(player, rig.yaw, dash.target);
+
+    renderer.render(scene, camera);
+    if (snapRequested) { snapRequested = false; savePhoto(); }
+    frames++;
+    fpsTimer += dt;
+    if (fpsTimer >= 0.5) {
+      if (settings.fps) $('fps').textContent = `${Math.round(frames / fpsTimer)} fps · ${renderer.info.render.calls} draws`;
+      frames = 0;
+      fpsTimer = 0;
+    }
+    if (first) {
+      first = false;
+      booted = true;
+      clearTimeout(slowNote);
+      setBar(1);
+      note('');
+      setTimeout(() => {
+        $('boot').classList.add('done');
+        $('title').classList.replace('loading', 'ready');
+      }, 150);
+    }
+  }
+  setState('title');
+  requestAnimationFrame(frame);
+  window.imperialSim = { world, player, rig, env, scene, renderer, camera, dash };
+}
+
+main().catch((e) => {
+  console.error(e);
+  note(`Could not start the game: ${String(e && e.message ? e.message : e).slice(0, 160)}. Try reloading.`);
+});
