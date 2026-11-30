@@ -1,7 +1,7 @@
 // Keyboard, mouse (with pointer lock) and touch controls.
 const KEYMAP = {
   Space: 'jump', KeyE: 'act', KeyB: 'bike', KeyV: 'view', KeyM: 'map', KeyL: 'dash', KeyY: 'north',
-  Backquote: 'fps', Escape: 'menu', KeyP: 'photo',
+  Backquote: 'fps', Escape: 'menu', KeyP: 'photo', KeyT: 'time',
 };
 
 export class Input {

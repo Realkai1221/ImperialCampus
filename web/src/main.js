@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { World } from './world.js';
 import { buildLandmarks } from './landmarks.js';
-import { Env, londonMonth, seasonFor } from './env.js';
+import { Env, londonMonth, seasonFor, fmtMinutes, londonNowMinutes, sunTimes } from './env.js';
 import { Player, CameraRig, LOOKS, DEFAULT_LOOK, randomLook } from './player.js';
 import { Input } from './input.js';
 import { MapImage, MiniMap, BigMap } from './map.js';
@@ -30,8 +30,12 @@ const setBar = (f) => { $('bar').style.transform = `scaleX(${Math.min(1, f)})`; 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 const savedSettings = store.get('settings', null);
-const settings = { quality: 'high', time: 'live', weather: 'live', season: 'live', invert: false, northUp: false, fps: false, ...(savedSettings || {}) };
+const settings = { quality: 'high', time: 'live', timeMinutes: 750, weather: 'live', season: 'live', invert: false, northUp: false, fps: false, ...(savedSettings || {}) };
 if (!savedSettings && (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600)) settings.quality = 'low';
+// Earlier versions stored a named time ("morning" etc.); keep it as a chosen clock time.
+const NAMED_TIMES = { morning: 540, noon: 750, sunset: 960, night: 1350 };
+if (NAMED_TIMES[settings.time] !== undefined) { settings.timeMinutes = NAMED_TIMES[settings.time]; settings.time = 'custom'; }
+if (settings.time !== 'custom') settings.time = 'live';
 const saveSettings = () => store.set('settings', settings);
 
 async function loadWorld() {
@@ -88,6 +92,7 @@ async function main() {
 
   const env = new Env(scene, renderer, { quality: settings.quality });
   env.timeMode = settings.time;
+  env.customMinutes = settings.timeMinutes;
   env.weatherMode = settings.weather;
   let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
   const player = new Player(world, look);
@@ -146,10 +151,12 @@ async function main() {
     input.enabled = playing || s === 'avatar';
     input.allowLock = playing;
     if (!playing) input.releaseLock();
-    $('title').classList.toggle('off', s !== 'title');
-    $('hud').classList.toggle('hidden', !(s === 'play' || s === 'menu' || s === 'map'));
+    const overTitle = s === 'title' || (s === 'time' && timeReturn === 'title');
+    $('title').classList.toggle('off', !overTitle);
+    $('hud').classList.toggle('hidden', overTitle || !(s === 'play' || s === 'menu' || s === 'map' || s === 'time'));
     $('settings').classList.toggle('hidden', s !== 'menu');
     $('avatar').classList.toggle('hidden', s !== 'avatar');
+    $('timepanel').classList.toggle('hidden', s !== 'time');
     $('touch').classList.toggle('hidden', !(playing && input.touch));
     if (s !== 'map') big.close();
   }
@@ -161,6 +168,69 @@ async function main() {
   function openMap() { setState('map'); big.open(player, dash.target); }
   function closeMap() { setState('play'); }
 
+  // ------------------------------------------------------------ time of day
+  // Real London time, or any chosen clock time today (the sun is placed where it really is in London then).
+  let timeReturn = 'play';
+  const tp = { slider: $('tp-slider'), time: $('tp-time'), sub: $('tp-sub'), live: $('tp-live'), custom: $('tp-custom') };
+  const shownMinutes = () => (env.timeMode === 'custom' ? env.customMinutes : londonNowMinutes());
+  function refreshTimeUI() {
+    const custom = env.timeMode === 'custom';
+    const m = shownMinutes();
+    const st = sunTimes();
+    tp.live.classList.toggle('on', !custom);
+    tp.custom.classList.toggle('on', custom);
+    if (document.activeElement !== tp.slider) tp.slider.value = String(Math.min(1435, Math.round(m / 5) * 5));
+    tp.time.textContent = fmtMinutes(m);
+    const light = m >= st.rise && m < st.set ? 'Daylight' : 'Dark';
+    tp.sub.textContent = `${custom ? 'Chosen time' : 'Live'} · ${light} · sunrise ${fmtMinutes(st.rise)} · sunset ${fmtMinutes(st.set)}`;
+    $('opt-time-open').textContent = custom ? `Chosen: ${fmtMinutes(m)}` : 'Real London time';
+    $('title-time-kind').textContent = custom ? 'Chosen time' : 'Live London time';
+    $('title-time-val').textContent = fmtMinutes(m);
+  }
+  function paintSliderTrack() {
+    // night blue, orange at sunrise and sunset, sky blue in between: today's real sunrise and sunset in London
+    const st = sunTimes();
+    const at = (m) => `${Math.max(0, Math.min(100, (m / 1440) * 100)).toFixed(1)}%`;
+    tp.slider.style.background = `linear-gradient(90deg, #0b1630 0%, #0b1630 ${at(st.rise - 45)}, #f2a65a ${at(st.rise)}, #8ec5f0 ${at(st.rise + 80)}, `
+      + `#8ec5f0 ${at(st.set - 80)}, #f08a5d ${at(st.set)}, #0b1630 ${at(st.set + 45)}, #0b1630 100%)`;
+  }
+  function setChosenTime(m) {
+    env.timeMode = 'custom';
+    env.customMinutes = m;
+    settings.time = 'custom';
+    settings.timeMinutes = m;
+    saveSettings();
+    refreshTimeUI();
+    hudTimer = 0;
+  }
+  function setRealTime() {
+    env.timeMode = 'live';
+    settings.time = 'live';
+    saveSettings();
+    refreshTimeUI();
+    hudTimer = 0;
+  }
+  tp.slider.addEventListener('input', () => setChosenTime(Number(tp.slider.value)));
+  tp.slider.addEventListener('change', () => tp.slider.blur());
+  tp.live.addEventListener('click', setRealTime);
+  tp.custom.addEventListener('click', () => setChosenTime(env.timeMode === 'custom' ? env.customMinutes : Math.round(londonNowMinutes() / 5) * 5));
+  document.querySelectorAll('#tp-presets button').forEach((b) => b.addEventListener('click', () => {
+    const st = sunTimes();
+    const m = { sunrise: st.rise + 20, morning: Math.max(st.rise + 90, 540), noon: st.noon, sunset: st.set - 25, night: 1350 }[b.dataset.p];
+    setChosenTime(Math.round(m / 5) * 5);
+  }));
+  function openTime(from) {
+    timeReturn = from;
+    paintSliderTrack();
+    refreshTimeUI();
+    setState('time');
+  }
+  function closeTime() { setState(timeReturn); }
+  $('tp-done').addEventListener('click', closeTime);
+  $('opt-time-open').addEventListener('click', () => openTime('menu'));
+  $('title-time').addEventListener('click', () => openTime('title'));
+  $('clock').addEventListener('click', () => { if (state === 'play' || state === 'menu') openTime(state); });
+
   const nearTowerBase = () => Math.hypot(player.pos.x - qt.x, player.pos.z - qt.z) < 15 && player.pos.y < 2;
   const onGallery = () => player.pos.y > 60;
 
@@ -170,6 +240,12 @@ async function main() {
       else if (state === 'menu') { if (performance.now() - lockMenuAt > 400) setState('play'); }
       else if (state === 'map') closeMap();
       else if (state === 'avatar') finishAvatar();
+      else if (state === 'time') closeTime();
+      return;
+    }
+    if (a === 'time') {
+      if (state === 'play') openTime('play');
+      else if (state === 'time') closeTime();
       return;
     }
     if (a === 'map') {
@@ -238,7 +314,6 @@ async function main() {
     el.addEventListener('change', () => { settings[key] = el.value; saveSettings(); apply(el.value); });
   };
   bindSelect('opt-quality', 'quality', () => location.reload());
-  bindSelect('opt-time', 'time', (v) => { env.timeMode = v; });
   bindSelect('opt-weather', 'weather', (v) => { env.weatherMode = v; });
   bindSelect('opt-season', 'season', (v) => world.setSeason(v === 'live' ? liveSeason() : v));
   $('opt-invert').checked = settings.invert;
@@ -342,7 +417,7 @@ async function main() {
         toast(`<b>${onTime ? 'Made it on time!' : 'Late for the lecture'}</b><small>${esc(done.name)} in ${fmt(done.time)} (par ${fmt(done.par)})${done.newBest ? ' · new personal best' : done.best ? ` · best ${fmt(done.best)}` : ''}</small>`, 5);
       }
       showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : '');
-    } else if (state === 'title') {
+    } else if (state === 'title' || (state === 'time' && timeReturn === 'title')) {
       input.takeLook();
       orbit += dt * 0.045;
       camera.position.set(qt.x + Math.cos(orbit) * 175, 82, qt.z + Math.sin(orbit) * 175);
@@ -367,24 +442,27 @@ async function main() {
     world.setNight(env.night);
 
     hudTimer -= dt;
-    if (hudTimer <= 0 && state !== 'title') {
+    if (hudTimer <= 0) {
       hudTimer = 0.3;
-      const lab = env.label();
-      $('time').textContent = lab.time;
-      $('weather').textContent = lab.weather;
-      let place, zone;
-      if (onGallery()) { place = "Top of Queen's Tower"; zone = '66 metres above the Queen’s Lawn'; }
-      else { place = world.placeAt(player.pos.x, player.pos.z); zone = world.zoneAt(player.pos.x, player.pos.z); }
-      if ($('place').textContent !== place) $('place').textContent = place;
-      $('zone').textContent = zone;
-      $('mm-label').textContent = place;
+      refreshTimeUI();
+      if (state !== 'title') {
+        const lab = env.label();
+        $('time').textContent = lab.time;
+        $('weather').textContent = lab.custom ? `Chosen time · ${lab.weather}` : lab.weather;
+        let place, zone;
+        if (onGallery()) { place = "Top of Queen's Tower"; zone = '66 metres above the Queen’s Lawn'; }
+        else { place = world.placeAt(player.pos.x, player.pos.z); zone = world.zoneAt(player.pos.x, player.pos.z); }
+        if ($('place').textContent !== place) $('place').textContent = place;
+        $('zone').textContent = zone;
+        $('mm-label').textContent = place;
+      }
     }
     seasonTimer -= dt;
     if (seasonTimer <= 0) {
       seasonTimer = 600;
       if (settings.season === 'live') world.setSeason(liveSeason());
     }
-    if (state === 'play' || state === 'menu' || state === 'map') mini.draw(player, rig.yaw, dash.target);
+    if (state === 'play' || state === 'menu' || state === 'map' || (state === 'time' && timeReturn !== 'title')) mini.draw(player, rig.yaw, dash.target);
 
     renderer.render(scene, camera);
     if (snapRequested) { snapRequested = false; savePhoto(); }

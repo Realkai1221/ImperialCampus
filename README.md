@@ -12,6 +12,7 @@ What you can do:
 - Play **Lecture Dash**: race to a random campus building before your lecture starts, and keep your best times.
 - Save a **photo** of the view, ready to share.
 - See live London time, weather and season: lit windows and street lamps at night, rain when it rains, autumn colours in November.
+- Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
 - Use the minimap, or open the full map and click anywhere to teleport.
 - Customise your character.
 - Play on phones with touch controls, and add it to your home screen to open it full-screen.
@@ -38,6 +39,7 @@ The local server turns browser caching off, so after changing a file you only ne
 | Full map and teleport | M (or click the minimap) |
 | Lecture Dash (press again to give up) | L |
 | Save a photo to Downloads | P |
+| Change the time of day (any time, or real London time) | T, or click the clock |
 | Minimap north-up | Y |
 | Settings: time of day, weather, season, quality | Esc |
 

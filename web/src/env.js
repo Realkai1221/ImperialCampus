@@ -21,12 +21,63 @@ export function sunPosition(date) {
   return { alt, az: (az + Math.PI * 2) % (Math.PI * 2) };
 }
 
-const PRESETS = {
-  morning: { alt: 14 * RAD, az: 115 * RAD },
-  noon: { alt: 40 * RAD, az: 180 * RAD },
-  sunset: { alt: 1.5 * RAD, az: 245 * RAD },
-  night: { alt: -24 * RAD, az: 330 * RAD },
-};
+// ------------------------------------------------------------------ London clock helpers
+let londonFmt = null;
+function londonParts(d) {
+  try {
+    londonFmt ||= new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const p = {};
+    for (const x of londonFmt.formatToParts(d)) p[x.type] = x.value;
+    return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute };
+  } catch {
+    return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() };
+  }
+}
+
+/** Minutes after midnight on London clocks right now. */
+export function londonNowMinutes() {
+  const p = londonParts(new Date());
+  return p.h * 60 + p.mi;
+}
+
+/** The moment today when London clocks show `minutes` after midnight (works in both GMT and BST). */
+export function londonDateAt(minutes) {
+  const p = londonParts(new Date());
+  const t = Date.UTC(p.y, p.mo - 1, p.d) + minutes * 60000;
+  const q = londonParts(new Date(t));
+  let diff = q.h * 60 + q.mi - (((minutes % 1440) + 1440) % 1440);
+  if (diff > 720) diff -= 1440;
+  if (diff < -720) diff += 1440;
+  return new Date(t - diff * 60000);
+}
+
+export function fmtMinutes(m) {
+  m = ((Math.round(m) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+let sunCache = null;
+/** Today's sunrise, midday (highest sun) and sunset in London, as minutes after midnight. */
+export function sunTimes() {
+  const p = londonParts(new Date());
+  const key = `${p.y}-${p.mo}-${p.d}`;
+  if (sunCache && sunCache.key === key) return sunCache;
+  const horizon = -0.833 * RAD;
+  let rise = null, set = null, noon = 720, best = -Infinity, prev = null;
+  for (let m = 0; m <= 1440; m += 5) {
+    const a = sunPosition(londonDateAt(m)).alt;
+    if (a > best) { best = a; noon = m; }
+    if (prev !== null) {
+      if (rise === null && prev < horizon && a >= horizon) rise = m;
+      if (rise !== null && set === null && prev >= horizon && a < horizon) set = m;
+    }
+    prev = a;
+  }
+  sunCache = { key, rise: rise ?? 360, noon, set: set ?? 1080 };
+  return sunCache;
+}
 
 const WMO = {
   0: 'Clear', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 48: 'Fog',
@@ -75,7 +126,8 @@ export class Env {
   constructor(scene, renderer, { quality = 'high' } = {}) {
     this.scene = scene;
     this.quality = quality;
-    this.timeMode = 'live';
+    this.timeMode = 'live'; // 'live' follows London clocks; 'custom' uses customMinutes (today, London time)
+    this.customMinutes = 750;
     this.weatherMode = 'live';
     this.live = null; // weather from Open-Meteo
     this.night = 0;
@@ -180,22 +232,17 @@ export class Env {
 
   /** Text for the HUD clock: London time and weather. */
   label() {
-    let time;
-    try {
-      time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(new Date());
-    } catch {
-      time = new Date().toTimeString().slice(0, 5);
-    }
-    if (this.timeMode !== 'live') time = { morning: '09:00', noon: '12:30', sunset: '16:00', night: '22:30' }[this.timeMode];
+    const custom = this.timeMode === 'custom';
+    const time = fmtMinutes(custom ? this.customMinutes : londonNowMinutes());
     const w = this.weatherState();
     const parts = [];
     if (w.text) parts.push(w.text);
     if (this.weatherMode === 'live' && this.live) parts.push(`${Math.round(this.live.temp)}°C`);
-    return { time, weather: parts.join(' · ') || 'London' };
+    return { time, weather: parts.join(' · ') || 'London', custom };
   }
 
   update(dt, focus, camera) {
-    const sp = this.timeMode === 'live' ? sunPosition(new Date()) : PRESETS[this.timeMode];
+    const sp = sunPosition(this.timeMode === 'custom' ? londonDateAt(this.customMinutes) : new Date());
     const altDeg = sp.alt / RAD;
     const w = this.weatherState();
     this.cloud += (w.cloud - this.cloud) * Math.min(1, dt * 0.5);

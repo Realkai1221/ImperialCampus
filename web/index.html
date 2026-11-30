@@ -49,6 +49,7 @@
       <button id="play" class="pill primary">Play</button>
       <button id="custom" class="pill">Customize character</button>
     </div>
+    <button id="title-time" class="time-link" type="button"><span id="title-time-kind">Live London time</span> · <b id="title-time-val">--:--</b> · <u>Change</u></button>
     <p id="title-note" class="title-note"></p>
   </div>
   <div class="fact" id="fact"></div>
@@ -57,7 +58,7 @@
 
 <div id="hud" class="hud hidden">
   <div class="mm-wrap"><canvas id="minimap" width="264" height="264"></canvas><div class="mm-label" id="mm-label"></div></div>
-  <div class="clock"><b id="time">--:--</b><span id="weather">LONDON</span></div>
+  <div class="clock" id="clock" title="Change the time of day (T)"><b id="time">--:--</b><span id="weather">LONDON</span></div>
   <div class="place"><b id="place"></b><span id="zone"></span></div>
   <button id="gear" class="gear" aria-label="Settings">
     <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.6-.1-1.2 1.9-1.5-1.9-3.3-2.3.9a7.6 7.6 0 0 0-2-1.2L15.4 3h-3.8l-.4 2.4c-.7.3-1.4.7-2 1.2l-2.3-.9L5 9l1.9 1.5a7 7 0 0 0 0 2.4L5 14.5l1.9 3.3 2.3-.9c.6.5 1.3.9 2 1.2l.4 2.4h3.8l.4-2.4c.7-.3 1.4-.7 2-1.2l2.3.9 1.9-3.3-1.9-1.5Z"/></svg>
@@ -70,10 +71,31 @@
     <div class="dash-par" id="dash-par"></div>
     <div class="dash-arrow" id="dash-arrow">▲</div>
   </div>
-  <div class="hints" id="hints"><span><kbd>L</kbd> lecture dash</span><span><kbd>M</kbd> map</span><span><kbd>E</kbd> bike</span><span><kbd>P</kbd> photo</span></div>
+  <div class="hints" id="hints"><span><kbd>L</kbd> lecture dash</span><span><kbd>M</kbd> map</span><span><kbd>E</kbd> bike</span><span><kbd>P</kbd> photo</span><span><kbd>T</kbd> time</span></div>
   <div class="toast" id="toast"></div>
   <div class="fps hidden" id="fps"></div>
   <div class="corner-credit">© OpenStreetMap contributors</div>
+</div>
+
+<div id="timepanel" class="overlay hidden see-through time-overlay">
+  <div class="panel time-panel">
+    <h2>Time of day</h2>
+    <div class="seg">
+      <button id="tp-live" type="button">Real London time</button>
+      <button id="tp-custom" type="button">Choose a time</button>
+    </div>
+    <div class="tp-row"><span class="tp-time" id="tp-time">--:--</span><span class="tp-sub" id="tp-sub"></span></div>
+    <input type="range" id="tp-slider" min="0" max="1435" step="5" aria-label="Time of day">
+    <div class="tp-scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <div class="chips" id="tp-presets">
+      <button type="button" data-p="sunrise">Sunrise</button>
+      <button type="button" data-p="morning">Morning</button>
+      <button type="button" data-p="noon">Midday</button>
+      <button type="button" data-p="sunset">Sunset</button>
+      <button type="button" data-p="night">Night</button>
+    </div>
+    <div class="panel-buttons"><button id="tp-done" class="pill primary" type="button">Done</button></div>
+  </div>
 </div>
 
 <div id="bigmap" class="overlay hidden">
@@ -94,11 +116,11 @@
       <h3>Camera</h3>
       <div class="keys"><span>Look</span><kbd>Mouse</kbd><span>Zoom</span><kbd>Wheel</kbd><span>First person</span><kbd>V</kbd></div>
       <h3>World</h3>
-      <div class="keys"><span>Map and teleport</span><kbd>M</kbd><span>Lecture dash</span><kbd>L</kbd><span>Save a photo</span><kbd>P</kbd><span>Minimap north-up</span><kbd>Y</kbd><span>Show FPS</span><kbd>`</kbd></div>
+      <div class="keys"><span>Map and teleport</span><kbd>M</kbd><span>Lecture dash</span><kbd>L</kbd><span>Save a photo</span><kbd>P</kbd><span>Change the time of day</span><kbd>T</kbd><span>Minimap north-up</span><kbd>Y</kbd><span>Show FPS</span><kbd>`</kbd></div>
     </div>
     <div class="tab hidden" data-tab="display">
       <label>Quality <select id="opt-quality"><option value="high">High</option><option value="low">Low (faster)</option></select></label>
-      <label>Time of day <select id="opt-time"><option value="live">Live London time</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+      <label>Time of day <button id="opt-time-open" class="pill small" type="button">Real London time</button></label>
       <label>Weather <select id="opt-weather"><option value="live">Live London weather</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
       <label>Season <select id="opt-season"><option value="live">Live</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></label>
       <label class="check"><input type="checkbox" id="opt-invert"> Invert mouse Y</label>
