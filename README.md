@@ -1,5 +1,9 @@
 # Imperial Simulator
 
+**Play it in your browser: [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev)**
+
+[![Imperial Simulator: Queen's Tower and the South Kensington campus](web/og-image.jpg)](https://imperial-simulator.pages.dev)
+
 A walkable, stylised 1:1 model of Imperial College London's South Kensington campus that runs in the browser. It's in the same style as stanfordsimulator.com and the other school versions: the buildings, paths, parks, trees and street furniture come from OpenStreetMap.
 
 What you can do:
@@ -37,47 +41,16 @@ The local server turns browser caching off, so after changing a file you only ne
 | Minimap north-up | Y |
 | Settings: time of day, weather, season, quality | Esc |
 
-## Launch checklist
+## How it's deployed
 
-### 1. Agree the wording with Imperial
+The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev) is a Cloudflare Pages project (`imperial-simulator`) connected to this repository. Every push to `main` publishes the `web` folder within about a minute. There is no build step.
 
-The title screen says "Student project · © OpenStreetMap contributors". If Imperial wants different wording, change it in `web/index.html` (search for `Student project`). Keep the OpenStreetMap credit, which is required.
-
-### 2. Put it online with Cloudflare Pages (free)
-
-1. Go to dash.cloudflare.com and sign in, or create a free account.
-2. In the left menu, click **Workers & Pages**.
-3. Click **Create**, choose the **Pages** tab, then **Upload assets**.
-4. Type the project name `imperial-simulator` and click **Create project**.
-5. Drag the **web** folder (inside `imperial-simulator`) onto the upload box, and click **Deploy site**.
-6. Cloudflare shows your address, for example `https://imperial-simulator.pages.dev`. Open it to check the game loads.
-
-Alternative: Netlify Drop. Open app.netlify.com/drop and drag the `web` folder onto the page.
-
-### 3. Fix the sharing card if your address is different
-
-The sharing tags are set to `https://imperial-simulator.pages.dev`. If Cloudflare gave you a different address (for example `imperial-simulator-abc.pages.dev`, or your own domain), do this once:
-
-1. Open Terminal in the `imperial-simulator` folder and run (with your address):
-   ```bash
-   python3 tools/set_site_url.py https://your-address.pages.dev
-   ```
-2. In Cloudflare, open your project, click **Create deployment** (or **Upload**), and drag the `web` folder again.
-
-You can also just send Claude the address and it will run this for you.
-
-### 4. Check the preview card
-
-Start a new post on X (or a WhatsApp message to yourself) and paste the address. After a few seconds a large card should appear, showing Queen's Tower and the Albert Hall with "IMPERIAL SIMULATOR" across the bottom. If it doesn't, check step 3.
-
-### 5. Optional: visitor counts without cookies
-
-In your Cloudflare Pages project, turn on **Web Analytics**. It counts visits without cookies, so you don't need a cookie banner.
-
-### 6. Post it
-
-- Record a 20 to 30 second clip: press **Cmd+Shift+5**, choose **Record Selected Portion**, and play. Riding up Queen's Tower and a Lecture Dash make good clips.
-- Post the clip with the link, and reply to Matthew Yu's post listing the school simulators, so Imperial gets added to his list.
+- **Pages settings:** these live in `wrangler.jsonc`. Keep its `compatibility_date` at a 2025 date. Newer dates currently make Cloudflare's final publish step fail with "Unknown internal error occurred".
+- **Sharing address:** the sharing tags in `web/index.html` hold the site's address. If the site moves (for example to your own domain), update them and push:
+  ```bash
+  python3 tools/set_site_url.py https://your-new-address
+  ```
+- **Credit line:** the title screen says "Student project · © OpenStreetMap contributors" (in `web/index.html`). Keep the OpenStreetMap credit; it's required.
 
 ## Update the map data
 
@@ -102,6 +75,7 @@ The colours, heights and styles of individual buildings are in tables at the top
 |---|---|
 | World builder (Python) | `tools/fetch_osm.py`, `tools/build_world.py` |
 | Local server without caching | `tools/serve.py` (used by `start.command`) |
+| Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
 | Page, styling, icons, sharing image | `web/index.html`, `web/style.css`, `web/favicon.*`, `web/icon-*.png`, `web/og-image.jpg`, `web/manifest.webmanifest` |
 | Buildings (walls, roofs, domes, windows drawn by a shader) | `web/src/geom.js` |
