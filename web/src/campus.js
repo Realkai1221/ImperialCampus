@@ -40,9 +40,22 @@ function nameAtlas(names) {
   return { tex: t, v: (i) => [(i * rowH + 6) / c.height, ((i + 1) * rowH - 6) / c.height] };
 }
 
+// entrances that differ from the standard door and canopy (from Street View and photos)
+//   shift: move along the wall (m)  kind 'bay': a glazed entrance bay with fins (doorU: where the doors are in it)
+//   kind 'own': drawn by its own feature below (no standard door, canopy or sign)
+const ENTRANCE_STYLE = {
+  'Blackett Laboratory': { shift: -4.5, kind: 'bay', doorU: 2.4, signY: 2.8 },
+  'Abdus Salam Library': { kind: 'own' },
+};
+
 export function campusEntrances(world, data) {
   const group = new THREE.Group();
-  const list = (data.entrances || []).filter((e) => !SKIP.has(e.n));
+  const list = (data.entrances || []).filter((e) => !SKIP.has(e.n) && (ENTRANCE_STYLE[e.n] || {}).kind !== 'own')
+    .map((e) => {
+      const st = ENTRANCE_STYLE[e.n];
+      if (!st || !st.shift) return e;
+      return { ...e, x: e.x + Math.cos(e.a) * st.shift, z: e.z - Math.sin(e.a) * st.shift };
+    });
   if (!list.length) return group;
   const parts = [];
   const atlas = nameAtlas(list.map((e) => e.n));
@@ -54,6 +67,17 @@ export function campusEntrances(world, data) {
     // local (u along the wall, y up, v out from the wall) to world
     const at = (u, y, v) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
     const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: e.a, sx, sy, sz }));
+    const st = ENTRANCE_STYLE[e.n] || {};
+    if (st.kind === 'bay') {
+      // a two-storey glazed entrance bay: tinted glass behind slim vertical fins, a dark band above (Blackett)
+      box('#56697b', 0, 3.7, 0.08, 8.6, 7.4, 0.08);
+      for (let k = -8; k <= 8; k++) box('#c8cdd0', k * 0.52, 3.7, 0.24, 0.07, 7.4, 0.3);
+      box('#d0d4d6', 0, 7.45, 0.2, 8.8, 0.25, 0.42);
+      box('#d0d4d6', 0, 0.12, 0.2, 8.8, 0.25, 0.42);
+      box('#3b4046', 0, 8.3, 0.1, 8.8, 1.5, 0.14);
+      box('#1d2329', st.doorU, 1.25, 0.42, 2.6, 2.5, 0.08);
+      box('#9aa3ab', st.doorU, 1.2, 0.47, 0.05, 0.6, 0.05);
+    } else {
     // glazed double doors in a light frame, a side panel each side
     box('#1f2b36', 0, 1.35, 0.05, 3.0, 2.7, 0.06);
     box('#d8dade', 0, 2.75, 0.08, 3.3, 0.14, 0.1);
@@ -65,10 +89,12 @@ export function campusEntrances(world, data) {
     box('#55606b', 0, 3.15, 1.78, 4.4, 0.06, 0.04);
     // threshold step
     box('#c9c4ba', 0, 0.06, 0.55, 3.6, 0.12, 1.0);
+    }
     // the name sign above the canopy, flush on the wall
-    const w = Math.min(5.5, Math.max(3.2, e.n.length * 0.17)), h = 0.62, y0 = 3.55, v = 0.07;
+    const w = Math.min(5.5, Math.max(3.2, e.n.length * 0.17)), h = 0.62, y0 = st.signY ?? 3.55, v = st.kind === 'bay' ? 0.5 : 0.07;
+    const du = st.kind === 'bay' ? st.doorU : 0;
     const [va, vb] = atlas.v(i);
-    const corners = [at(-w / 2, y0, v), at(w / 2, y0, v), at(w / 2, y0 + h, v), at(-w / 2, y0 + h, v)];
+    const corners = [at(du - w / 2, y0, v), at(du + w / 2, y0, v), at(du + w / 2, y0 + h, v), at(du - w / 2, y0 + h, v)];
     const k = sp.length / 3;
     for (const p of corners) sp.push(p.x, p.y, p.z);
     suv.push(0, vb, 1, vb, 1, va, 0, va);
@@ -78,6 +104,10 @@ export function campusEntrances(world, data) {
   });
   addMainEntrance(world, data, parts, group);
   addBessemerBox(world, data, parts);
+  addLibraryFins(world, data, parts, group);
+  addWalkways(world, data, parts);
+  addEthosCanopy(world, data, parts);
+  addBusinessColumns(world, data, parts);
   addTotems(world, data, parts, group);
   addPlanters(world, data, parts);
   const doors = new THREE.Mesh(mergeParts(parts), world.propMat);
@@ -277,4 +307,155 @@ function addBessemerBox(world, data, parts) {
   const at = (u, y, v) => ({ x: e.x + u * c + v * s, y, z: e.z - u * s + v * c });
   parts.push(part(BOX, '#d43a68', { ...at(0, top + 2.3, -3.6), ry: e.a, sx: 19, sy: 4.6, sz: 7 }));
   parts.push(part(BOX, '#b52f57', { ...at(0, top + 4.65, -3.6), ry: e.a, sx: 19.2, sy: 0.12, sz: 7.2 }));
+}
+
+// ------------------------------------------------------------------ helpers for building-specific features
+/** The ground-standing walls of a building described in FACADE_SPECS: each with its outward direction and roof top. */
+function wallsOf(data, name) {
+  const fi = (data.facades || []).findIndex((f) => f.name === name);
+  if (fi < 0) return [];
+  const out = [];
+  for (const b of data.buildings) {
+    if (b.fs !== fi || (b.m || 0) > 0.5) continue;
+    const r = ringOf(b.r[0]);
+    for (let i = 0; i < r.length; i++) {
+      const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 1) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L;
+      out.push({ ax, az, bx, bz, L, ux, uz, ox: uz, oz: -ux, mx: (ax + bx) / 2, mz: (az + bz) / 2, top: (b.b || 0) + b.h, base: b.b || 0 });
+    }
+  }
+  return out;
+}
+
+/** Local frame on a wall: u along it (from its middle), v out from it. */
+function frameOn(wall, world) {
+  const a = Math.atan2(wall.ox, wall.oz);
+  const c = Math.cos(a), s = Math.sin(a);
+  const g = world.heightAt(wall.mx + wall.ox * 2, wall.mz + wall.oz * 2);
+  return { a, at: (u, y, v) => ({ x: wall.mx + u * c + v * s, y: g + y, z: wall.mz - u * s + v * c }) };
+}
+
+function textPlane(text, w, h, bg, fg) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = Math.round((1024 * h) / w);
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `600 ${Math.round(c.height * 0.5)}px "Helvetica Neue", Arial, sans-serif`;
+  if ('letterSpacing' in g) g.letterSpacing = `${Math.round(c.height * 0.1)}px`;
+  g.fillText(text, c.width / 2, c.height * 0.54);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t }));
+}
+
+// ------------------------------------------------------------------ Central Library: the teal fin tower over the entrance
+function addLibraryFins(world, data, parts, group) {
+  const lawn = (data.labels || []).find((l) => l.n === "Queen's Lawn");
+  const walls = wallsOf(data, 'Abdus Salam Library').filter((w) => w.L > 12);
+  if (!lawn || !walls.length) return;
+  // the wall that looks onto Queen's Lawn
+  let best = null;
+  for (const w of walls) {
+    const dx = lawn.x - w.mx, dz = lawn.z - w.mz;
+    if (dx * w.ox + dz * w.oz <= 0) continue;
+    const d = Math.hypot(dx, dz);
+    if (!best || d < best.d) best = { w, d };
+  }
+  if (!best) return;
+  const { a, at } = frameOn(best.w, world);
+  const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: a, sx, sy, sz }));
+  box('#262d33', 0, 2.1, 2.5, 11, 4.2, 5);              // dark glazed ground floor
+  box('#2c3035', 0, 3.95, 2.6, 11.2, 0.6, 5.2);          // the band carrying the name
+  box('#5d7e7a', 0, 9.9, 2.3, 10.4, 11, 4.4);            // glass core behind the fins
+  for (let u = -5.4; u <= 5.41; u += 0.5) box('#9dd0c4', u, 9.9, 4.8, 0.1, 11.2, 0.45);
+  for (let v = 0.3; v <= 4.61; v += 0.5) for (const sd of [-1, 1]) box('#9dd0c4', sd * 5.45, 9.9, v, 0.45, 11.2, 0.1);
+  box('#6fa699', 0, 15.6, 2.5, 11.2, 0.3, 5.2);
+  const sign = textPlane('CENTRAL LIBRARY', 6, 0.45, '#2c3035', '#ffffff');
+  const p = at(0, 3.95, 5.22);
+  sign.position.set(p.x, p.y, p.z);
+  sign.rotation.y = a;
+  group.add(sign);
+}
+
+// ------------------------------------------------------------------ Sherfield Walkway and the Dalby Court bridges
+function addWalkways(world, data, parts) {
+  for (const wk of data.walkways || []) {
+    const pts = ringOf(wk.p);
+    const H = wk.l >= 2 ? 5.0 : 4.2; // deck height above the ground
+    let along = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.3) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, ry = Math.atan2(-uz, ux);
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      const g = Math.max(world.heightAt(ax, az), world.heightAt(bx, bz), world.heightAt(mx, mz));
+      const deck = g + H;
+      const side = (o) => ({ x: mx - uz * o, z: mz + ux * o });
+      parts.push(part(BOX, '#d6d3cc', { x: mx, y: deck - 0.18, z: mz, ry, sx: L + 0.3, sy: 0.36, sz: 3.0 }));
+      for (const o of [-1.45, 1.45]) {
+        const sp = side(o);
+        parts.push(part(BOX, '#2f5aa8', { ...sp, y: deck + 1.05, ry, sx: L, sy: 0.07, sz: 0.07 }));
+        parts.push(part(BOX, '#2f5aa8', { ...sp, y: deck + 0.55, ry, sx: L, sy: 0.05, sz: 0.05 }));
+      }
+      if (wk.c) {
+        parts.push(part(BOX, '#e6e6e2', { x: mx, y: deck + 3.0, z: mz, ry, sx: L + 0.3, sy: 0.2, sz: 3.6 }));
+        parts.push(part(BOX, '#2f5aa8', { x: mx, y: deck + 2.85, z: mz, ry, sx: L + 0.3, sy: 0.14, sz: 3.7 }));
+      }
+      // posts for the roof and columns under the deck, every few metres
+      if (wk.c) {
+        for (let d = (4 - (along % 4)) % 4; d < L; d += 4) {
+          const px = ax + ux * d, pz = az + uz * d;
+          for (const o of [-1.45, 1.45]) parts.push(part(BOX, '#2f5aa8', { x: px - uz * o, y: deck + 1.45, z: pz + ux * o, ry, sx: 0.1, sy: 2.9, sz: 0.1 }));
+        }
+      }
+      for (let d = (8 - (along % 8)) % 8; d < L; d += 8) {
+        const px = ax + ux * d, pz = az + uz * d;
+        const gp = world.heightAt(px, pz);
+        if (world.solidAt(px, pz, gp + 1)) continue; // inside a building
+        parts.push(part(BOX, '#cfcbc4', { x: px, y: (gp + deck - 0.36) / 2, z: pz, ry, sx: 0.5, sy: deck - 0.36 - gp, sz: 0.5 }));
+      }
+      along += L;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Ethos: the timber canopy over its glazed ground floor
+function addEthosCanopy(world, data, parts) {
+  const e = (data.entrances || []).find((x) => x.n === 'Ethos Gym');
+  const walls = wallsOf(data, 'Ethos Gym').filter((w) => w.L > 8);
+  if (!walls.length) return;
+  // the wall nearest its entrance, or else its longest wall (the Prince's Gardens front)
+  let best = walls[0];
+  for (const w of walls) {
+    if (e ? Math.hypot(w.mx - e.x, w.mz - e.z) < Math.hypot(best.mx - e.x, best.mz - e.z) : w.L > best.L) best = w;
+  }
+  const { a, at } = frameOn(best, world);
+  const len = best.L - 2;
+  parts.push(part(BOX, '#93633d', { ...at(0, 4.3, 1.3), ry: a, sx: len, sy: 0.22, sz: 2.6 }));
+  for (let v = 0.3; v <= 2.4; v += 0.35) parts.push(part(BOX, '#7a5030', { ...at(0, 4.13, v), ry: a, sx: len, sy: 0.08, sz: 0.12 }));
+  parts.push(part(BOX, '#3a3d40', { ...at(0, 4.45, 2.58), ry: a, sx: len, sy: 0.1, sz: 0.06 }));
+}
+
+// ------------------------------------------------------------------ Business School: tall white columns on Exhibition Road
+function addBusinessColumns(world, data, parts) {
+  for (const name of ['Imperial College Business School', 'Imperial College Main Entrance']) {
+    for (const w of wallsOf(data, name)) {
+      if (w.ox < 0.7 || w.L < 6) continue; // the walls facing east, onto Exhibition Road
+      const { a, at } = frameOn(w, world);
+      const g0 = world.heightAt(w.mx + w.ox * 2, w.mz + w.oz * 2);
+      const H = w.top - g0 + 1.5;
+      const n = Math.max(1, Math.round(w.L / 4.5));
+      for (let k = 0; k <= n; k++) {
+        const u = -w.L / 2 + (w.L * k) / n;
+        parts.push(part(CYL(0.22, 0.24, H, 12), '#f1f2f0', { ...at(u, H / 2, 1.8), ry: a }));
+        parts.push(part(BOX, '#f1f2f0', { ...at(u, H - 0.15, 0.9), ry: a, sx: 0.22, sy: 0.3, sz: 1.8 }));
+      }
+      parts.push(part(BOX, '#f1f2f0', { ...at(0, H - 0.15, 1.8), ry: a, sx: w.L + 0.4, sy: 0.3, sz: 0.3 }));
+    }
+  }
 }

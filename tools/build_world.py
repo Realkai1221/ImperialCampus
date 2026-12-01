@@ -893,6 +893,7 @@ def main():
 
     # ------------------------------------------------------------ roads
     roads = []
+    walkways = []
     road_at_node = {}  # node id -> (direction, width, class) of the road through it
     road_grid = Grid(12)
     names = []
@@ -911,6 +912,12 @@ def main():
             continue
         layer = t.get("layer", "0")
         if t.get("tunnel") in ("yes", "culvert") or layer.startswith("-") or t.get("indoor") or t.get("level", "0") not in ("0", ""):
+            continue
+        if hw in ("footway", "path", "pedestrian") and layer in ("1", "2", "3") and (t.get("bridge") or t.get("covered") == "yes"):
+            # a raised walkway (Sherfield Walkway, the Dalby Court bridges): drawn as a deck, not on the ground
+            wpts = way_pts(w)
+            if len(wpts) >= 2:
+                walkways.append({"p": flat(wpts), "l": int(layer), "c": 1 if t.get("covered") == "yes" or "Walkway" in t.get("name", "") else 0})
             continue
         pts = way_pts(w)
         if len(pts) < 2:
@@ -1261,6 +1268,7 @@ def main():
             if tops:
                 f["stTop"] = rnd(max(tops) + f.get("sh", 6), 1)
     world["facades"] = facade_list
+    world["walkways"] = walkways
     world["entrances"] = sorted(entrances_out, key=lambda d: d["n"])
     if terrain:
         world["terrain"] = terrain
