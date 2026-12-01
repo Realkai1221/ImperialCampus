@@ -244,7 +244,10 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
         float joint = 1.0 - smoothstep(0.0, 0.025 + fwidth(jx) * 1.5, min(jx, jy));
         float rib = 0.5 + 0.5 * sin(vWin.x / 0.13 * 6.2832);
         c *= (1.0 - 0.22 * joint * near) * (1.0 - 0.05 * rib * near);
-      } else if (pMode > 1.5) {
+      } else if (pMode > 3.5) {
+        // horizontal metal louvres between the window bands
+        c = cSec * (1.0 - 0.1 * (0.5 + 0.5 * sin((vWin.y - vGnd) / 0.11 * 6.2832)) * near);
+      } else if (pMode > 1.5 && pMode < 2.5) {
         // projecting fins between the bays, pale with a shadow at their edge
         float fe = min(fx, 1.0 - fx);
         float fin = 1.0 - smoothstep(0.055, 0.055 + ax, fe);

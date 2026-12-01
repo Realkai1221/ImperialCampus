@@ -90,6 +90,41 @@ FACADE_SPECS = {
     # green-tinted frameless glass
     "Sir Ernst Chain Building - Wolfson Laboratories": {"c": "#a3c3ba", "c2": "#93b5ab", "bay": 1.6, "ww": 1.0, "y0": 0.02,
                                                         "y1": 0.98, "mul": 0, "pm": 0, "fc": "#7f9a94", "gm": 2, "f": 4.0},
+    # Bone Building: the same 1950s design as its neighbour Roderic Hill on Prince Consort Road (Street View)
+    "Bone Building": {"c": "#d9d3c4", "c2": "#a9b1a0", "bay": 2.4, "ww": 0.82, "y0": 0.35, "y1": 0.85, "mul": 2,
+                      "pm": 2, "fc": "#3d5c8a", "blank": 16, "ec": "#ddd7c8", "f": 3.8},
+    # ACE Extension: dark grey metal cladding panels with ribbon windows in light frames over a pale ground floor
+    "ACE Extension": {"c": "#7d8186", "c2": "#5d6065", "bay": 1.6, "ww": 1.0, "y0": 0.42, "y1": 0.8, "mul": 1, "pm": 1,
+                      "fc": "#cfd3d6", "gm": 1, "f": 3.8},
+    # Flowers Building: silver horizontal metal louvres with ribbon windows (Street View, Armstrong Road)
+    "Flowers Building": {"c": "#a9adb0", "c2": "#9ea3a7", "bay": 1.8, "ww": 1.0, "y0": 0.55, "y1": 0.9, "mul": 2, "pm": 4,
+                         "fc": "#c9cdd0", "gm": 1, "f": 3.8},
+    # 1960s grey concrete frame, ribbon windows with light frames, a buff brick plinth (blue canopy on the entrance)
+    "Skempton Building": {"c": "#9c9a95", "c2": "#8f8d88", "bay": 1.5, "ww": 0.92, "y0": 0.38, "y1": 0.9, "mul": 2, "pm": 0,
+                          "fc": "#dfe4e2", "gm": 3, "f": 3.8},
+    # red brick with Portland stone bands over a rusticated stone ground floor with arched windows (Beit Quadrangle)
+    "Beit Hall": {"c": "#b85a40", "c2": "#e6dfcf", "bay": 2.4, "ww": 0.42, "y0": 0.12, "y1": 0.9, "mul": 1, "pm": 0,
+                  "fc": "#f2efe8", "gm": 3, "f": 3.8},
+    "Imperial College Union": {"c": "#b85a40", "c2": "#e6dfcf", "bay": 2.4, "ww": 0.42, "y0": 0.12, "y1": 0.9, "mul": 1,
+                               "pm": 0, "fc": "#f2efe8", "gm": 3, "f": 3.8},
+    # Edwardian Baroque Portland stone: ashlar, tall windows, a rusticated ground floor with arched windows
+    "Royal School of Mines": {"c": "#ddd5c3", "c2": "#d5cdbb", "bay": 2.8, "ww": 0.42, "y0": 0.16, "y1": 0.88, "mul": 1,
+                              "pm": 1, "fc": "#3a3a38", "gm": 3, "f": 4.6},
+    # Southside halls: cream stone grid, tall narrow windows, projecting fins, dark glazed ground floor behind columns
+    **{n: {"c": "#e6e0d2", "c2": "#ddd6c6", "bay": 2.0, "ww": 0.36, "y0": 0.06, "y1": 0.96, "mul": 0, "pm": 2,
+           "fc": "#4a3a3a", "gm": 1, "recess": 1.5, "gh": 4.0, "cs": 4.0, "cc": "#e8e2d4", "soffit": "#cfc8b8", "f": 3.2}
+       for n in ("Falmouth Hall", "Keogh Hall", "Selkirk Hall", "Tizard Hall")},
+    # Eastside halls: buff stock brick piers with full-height dark grey window bays
+    **{n: {"c": "#c9a874", "c2": "#3d4144", "bay": 3.0, "ww": 0.55, "y0": 0.04, "y1": 0.97, "mul": 2, "pm": 0,
+           "fc": "#2a2d30", "gm": 1, "f": 3.2}
+       for n in ("Gabor Hall", "Linstead Hall", "Wilkinson Hall")},
+    # Ethos sports centre: white render, tall dark louvred windows, glazed ground floor
+    "Ethos Gym": {"c": "#ece8de", "c2": "#e6e1d5", "bay": 3.2, "ww": 0.42, "y0": 0.1, "y1": 0.92, "mul": 1, "pm": 0,
+                  "fc": "#2b2e31", "gm": 1, "f": 4.0},
+    # Business School and main entrance on Exhibition Road: green glass behind tall white fins
+    **{n: {"c": "#e8eceb", "c2": "#9fc2b6", "bay": 1.5, "ww": 1.0, "y0": 0.04, "y1": 0.97, "mul": 1, "pm": 2,
+           "fc": "#e8eceb", "gm": 1, "f": 4.2}
+       for n in ("Imperial College Business School", "Imperial College Main Entrance")},
     # Edwardian red brick with stone dressings over a rusticated Portland stone ground floor with arched windows
     "Dyson School of Design Engineering": {"c": "#b0553f", "c2": "#e0d7c4", "bay": 2.6, "ww": 0.4, "y0": 0.1, "y1": 0.93,
                                            "mul": 1, "pm": 0, "fc": "#f0ede6", "gm": 3, "f": 4.2},
@@ -129,6 +164,7 @@ NAMED = {
     "Imperial College Main Entrance": ("glass", None, 2),
     "Ethos": ("glass", None, 2),
     "Royal College of Music": ("redbrick", None, None),
+    "Chemistry RCS1": ("redbrick", None, None),  # Victorian red brick with arched windows (Street View, Frankland Road)
 }
 FLOOR_H = {
     "house": 3.3, "terrace": 3.3, "residential": 3.2, "apartments": 3.1, "semidetached_house": 3.3,
