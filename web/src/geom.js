@@ -195,6 +195,13 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       diffuseColor.rgb = mix(diffuseColor.rgb, trim, ledge * mix(0.6, 1.0, brick));
       diffuseColor.rgb *= 1.0 - 0.35 * clamp(sh, 0.0, 1.0) * near;
     }
+    if ((conc + glass > 0.5) && vTop > 4.0) {
+      // parapet coping: a pale band along the top of the wall with a shadow line under it
+      float cope = step(0.05, top) * (1.0 - step(0.42, top));
+      float csh = step(0.42, top) * (1.0 - step(0.52, top));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(wallCol, vec3(0.86, 0.86, 0.84), 0.6), cope);
+      diffuseColor.rgb *= 1.0 - 0.3 * csh * near;
+    }
     if (brick > 0.5) {
       float lx = step(x0 - 0.03, fx) * step(fx, x1 + 0.03);
       float lin = lx * step(y1, fy) * step(fy, y1 + 0.07);

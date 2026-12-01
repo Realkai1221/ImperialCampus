@@ -73,6 +73,7 @@ export function campusEntrances(world, data) {
   });
   addMainEntrance(world, data, parts, group);
   addTotems(world, data, parts, group);
+  addPlanters(world, data, parts);
   const doors = new THREE.Mesh(mergeParts(parts), world.propMat);
   doors.castShadow = world.quality !== 'low';
   doors.receiveShadow = true;
@@ -210,4 +211,39 @@ function addTotems(world, data, parts, group) {
   const panels = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.03 }));
   panels.receiveShadow = true;
   group.add(panels);
+}
+
+/** Stone planters with greenery: a ring of them in Dalby Court and a line along the edge of Queen's Lawn. */
+function addPlanters(world, data, parts) {
+  const spots = [];
+  const court = (data.labels || []).find((l) => l.n === 'Courtyard');
+  if (court) for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; spots.push([court.x + Math.cos(a) * 9, court.z + Math.sin(a) * 9, a + Math.PI / 2]); }
+  const lawnLabel = (data.labels || []).find((l) => l.n === "Queen's Lawn");
+  if (lawnLabel) {
+    // the grass area round the label: planters every 16 m along its edge, set 1.5 m outside it
+    const lawn = data.areas.find((a) => a.k === 1 && (() => { const r = ringOf(a.r[0]); let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if ((zi > lawnLabel.z) !== (zj > lawnLabel.z) && lawnLabel.x < ((xj - xi) * (lawnLabel.z - zi)) / (zj - zi + 1e-12) + xi) c = !c; } return c; })());
+    if (lawn) {
+      const ring = ringOf(lawn.r[0]);
+      let carry = 8;
+      for (let i = 0; i < ring.length; i++) {
+        const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+        const L = Math.hypot(bx - ax, bz - az);
+        if (L < 0.5) continue;
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        let d = carry;
+        for (; d < L; d += 16) spots.push([ax + ux * d + uz * 1.5, az + uz * d - ux * 1.5, Math.atan2(ux, uz)]);
+        carry = d - L;
+      }
+    }
+  }
+  for (const [x, z, a] of spots) {
+    if (world.solidAt(x, z, world.heightAt(x, z) + 0.5)) continue; // not inside a building
+    const g = world.heightAt(x, z);
+    parts.push(part(BOX, '#cfc7b6', { x, y: g + 0.3, z, ry: a, sx: 2.4, sy: 0.6, sz: 0.9 }));
+    parts.push(part(BOX, '#e1dbcd', { x, y: g + 0.62, z, ry: a, sx: 2.5, sy: 0.06, sz: 1.0 }));
+    parts.push(part(BOX, '#4f7a3a', { x, y: g + 0.78, z, ry: a, sx: 2.1, sy: 0.3, sz: 0.62 }));
+    for (const o of [-0.6, 0.15, 0.75]) {
+      parts.push(part(BOX, o > 0.5 ? '#6b9a4c' : '#5c8a42', { x: x + Math.sin(a + Math.PI / 2) * o, y: g + 1.0, z: z + Math.cos(a + Math.PI / 2) * o, ry: a + o, sx: 0.5, sy: 0.4, sz: 0.5 }));
+    }
+  }
 }

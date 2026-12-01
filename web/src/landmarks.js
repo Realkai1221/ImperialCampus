@@ -230,6 +230,33 @@ function rsmEntrance(L, world) {
   return group;
 }
 
+// ------------------------------------------------------------------ Beit Quadrangle gateway (Prince Consort Road)
+// A Portland stone archway set into Beit Hall's red brick front, with wrought-iron gates into the quadrangle.
+function beitGate(L, world) {
+  const STONE_B = '#e2dac8', SHADE_B = '#c9bfa9', IRON = '#26292c';
+  const half = new THREE.CircleGeometry(1, 18, 0, Math.PI);
+  const p = [];
+  p.push(part(BOX, STONE_B, { y: 4.6, z: 0.3, sx: 7.4, sy: 9.2, sz: 0.6 }));
+  p.push(part(BOX, SHADE_B, { y: 9.35, z: 0.42, sx: 7.9, sy: 0.4, sz: 0.85 }));
+  p.push(part(BOX, STONE_B, { y: 10.1, z: 0.3, sx: 3.2, sy: 1.1, sz: 0.5 }));
+  p.push(part(BOX, '#2b2725', { y: 2.5, z: 0.61, sx: 3.6, sy: 5.0, sz: 0.04 }));
+  p.push(part(half, '#2b2725', { y: 5.0, z: 0.63, sx: 1.8, sy: 1.8, sz: 1 }));
+  p.push(part(BOX, SHADE_B, { y: 6.95, z: 0.7, sx: 0.7, sy: 0.9, sz: 0.25 })); // keystone
+  for (const s of [-1, 1]) {
+    p.push(part(BOX, SHADE_B, { x: s * 2.35, y: 3.4, z: 0.72, sx: 0.9, sy: 6.8, sz: 0.3 }));
+    p.push(part(BOX, SHADE_B, { x: s * 3.4, y: 4.6, z: 0.66, sx: 0.5, sy: 9.0, sz: 0.2 }));
+  }
+  for (let k = -8; k <= 8; k++) p.push(part(BOX, IRON, { x: k * 0.21, y: 2.3, z: 0.75, sx: 0.035, sy: 4.4, sz: 0.035 }));
+  for (const y of [0.25, 2.3, 4.4]) p.push(part(BOX, IRON, { y, z: 0.75, sx: 3.5, sy: 0.07, sz: 0.05 }));
+  const mesh = meshOf(mergeParts(p));
+  const c = Math.cos(L.a), sn = Math.sin(L.a);
+  const ring = [[-4, -0.2], [4, -0.2], [4, 1.2], [-4, 1.2]].map(([u, v]) => [L.x + u * c + v * sn, L.z - u * sn + v * c]);
+  const base = world.groundUnder(ring).min;
+  mesh.position.set(L.x, base, L.z);
+  mesh.rotation.y = L.a;
+  return mesh;
+}
+
 export function buildLandmarks(world, data) {
   const group = new THREE.Group();
   const L = data.landmarks || {};
@@ -237,6 +264,7 @@ export function buildLandmarks(world, data) {
   if (L.albertHall) albertHall(L.albertHall, world);
   if (L.albertMemorial) group.add(albertMemorial(L.albertMemorial, world));
   if (L.rsmEntrance) group.add(rsmEntrance(L.rsmEntrance, world));
+  if (L.beitGate) group.add(beitGate(L.beitGate, world));
   group.add(campusEntrances(world, data));
   return group;
 }

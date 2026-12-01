@@ -9,14 +9,14 @@ A walkable, stylised 1:1 model of Imperial College London's South Kensington cam
 What you can do:
 - Walk, sprint, jump or ride a bike around South Kensington: the campus, Exhibition Road, the museums, the Royal Albert Hall and the edge of Kensington Gardens.
 - Ride up Queen's Tower to the gallery 66 m up, and walk off the edge if you like.
-- Hand-built landmarks: Queen's Tower, the Royal Albert Hall, the Albert Memorial and the Royal School of Mines entrance on Prince Consort Road, with its arch, bronze statues and carved name.
+- Hand-built landmarks: Queen's Tower, the Royal Albert Hall, the Albert Memorial, the Royal School of Mines entrance on Prince Consort Road (with its arch, bronze statues and carved name) and the stone archway into Beit Quadrangle.
 - Play **Lecture Dash**: race to a random campus building before your lecture starts, and keep your best times.
 - Save a **photo** of the view, ready to share.
 - See live London time, weather and season: clouds that follow the real cloud cover, rain when it rains, autumn colours in November. At night, windows light up and street lamps glow and light the pavement.
 - Realistic light: the sun sits where it really is, shadows reach across the whole view, glass reflects the sky and catches the sun, and the ground is shaded next to walls and under trees.
 - Campus buildings you can recognise: each main Imperial building has its wall material (1960s concrete, glass, red brick) and a glazed entrance with a canopy and its name on an Imperial-blue sign.
 - London facades: white stucco terraces with sash windows, cornices and rusticated ground floors; red brick with stone lintels and sills; Portland stone with deep window reveals; 1960s concrete with ribbon windows on campus; glass curtain walls. Each building's style comes from its wall material.
-- Campus grounds: "You are here" signs with a little campus map at the main entrance, Queen's Lawn, Dalby Court and Beit Quadrangle; the college's name above the Exhibition Road entrance with bollards across its forecourt; stone edging round the lawns and gardens, real steps where mapped staircases climb, and lamps along the campus paths that light them at night.
+- Campus grounds: "You are here" signs with a little campus map at the main entrance, Queen's Lawn, Dalby Court and Beit Quadrangle; the college's name above the Exhibition Road entrance with bollards across its forecourt; stone edging round the lawns and gardens, planters in Dalby Court and along Queen's Lawn, real steps where mapped staircases climb, and lamps along the campus paths that light them at night.
 - Real London streets: paving flags lined up with the kerb, granite kerbs, asphalt, York stone on Exhibition Road, cobbled setts in the mews, gravel park paths, mown stripes on the lawns, double yellow lines, and zebra crossings with zigzags and flashing Belisha beacons (from the crossings mapped in OpenStreetMap).
 - Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
 - Use the minimap, or open the full map and click anywhere to teleport.
