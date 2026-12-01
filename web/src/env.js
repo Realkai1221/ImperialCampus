@@ -313,7 +313,7 @@ export class Env {
     this.cloud += (w.cloud - this.cloud) * Math.min(1, dt * 0.5);
     this.rain += (w.rain - this.rain) * Math.min(1, dt * 0.5);
     const wetGoal = Math.min(1, w.rain * 1.6);
-    if (this.wet < 0) this.wet = wetGoal; // start as the weather already is
+    if (this.wet < 0) { if (this.weatherMode !== 'live' || this.live) this.wet = wetGoal; } // start as the weather already is
     else this.wet += (wetGoal - this.wet) * Math.min(1, dt * (wetGoal > this.wet ? 0.02 : 0.003));
 
     this.sunDir.set(Math.cos(sp.alt) * Math.sin(sp.az), Math.sin(sp.alt), -Math.cos(sp.alt) * Math.cos(sp.az));
