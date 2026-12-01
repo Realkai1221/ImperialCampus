@@ -67,6 +67,18 @@ NAMED = {
     "Skempton Building": ("concrete", None, None),
     "Abdus Salam Library": ("concrete", None, None),
     "Dana Research Centre and Library": ("stone", None, None),
+    # campus: the 1960s science buildings are concrete with ribbon windows, the newer ones glass
+    "Electrical & Electronic Engineering Building": ("concrete", None, None),
+    "City & Guilds Building": ("concrete", None, None),
+    "Bone Building": ("concrete", None, None),
+    "Chemistry Building": ("concrete", None, None),
+    "Roderic Hill Building": ("concrete", None, None),
+    "William Penney Laboratory": ("concrete", None, None),
+    "ACE Extension": ("concrete", None, None),
+    "Sir Alexander Fleming Building": ("glass", None, 2),
+    "Imperial College Main Entrance": ("glass", None, 2),
+    "Ethos": ("glass", None, 2),
+    "Royal College of Music": ("redbrick", None, None),
 }
 FLOOR_H = {
     "house": 3.3, "terrace": 3.3, "residential": 3.2, "apartments": 3.1, "semidetached_house": 3.3,
@@ -647,6 +659,7 @@ def main():
         return found
 
     used_parts = set()
+    entrances_out = []
     for e in outlines:
         t = e["tags"]
         for poly in polys_of(e):
@@ -686,6 +699,22 @@ def main():
                     vx, vz = tx - cx, tz - cz
                     L = math.hypot(vx, vz) or 1
                     dash.append({"n": name, "x": rnd(tx + vx / L * 2.5), "z": rnd(tz + vz / L * 2.5)})
+                    # the entrance itself, on the wall nearest that point, kept clear of corners (door, canopy, sign)
+                    eb = None
+                    for i in range(len(outer)):
+                        a, b = outer[i], outer[(i + 1) % len(outer)]
+                        el = math.hypot(b[0] - a[0], b[1] - a[1])
+                        if el < 4.5:
+                            continue
+                        d, qx, qz, _, _ = seg_dist(tx, tz, a[0], a[1], b[0], b[1])
+                        if eb is None or d < eb[0]:
+                            eb = (d, a, b, el)
+                    if eb:
+                        _, a, b, el = eb
+                        ux, uz = (b[0] - a[0]) / el, (b[1] - a[1]) / el
+                        t = min(max((tx - a[0]) * ux + (tz - a[1]) * uz, 2.3), el - 2.3)
+                        entrances_out.append({"n": name, "x": rnd(a[0] + ux * t, 2), "z": rnd(a[1] + uz * t, 2),
+                                              "a": rnd(math.atan2(uz, -ux), 4)})
             if e["id"] in skip_ids:
                 continue
             inner_parts = parts_inside(poly)
@@ -1112,6 +1141,7 @@ def main():
         "credits": credits,
     }
     world["crossings"] = crossings
+    world["entrances"] = sorted(entrances_out, key=lambda d: d["n"])
     if terrain:
         world["terrain"] = terrain
         world["chimneys"] = chimneys

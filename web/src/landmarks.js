@@ -2,6 +2,7 @@
 // Stylised, roughly to scale. Positions and footprints come from OpenStreetMap (world.json "landmarks").
 import * as THREE from 'three';
 import { BuildingBuilder, part, mergeParts, BOX, CYL, rgb, ringArea } from './geom.js';
+import { campusEntrances } from './campus.js';
 // (rgb is used for the Albert Hall's brick, frieze and dome colours)
 
 const STONE = '#e3dac7';
@@ -236,5 +237,6 @@ export function buildLandmarks(world, data) {
   if (L.albertHall) albertHall(L.albertHall, world);
   if (L.albertMemorial) group.add(albertMemorial(L.albertMemorial, world));
   if (L.rsmEntrance) group.add(rsmEntrance(L.rsmEntrance, world));
+  group.add(campusEntrances(world, data));
   return group;
 }
