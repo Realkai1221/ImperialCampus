@@ -284,7 +284,7 @@ export class World {
       map: glowTexture(64, 0.15), color: '#ffb35c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     });
-    this.buildingMat = makeBuildingMaterial();
+    this.buildingMat = makeBuildingMaterial(this.quality === 'low');
     this.buildGround();
     this.buildBuildings();
     this.buildBarriers();

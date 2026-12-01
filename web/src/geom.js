@@ -93,10 +93,11 @@ export const buildingUniforms = {
   uSunAmt: { value: 1 },
 };
 
-export function makeBuildingMaterial() {
+export function makeBuildingMaterial(low = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, buildingUniforms);
+    if (low) shader.fragmentShader = '#define FACADE_LOW\n' + shader.fragmentShader;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aWin;\nattribute float aTop;\nvarying vec4 vWin;\nvarying float vTop;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWin = aWin;\n  vTop = aTop;');
@@ -117,31 +118,137 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
   float winLit = 0.0;
   float winMask = 0.0;
   float winGlass = 0.0;
-  if (vWin.w > 0.5) {
-    float glass = step(1.5, vWin.w);
+  float st = floor(vWin.w + 0.5);
+  if (st > 0.5) {
+    // facade styles: 1 plain, 2 glass curtain wall, 3 white stucco terrace, 4 red brick, 5 Portland stone,
+    // 6 1960s concrete with ribbon windows
+    float glass = st == 2.0 ? 1.0 : 0.0;
+    float stucco = st == 3.0 ? 1.0 : 0.0;
+    float brick = st == 4.0 ? 1.0 : 0.0;
+    float stone = st == 5.0 ? 1.0 : 0.0;
+    float conc = st == 6.0 ? 1.0 : 0.0;
     float fh = max(vWin.z, 2.0);
     float ty = vWin.y / fh;
     float level = floor(ty);
     float fy = fract(ty);
-    float bay = mix(3.0, 1.6, glass);
+    float bay = glass > 0.5 ? 1.6 : (conc > 0.5 ? 3.6 : 3.0);
     float tx = vWin.x / bay;
     float col = floor(tx);
     float fx = fract(tx);
     float ax = fwidth(tx) + 1e-4;
     float ay = fwidth(ty) + 1e-4;
-    float x0 = mix(0.27, -1.0, glass);
-    float x1 = mix(0.73, 0.93, glass);
-    float y0 = mix(0.30, 0.10, glass);
-    float y1 = mix(0.85, 0.92, glass);
+    float far = clamp((max(ax, ay) - 0.12) * 5.0, 0.0, 1.0);
+    float near = 1.0 - far;
+    float x0 = 0.27, x1 = 0.73, y0 = 0.30, y1 = 0.85;
+    if (glass > 0.5) { x0 = -1.0; x1 = 0.93; y0 = 0.10; y1 = 0.92; }
+    else if (stucco > 0.5) { x0 = 0.31; x1 = 0.69; y0 = 0.24; y1 = 0.84; if (level == 1.0) { y0 = 0.10; y1 = 0.90; } }
+    else if (brick > 0.5) { x0 = 0.29; x1 = 0.71; y0 = 0.27; y1 = 0.83; }
+    else if (stone > 0.5) { x0 = 0.31; x1 = 0.69; y0 = 0.20; y1 = 0.86; if (level == 0.0) { y0 = 0.28; } }
+    else if (conc > 0.5) { x0 = -1.0; x1 = 2.0; y0 = 0.38; y1 = 0.88; }
     float wx = smoothstep(x0 - ax, x0 + ax, fx) * (1.0 - smoothstep(x1 - ax, x1 + ax, fx));
     float wy = smoothstep(y0 - ay, y0 + ay, fy) * (1.0 - smoothstep(y1 - ay, y1 + ay, fy));
-    float band = step(0.6, vWin.y) * (1.0 - smoothstep(vTop - 1.0, vTop - 0.6, vWin.y));
+    float top = vTop - vWin.y; // metres below the top of the wall
+    float band = step(0.6, vWin.y) * smoothstep(0.6, 1.0, top);
     float m = wx * wy * band;
-    float far = clamp((max(ax, ay) - 0.12) * 5.0, 0.0, 1.0);
-    m = mix(m, mix(0.28, 0.62, glass) * band, far);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uWinColor, m * mix(0.85, 0.72, glass));
-    winLit = step(winHash(vec3(level, col, floor(vTop * 7.0) + vWin.z * 3.0)), 0.34) * m;
-    winMask = m;
+    vec3 wallCol = diffuseColor.rgb;
+    vec3 trim = mix(wallCol, vec3(0.93, 0.91, 0.86), 0.75); // light stone or painted trim
+#ifndef FACADE_LOW
+    // wall texture: brick courses, ashlar joints, rustication; fades out with distance so it does not shimmer
+    float tex = 1.0;
+    float cy = vWin.y / 0.075;
+    float aC = fwidth(cy);
+    float texNear = 1.0 - smoothstep(0.25, 0.6, aC);
+    if (brick > 0.5) {
+      float row = floor(cy);
+      float bx = vWin.x / 0.225 + 0.5 * mod(row, 2.0);
+      float aB = fwidth(bx);
+      float mort = 1.0 - smoothstep(0.0, 0.14 + aC, fract(cy)) * smoothstep(0.0, 0.06 + aB, fract(bx));
+      float jit = winHash(vec3(floor(bx), row, 3.0)) - 0.5;
+      tex = mix(1.0 + jit * 0.12, 1.22, mort) * texNear + (1.0 - texNear);
+    } else if (stone > 0.5 || stucco > 0.5) {
+      // ashlar joints (stone) or lined render (stucco), deep rustication on the ground floor
+      float bh = level == 0.0 ? 0.45 : 0.6;
+      float sy = vWin.y / bh;
+      float sx = vWin.x / 1.2 + 0.5 * mod(floor(sy), 2.0);
+      float aS = fwidth(sy), aX = fwidth(sx);
+      float jn = 1.0 - smoothstep(0.0, 0.05 + aS, fract(sy));
+      float jv = (1.0 - smoothstep(0.0, 0.03 + aX, fract(sx))) * (level == 0.0 ? 0.0 : 1.0);
+      float depth = level == 0.0 ? 0.78 : (stone > 0.5 ? 0.93 : 0.95);
+      float sNear = 1.0 - smoothstep(0.2, 0.5, aS);
+      tex = mix(1.0, depth, max(jn, jv) * sNear);
+      if (stone > 0.5) tex *= 1.0 + (winHash(vec3(floor(sx), floor(sy), 5.0)) - 0.5) * 0.05 * sNear;
+    } else if (conc > 0.5) {
+      // board-marked concrete and weathering streaks under the windows
+      float streak = winHash(vec3(floor(vWin.x / 0.4), col, 7.0));
+      tex = 1.0 - 0.05 * streak * smoothstep(y0, 0.0, fy) * near;
+    }
+    diffuseColor.rgb *= tex;
+#endif
+    // projecting trim: string course above the ground floor, cornice at the top, lintels and sills
+    float ledge = 0.0;
+    if (stucco + stone + brick > 0.5 && vTop > fh * 1.8) {
+      float sc = step(fh, vWin.y) * (1.0 - step(fh + 0.28, vWin.y));
+      float co = step(0.15, top) * (1.0 - step(0.85, top));
+      ledge = max(sc, co);
+      // shadow line under each ledge
+      float sh = (step(fh - 0.12, vWin.y) - step(fh, vWin.y)) + (step(0.85, top) - step(0.98, top));
+      diffuseColor.rgb = mix(diffuseColor.rgb, trim, ledge * mix(0.6, 1.0, brick));
+      diffuseColor.rgb *= 1.0 - 0.35 * clamp(sh, 0.0, 1.0) * near;
+    }
+    if (brick > 0.5) {
+      float lx = step(x0 - 0.03, fx) * step(fx, x1 + 0.03);
+      float lin = lx * step(y1, fy) * step(fy, y1 + 0.07);
+      float sill = lx * step(y0 - 0.04, fy) * step(fy, y0);
+      diffuseColor.rgb = mix(diffuseColor.rgb, trim, (lin + sill) * band * near);
+    }
+    if (stone + stucco > 0.5) {
+      // window surrounds: a moulded architrave on stucco, a deep reveal on stone
+      float ex = 0.035, ey = 0.035;
+      float ox = smoothstep(x0 - ex - ax, x0 - ex + ax, fx) * (1.0 - smoothstep(x1 + ex - ax, x1 + ex + ax, fx));
+      float oy = smoothstep(y0 - ey - ay, y0 - ey + ay, fy) * (1.0 - smoothstep(y1 + ey * 2.5 - ay, y1 + ey * 2.5 + ay, fy));
+      float frame = clamp(ox * oy * band - m, 0.0, 1.0) * near;
+      diffuseColor.rgb = stone > 0.5 ? diffuseColor.rgb * (1.0 - 0.28 * frame) : mix(diffuseColor.rgb, trim * 1.04, frame * 0.8);
+    }
+    if (conc > 0.5) {
+      // vertical fins at each bay, dark spandrel panels under the ribbon windows
+      float fin = 1.0 - smoothstep(0.03, 0.03 + ax, min(fx, 1.0 - fx));
+      float spand = step(0.6, vWin.y) * step(0.12, fy) * (1.0 - step(y0, fy)) * band;
+      diffuseColor.rgb *= 1.0 - 0.12 * spand;
+      diffuseColor.rgb = mix(diffuseColor.rgb, wallCol * 1.12, fin * band);
+      m *= 1.0 - fin;
+    }
+    // glazing: sash bars on period buildings, mullions on concrete and glass
+    vec3 frameCol = vec3(0.92, 0.91, 0.88);
+    float bars = 0.0;
+    if (stucco + brick + stone > 0.5) {
+      float lx = (fx - x0) / (x1 - x0);
+      float ly = (fy - y0) / (y1 - y0);
+      float bw = 0.035 + fwidth(lx);
+      float bh2 = 0.025 + fwidth(ly);
+      bars = max(1.0 - smoothstep(0.0, bw, abs(lx - 0.5)), 1.0 - smoothstep(0.0, bh2, abs(ly - 0.5)));
+      if (stucco + brick > 0.5) bars = max(bars, max(1.0 - smoothstep(0.0, bw, abs(lx - 0.25)), 1.0 - smoothstep(0.0, bw, abs(lx - 0.75))) * step(0.5, ly));
+      if (stone > 0.5) frameCol = vec3(0.30, 0.30, 0.32);
+    } else if (conc > 0.5) {
+      float mx = fract(fx * 3.0);
+      bars = 1.0 - smoothstep(0.0, 0.04 + fwidth(mx), min(mx, 1.0 - mx));
+      frameCol = vec3(0.28, 0.29, 0.30);
+    } else if (glass > 0.5) {
+      // transom at the floor line inside the glass
+      float tr = 1.0 - smoothstep(0.0, 0.02 + ay, abs(fy - 0.5));
+      bars = tr * 0.6;
+      frameCol = vec3(0.32, 0.36, 0.40);
+    }
+    bars *= m * near;
+    m = mix(m, mix(mix(0.28, 0.62, glass), 0.5, conc) * band, far);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uWinColor, m * mix(0.85, 0.72, glass) * (1.0 - bars));
+    diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, bars);
+    if (glass > 0.5) {
+      // spandrels and mullions of a curtain wall read as dark metal, not wall colour
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(wallCol, vec3(0.25, 0.29, 0.33), 0.6), (1.0 - m) * band * 0.7);
+    }
+    float lcol = conc > 0.5 ? floor(vWin.x / 1.2) : col;
+    winLit = step(winHash(vec3(level, lcol, floor(vTop * 7.0) + vWin.z * 3.0)), 0.34) * m * (1.0 - bars);
+    winMask = m * (1.0 - bars);
     winGlass = glass;
   }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -158,7 +265,7 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     totalEmissiveRadiance += refl * winMask * mix(0.6, 0.9, winGlass) * (1.0 - winLit * uNight);
   }`);
   };
-  m.customProgramCacheKey = () => 'imperial-buildings-v2';
+  m.customProgramCacheKey = () => `imperial-buildings-v3-${low ? 'low' : 'full'}`;
   return m;
 }
 
@@ -205,7 +312,7 @@ export class BuildingBuilder {
    *  `base` is the building's ground level: window floors and shading count from there. */
   walls(ring, y0, y1, col, style = 0, fh = 3.5, base = 0) {
     const n = ring.length;
-    const bay = style === 2 ? 1.6 : 3.0;
+    const bay = style === 2 ? 1.6 : style === 6 ? 3.6 : 3.0;
     const shade = (y) => 0.84 + 0.16 * Math.min(1, Math.max(0, y - base) / 12);
     const kb = shade(y0), kt = shade(y1);
     const r0 = y0 - base, r1 = y1 - base;

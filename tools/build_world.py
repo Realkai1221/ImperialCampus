@@ -42,6 +42,11 @@ WALLS = {
     "glass": ["#90a6b3", "#879eac"],
     "terracotta": ["#cdb393"],
 }
+# Facade style drawn by the building shader for each wall family (see makeBuildingMaterial in web/src/geom.js):
+# 1 plain, 2 glass curtain wall, 3 stucco terrace, 4 brick, 5 Portland stone, 6 1960s concrete ribbon windows.
+FACADE = {"glass": 2, "stucco": 3, "redbrick": 4, "stockbrick": 4, "stone": 5, "terracotta": 5, "concrete": 6}
+MAT_FAM = {"brick": "redbrick", "stone": "stone", "sandstone": "stone", "limestone": "stone", "concrete": "concrete",
+           "glass": "glass", "plaster": "stucco", "stucco": "stucco", "render": "stucco"}
 ROOFS = {
     "flat": ["#a29d95", "#98928a", "#aca79f"],
     "slate": ["#5e6571", "#666d79"],
@@ -548,8 +553,10 @@ def main():
         mat = (t.get("building:material") or "").lower()
         cx, cz = centroid(poly[0])
         seed = e["id"]
+        fam = None
         if t.get("building:colour") or t.get("colour"):
             wall = t.get("building:colour") or t.get("colour")
+            fam = named[0] if named else MAT_FAM.get(mat)
         else:
             if named:
                 fam = named[0]
@@ -583,7 +590,7 @@ def main():
             roof = pick(ROOFS["slate"], "r", seed)
         else:
             roof = pick(ROOFS["flat"], "r", seed)
-        win = 1
+        win = FACADE.get(fam, 1)
         if btype in NO_WINDOWS or (h - min_h) < 3.5 or t.get("building:part") == "roof":
             win = 0
         if mat == "glass" or (wall in WALLS["glass"]):
