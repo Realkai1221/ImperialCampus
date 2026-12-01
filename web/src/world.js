@@ -577,8 +577,8 @@ export class World {
     for (const b of this.data.buildings) {
       const k = ckey(Math.floor(b.r[0][0] / 200), Math.floor(b.r[0][1] / 200));
       let bb = chunks.get(k);
-      if (!bb) chunks.set(k, (bb = new BuildingBuilder()));
-      bb.addBuilding(b);
+      if (!bb) chunks.set(k, (bb = new BuildingBuilder(this.terrain ? (x, z) => this.heightAt(x, z) : null)));
+      bb.addBuilding(b, this.data.facades);
     }
     for (const bb of chunks.values()) this.addBuilt(bb);
   }

@@ -73,6 +73,29 @@ export function pointInRing(x, z, r) {
   return c;
 }
 
+/** A ring moved inwards by d metres (mitred corners), or null when it would fold over itself. */
+export function insetRing(ring, d) {
+  const n = ring.length;
+  const inner = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = ring[(i - 1 + n) % n], p1 = ring[i], p2 = ring[(i + 1) % n];
+    const ax = p1[0] - p0[0], az = p1[1] - p0[1], bx = p2[0] - p1[0], bz = p2[1] - p1[1];
+    const la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+    const n0x = -az / la, n0z = ax / la, n1x = -bz / lb, n1z = bx / lb;
+    const k = 1 + n0x * n1x + n0z * n1z;
+    if (k < 0.35) return null;
+    inner.push([p1[0] + (d * (n0x + n1x)) / k, p1[1] + (d * (n0z + n1z)) / k]);
+  }
+  if (ringArea(inner) < 0.25 * ringArea(ring)) return null;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ex = ring[j][0] - ring[i][0], ez = ring[j][1] - ring[i][1];
+    const fx = inner[j][0] - inner[i][0], fz = inner[j][1] - inner[i][1];
+    if (ex * fx + ez * fz <= 0) return null;
+  }
+  return inner;
+}
+
 function triangulate(rings) {
   const contour = rings[0].map(([x, z]) => new THREE.Vector2(x, z));
   const holes = rings.slice(1).map((h) => h.map(([x, z]) => new THREE.Vector2(x, z)));
@@ -99,8 +122,8 @@ export function makeBuildingMaterial(low = false) {
     Object.assign(shader.uniforms, buildingUniforms);
     if (low) shader.fragmentShader = '#define FACADE_LOW\n' + shader.fragmentShader;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aWin;\nattribute float aTop;\nvarying vec4 vWin;\nvarying float vTop;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWin = aWin;\n  vTop = aTop;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aWin;\nattribute float aTop;\nattribute vec4 aFac;\nattribute vec4 aFac2;\nattribute vec3 aCol2;\nattribute float aGnd;\nattribute vec3 aCol3;\nvarying vec3 vCol3;\nvarying vec4 vWin;\nvarying float vTop;\nvarying vec4 vFac;\nvarying vec4 vFac2;\nvarying vec3 vCol2;\nvarying float vGnd;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWin = aWin;\n  vTop = aTop;\n  vFac = aFac;\n  vFac2 = aFac2;\n  vCol2 = aCol2;\n  vGnd = aGnd;\n  vCol3 = aCol3;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight;
@@ -113,6 +136,11 @@ uniform vec3 uSunCol;
 uniform float uSunAmt;
 varying vec4 vWin;
 varying float vTop;
+varying vec4 vFac;
+varying vec4 vFac2;
+varying vec3 vCol2;
+varying float vGnd;
+varying vec3 vCol3;
 float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   float winLit = 0.0;
@@ -127,11 +155,13 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     float brick = st == 4.0 ? 1.0 : 0.0;
     float stone = st == 5.0 ? 1.0 : 0.0;
     float conc = st == 6.0 ? 1.0 : 0.0;
+    // 7: a campus building described individually (bay, window size, mullions, second colour, ground and top floors)
+    float camp = st == 7.0 ? 1.0 : 0.0;
     float fh = max(vWin.z, 2.0);
     float ty = vWin.y / fh;
     float level = floor(ty);
     float fy = fract(ty);
-    float bay = glass > 0.5 ? 1.6 : (conc > 0.5 ? 3.6 : 3.0);
+    float bay = camp > 0.5 ? max(vFac.x, 0.8) : glass > 0.5 ? 1.6 : (conc > 0.5 ? 3.6 : 3.0);
     float tx = vWin.x / bay;
     float col = floor(tx);
     float fx = fract(tx);
@@ -145,8 +175,26 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     else if (brick > 0.5) { x0 = 0.29; x1 = 0.71; y0 = 0.27; y1 = 0.83; }
     else if (stone > 0.5) { x0 = 0.31; x1 = 0.69; y0 = 0.20; y1 = 0.86; if (level == 0.0) { y0 = 0.28; } }
     else if (conc > 0.5) { x0 = -1.0; x1 = 2.0; y0 = 0.38; y1 = 0.88; }
+    float gMode = vFac2.y, tMode = vFac2.z, pMode = vFac2.w;
+    float campTop = camp * tMode * step(floor((vTop - 0.3) / fh) - 0.5, level); // the top storey, when it differs
+    float campGround = camp * gMode * (1.0 - step(fh * 1.15, vWin.y - vGnd)); // the floor at street level here
+    if (camp > 0.5) {
+      x0 = vFac.y >= 0.98 ? -1.0 : 0.5 - vFac.y * 0.5;
+      x1 = vFac.y >= 0.98 ? 2.0 : 0.5 + vFac.y * 0.5;
+      y0 = vFac.z; y1 = vFac.w;
+      if (campGround > 0.5 && gMode < 1.5) { x0 = 0.04; x1 = 0.96; y0 = 0.04; y1 = 0.96; } // glazed ground floor
+      if (campGround > 1.5 && campGround < 2.5) { x0 = 0.36; x1 = 0.64; y0 = 0.3; y1 = 0.8; } // solid dark ground floor, small windows
+      if (campGround > 2.5) { x0 = 0.3; x1 = 0.7; y0 = 0.22; y1 = 0.9; } // rusticated stone ground floor, round-headed windows
+      if (campTop > 0.5 && tMode < 1.5) { x0 = 0.32; x1 = 0.68; y0 = 0.28; y1 = 0.82; } // a brick top storey with punched windows
+      if (campTop > 0.5 && tMode > 1.5) { x0 = -1.0; x1 = 2.0; y0 = 0.06; y1 = 0.96; } // a fully glazed top storey
+    }
     float wx = smoothstep(x0 - ax, x0 + ax, fx) * (1.0 - smoothstep(x1 - ax, x1 + ax, fx));
     float wy = smoothstep(y0 - ay, y0 + ay, fy) * (1.0 - smoothstep(y1 - ay, y1 + ay, fy));
+    if (camp > 0.5 && campGround > 2.5) {
+      // a semicircular head on the ground-floor windows
+      float hx = (fx - 0.5) / (x1 - x0) * 2.0, hy = (fy - (y1 - (x1 - x0) * bay / fh * 0.5)) / ((x1 - x0) * bay / fh * 0.5);
+      wy *= 1.0 - step(0.0, hy) * smoothstep(1.0 - ax * 6.0, 1.0, hx * hx + hy * hy);
+    }
     float top = vTop - vWin.y; // metres below the top of the wall
     float band = step(0.6, vWin.y) * smoothstep(0.6, 1.0, top);
     float m = wx * wy * band;
@@ -184,6 +232,47 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     }
     diffuseColor.rgb *= tex;
 #endif
+    if (camp > 0.5) {
+      // piers in the main colour, spandrel bands (or panels) in the second colour
+      float inRow = step(y0, fy) * step(fy, y1);
+      vec3 cMain = wallCol, cSec = vCol2;
+      vec3 c = mix(cSec, cMain, inRow);
+      if (pMode > 0.5 && pMode < 1.5) {
+        // a grid of cladding panels: a joint round every bay, fine vertical ribbing
+        c = cSec;
+        float jx = min(fx, 1.0 - fx) * bay, jy = min(fy, 1.0 - fy) * fh;
+        float joint = 1.0 - smoothstep(0.0, 0.025 + fwidth(jx) * 1.5, min(jx, jy));
+        float rib = 0.5 + 0.5 * sin(vWin.x / 0.13 * 6.2832);
+        c *= (1.0 - 0.22 * joint * near) * (1.0 - 0.05 * rib * near);
+      } else if (pMode > 1.5) {
+        // projecting fins between the bays, pale with a shadow at their edge
+        float fe = min(fx, 1.0 - fx);
+        float fin = 1.0 - smoothstep(0.055, 0.055 + ax, fe);
+        float edge = clamp((1.0 - smoothstep(0.055, 0.09 + ax, fe)) - fin, 0.0, 1.0);
+        c = mix(c, cMain * 1.1, fin);
+        c *= 1.0 - 0.28 * edge * near;
+        m *= 1.0 - fin;
+      }
+      if (pMode > 2.5) {
+        // a 'pixelated' curtain wall: every pane a different blue, some of them opaque panels
+        float nPane = vFac2.x + 1.0;
+        float pane = floor(clamp((fx - x0) / max(x1 - x0, 1e-3), 0.0, 0.999) * nPane);
+        float r1 = winHash(vec3(col * 7.0 + pane, level, 11.0)), r2 = winHash(vec3(col * 7.0 + pane, level, 23.0));
+        c = mix(cSec, cMain, r2) * (0.75 + 0.5 * r1);
+        m *= mix(0.25, 0.7, step(0.38, r1));
+      }
+      if (campGround > 2.5) {
+        // rusticated stone: deep horizontal joints every 45 cm
+        c = cSec;
+        float g = fract((vWin.y - vGnd) / 0.45);
+        c *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.06 + fwidth((vWin.y - vGnd) / 0.45), min(g, 1.0 - g))) * near;
+      } else if (campGround > 1.5) c = vec3(0.15, 0.16, 0.17);
+      else if (campGround > 0.5) c = cMain * 0.5;
+      if (campTop > 0.5 && tMode < 1.5) c = cSec;
+      // the edge of each floor slab: a thin pale line
+      float slab = (1.0 - smoothstep(0.0, 0.1 + ay * fh, fy * fh)) * near * (1.0 - step(0.5, campGround)) * step(0.5, vWin.y - vGnd);
+      diffuseColor.rgb = mix(c, cMain * 1.08, slab * 0.45);
+    }
     // projecting trim: string course above the ground floor, cornice at the top, lintels and sills
     float ledge = 0.0;
     if (stucco + stone + brick > 0.5 && vTop > fh * 1.8) {
@@ -195,7 +284,7 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       diffuseColor.rgb = mix(diffuseColor.rgb, trim, ledge * mix(0.6, 1.0, brick));
       diffuseColor.rgb *= 1.0 - 0.35 * clamp(sh, 0.0, 1.0) * near;
     }
-    if ((conc + glass > 0.5) && vTop > 4.0) {
+    if ((conc + glass + camp > 0.5) && vTop > 4.0) {
       // parapet coping: a pale band along the top of the wall with a shadow line under it
       float cope = step(0.05, top) * (1.0 - step(0.42, top));
       float csh = step(0.42, top) * (1.0 - step(0.52, top));
@@ -239,6 +328,17 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       float mx = fract(fx * 3.0);
       bars = 1.0 - smoothstep(0.0, 0.04 + fwidth(mx), min(mx, 1.0 - mx));
       frameCol = vec3(0.28, 0.29, 0.30);
+    } else if (camp > 0.5) {
+      // mullions (vFac2.x per window, more on a glazed ground floor) and an opening-light transom
+      float n = campGround > 0.5 && campGround < 1.5 ? 3.0 : vFac2.x;
+      float lx = x0 < 0.0 ? fx : (fx - x0) / max(x1 - x0, 1e-3);
+      float ly = (fy - y0) / max(y1 - y0, 1e-3);
+      float q = fract(lx * (n + 1.0));
+      float bw = (0.03 + fwidth(lx)) * (n + 1.0);
+      bars = n > 0.5 ? 1.0 - smoothstep(0.0, bw, min(q, 1.0 - q)) : 0.0;
+      bars = max(bars, (1.0 - smoothstep(0.0, 0.025 + fwidth(ly), abs(ly - 0.74))) * step(0.5, n));
+      frameCol = vCol3;
+      if (campTop > 0.5 && tMode > 1.5) { float qq = fract(fx * 2.0); bars = max(bars, 1.0 - smoothstep(0.0, 0.05 + fwidth(qq), min(qq, 1.0 - qq))); }
     } else if (glass > 0.5) {
       // transom at the floor line inside the glass
       float tr = 1.0 - smoothstep(0.0, 0.02 + ay, abs(fy - 0.5));
@@ -246,7 +346,8 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       frameCol = vec3(0.32, 0.36, 0.40);
     }
     bars *= m * near;
-    m = mix(m, mix(mix(0.28, 0.62, glass), 0.5, conc) * band, far);
+    float campAvg = clamp(min(vFac.y, 1.0) * (vFac.w - vFac.z), 0.1, 0.8);
+    m = mix(m, mix(mix(mix(0.28, 0.62, glass), 0.5, conc), campAvg, camp) * band, far);
     diffuseColor.rgb = mix(diffuseColor.rgb, uWinColor, m * mix(0.85, 0.72, glass) * (1.0 - bars));
     diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, bars);
     if (glass > 0.5) {
@@ -278,8 +379,22 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
 
 // ------------------------------------------------------------------ buildings
 export class BuildingBuilder {
-  constructor() {
+  /** `ground(x, z)`, when given, lets facades find the street level at each wall (buildings stand on slopes). */
+  constructor(ground = null) {
     this.p = []; this.n = []; this.c = []; this.w = []; this.t = [];
+    this.fa = []; this.fb = []; this.c2 = []; this.c3 = []; this.gnd = [];
+    this.ground = ground;
+    this.g = 0;
+    this.useSpec(null);
+  }
+
+  /** The facade description for what comes next (a campus building's own, see build_world.py FACADE_SPECS). */
+  useSpec(spec) {
+    this.spec = spec;
+    this.curA = spec ? [spec.bay || 3, spec.ww ?? 0.5, spec.y0 ?? 0.3, spec.y1 ?? 0.85] : [3, 0.5, 0.3, 0.85];
+    this.curB = spec ? [spec.mul || 0, spec.gm || 0, spec.tm || 0, spec.pm || 0] : [0, 0, 0, 0];
+    this.curC = spec && spec.c2 ? rgb(spec.c2) : [0.8, 0.8, 0.8];
+    this.curF = spec && spec.fc ? rgb(spec.fc) : [0.19, 0.2, 0.21];
   }
 
   get vertexCount() { return this.p.length / 3; }
@@ -290,6 +405,11 @@ export class BuildingBuilder {
     this.c.push(col[0], col[1], col[2]);
     this.w.push(u, vv, f, s);
     this.t.push(top);
+    this.fa.push(...this.curA);
+    this.fb.push(...this.curB);
+    this.c2.push(...this.curC);
+    this.c3.push(...this.curF);
+    this.gnd.push(this.g);
   }
 
   /** A triangle whose normal faces away from `ref` (or up / down when ref is null). */
@@ -319,7 +439,9 @@ export class BuildingBuilder {
    *  `base` is the building's ground level: window floors and shading count from there. */
   walls(ring, y0, y1, col, style = 0, fh = 3.5, base = 0) {
     const n = ring.length;
-    const bay = style === 2 ? 1.6 : style === 6 ? 3.6 : 3.0;
+    const bay = style === 7 ? this.curA[0] : style === 2 ? 1.6 : style === 6 ? 3.6 : 3.0;
+    const blank = style === 7 && this.spec && this.spec.blank ? this.spec.blank : 0; // short end walls left blank
+    const endCol = blank && this.spec.ec ? rgb(this.spec.ec) : null;
     const shade = (y) => 0.84 + 0.16 * Math.min(1, Math.max(0, y - base) / 12);
     const kb = shade(y0), kt = shade(y1);
     const r0 = y0 - base, r1 = y1 - base;
@@ -333,13 +455,21 @@ export class BuildingBuilder {
       if (L < 0.05) continue;
       const nx = dz / L, nz = -dx / L;
       const u0 = -((L % bay) / 2), u1 = u0 + L;
-      const s = L < 1.2 ? 0 : style;
-      this.v(x1, y0, z1, nx, 0, nz, cb, u0, r0, fh, s, r1);
-      this.v(x1, y1, z1, nx, 0, nz, ct, u0, r1, fh, s, r1);
-      this.v(x2, y1, z2, nx, 0, nz, ct, u1, r1, fh, s, r1);
-      this.v(x1, y0, z1, nx, 0, nz, cb, u0, r0, fh, s, r1);
-      this.v(x2, y1, z2, nx, 0, nz, ct, u1, r1, fh, s, r1);
-      this.v(x2, y0, z2, nx, 0, nz, cb, u1, r0, fh, s, r1);
+      let s = L < 1.2 ? 0 : style;
+      let eb = cb, et = ct;
+      if (blank && L < blank) { // a blank end wall (no windows), in its own colour when given
+        s = 0;
+        if (endCol) { eb = endCol.map((v) => v * kb); et = endCol.map((v) => v * kt); }
+      }
+      const g1 = this.ground && s === 7 ? this.ground(x1, z1) - base : 0;
+      const g2 = this.ground && s === 7 ? this.ground(x2, z2) - base : 0;
+      this.g = g1; this.v(x1, y0, z1, nx, 0, nz, eb, u0, r0, fh, s, r1);
+      this.v(x1, y1, z1, nx, 0, nz, et, u0, r1, fh, s, r1);
+      this.g = g2; this.v(x2, y1, z2, nx, 0, nz, et, u1, r1, fh, s, r1);
+      this.g = g1; this.v(x1, y0, z1, nx, 0, nz, eb, u0, r0, fh, s, r1);
+      this.g = g2; this.v(x2, y1, z2, nx, 0, nz, et, u1, r1, fh, s, r1);
+      this.v(x2, y0, z2, nx, 0, nz, eb, u1, r0, fh, s, r1);
+      this.g = 0;
     }
   }
 
@@ -448,10 +578,12 @@ export class BuildingBuilder {
     this.tri(P(D, y0), P(A, y0), P(r0, yT), endCol, ref);
   }
 
-  addBuilding(rec) {
+  addBuilding(rec, facades = null) {
     const rings = rec.r.map(ringOf);
     const outer = rings[0];
     if (!outer || outer.length < 3) return;
+    const spec = rec.fs != null && facades ? facades[rec.fs] : null;
+    this.useSpec(spec);
     const base = rec.b || 0;
     const minH = rec.m || 0;
     const h = rec.h;
@@ -474,8 +606,16 @@ export class BuildingBuilder {
     const wall = rgb(rec.c);
     const roof = rgb(rec.rc);
     const B = (y) => base + y;
+    const fh = rec.f || 3.5;
+    let recessed = false;
+    if (spec && spec.recess && minH < 0.5 && wallTop > fh * 2.5) {
+      recessed = this.recessedGround(outer, base, spec, wall, rec.w || 0, fh);
+    }
     if (wallTop - minH > 0.05) {
-      for (const ring of rings) this.walls(ring, B(minH), B(wallTop), wall, rec.w || 0, rec.f || 3.5, base);
+      rings.forEach((ring, i) => {
+        const from = recessed && i === 0 ? recessed : minH;
+        this.walls(ring, B(from), B(wallTop), wall, rec.w || 0, fh, base);
+      });
     }
     if (rs === 0 || roofH <= 0.05) this.flat(rings, B(wallTop), roof);
     else if (rs === 4) this.dome(outer, B(wallTop), roofH, roof);
@@ -487,6 +627,78 @@ export class BuildingBuilder {
       }
     } else this.gable(outer, B(wallTop), roofH, roof, wall, rs === 2);
     if (minH > 0.5) this.flat(rings, B(minH), wall.map((v) => v * 0.7), true);
+    if (spec && spec.stacks && minH < 0.5 && spec.stTop) this.stacks(outer, base, spec, wall);
+  }
+
+  /** Tall square ventilation stacks standing along the longest wall, rising above the roof (1960s labs). */
+  stacks(outer, base, spec, wall) {
+    let best = null;
+    for (let i = 0; i < outer.length; i++) {
+      const [ax, az] = outer[i], [bx, bz] = outer[(i + 1) % outer.length];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (!best || L > best.L) best = { ax, az, bx, bz, L };
+    }
+    if (!best || best.L < 20) return;
+    const { ax, az, bx, bz, L } = best;
+    const ux = (bx - ax) / L, uz = (bz - az) / L, ox = uz, oz = -ux; // outward for a positive-area ring
+    const keep = [this.curA, this.curB, this.curC, this.curF];
+    this.useSpec(null);
+    const n = spec.stacks, w = spec.sw || 2.4;
+    const col = spec.c2 ? rgb(spec.c2).map((v) => v * 1.04) : wall;
+    for (let k = 0; k < n; k++) {
+      const t = (L * (k + 0.5)) / n;
+      const cx = ax + ux * t + ox * (w * 0.3), cz = az + uz * t + oz * (w * 0.3);
+      const sq = [[cx - ux * w / 2 - ox * w / 2, cz - uz * w / 2 - oz * w / 2], [cx + ux * w / 2 - ox * w / 2, cz + uz * w / 2 - oz * w / 2],
+        [cx + ux * w / 2 + ox * w / 2, cz + uz * w / 2 + oz * w / 2], [cx - ux * w / 2 + ox * w / 2, cz - uz * w / 2 + oz * w / 2]];
+      if (ringArea(sq) < 0) sq.reverse();
+      this.walls(sq, base, spec.stTop, col, 0, 3.5, base);
+      this.flat([sq], spec.stTop, col.map((v) => v * 0.85));
+    }
+    [this.curA, this.curB, this.curC, this.curF] = keep;
+  }
+
+  /** A ground floor set back behind the face of the building, with columns and a soffit (1960s campus style).
+   *  Returns false when the outline can't be inset cleanly. */
+  recessedGround(outer, base, spec, wall, style, fh) {
+    const inner = insetRing(outer, spec.recess);
+    if (!inner) return false;
+    // the soffit sits a storey above the highest pavement round the building, so it clears heads on a slope
+    let gmax = 0;
+    if (this.ground) for (const [x, z] of outer) gmax = Math.max(gmax, this.ground(x, z) - base);
+    const gh = (spec.gh || fh) + gmax;
+    // the glazed (or dark clad) ground floor itself, on the inset outline
+    this.walls(inner, base, base + gh, wall, style, fh, base);
+    // soffit: the underside of the floor above, between the face and the set-back wall
+    const under = rgb(spec.soffit || '#d9d6cf');
+    for (let i = 0; i < outer.length; i++) {
+      const j = (i + 1) % outer.length;
+      const A = [outer[i][0], base + gh, outer[i][1]], Bv = [outer[j][0], base + gh, outer[j][1]];
+      const C = [inner[j][0], base + gh, inner[j][1]], D = [inner[i][0], base + gh, inner[i][1]];
+      this.tri(A, Bv, C, under, null, true);
+      this.tri(A, C, D, under, null, true);
+    }
+    // columns along the face, every few metres and at the corners
+    const colCol = rgb(spec.cc || spec.c2 || '#cfcbc2');
+    const keep = [this.curA, this.curB, this.curC, this.curF];
+    this.useSpec(null);
+    const step = spec.cs || 6;
+    for (let i = 0; i < outer.length; i++) {
+      const [ax, az] = outer[i], [bx, bz] = outer[(i + 1) % outer.length];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.5) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, ix = -uz, iz = ux; // inward for a positive-area ring
+      const n = Math.max(1, Math.round(L / step));
+      for (let k = 0; k < n; k++) {
+        const t = (L * k) / n;
+        const cx = ax + ux * t + ix * 0.45, cz = az + uz * t + iz * 0.45, h2 = 0.25;
+        const sq = [[cx - ux * h2 - ix * h2, cz - uz * h2 - iz * h2], [cx + ux * h2 - ix * h2, cz + uz * h2 - iz * h2],
+          [cx + ux * h2 + ix * h2, cz + uz * h2 + iz * h2], [cx - ux * h2 + ix * h2, cz - uz * h2 + iz * h2]];
+        if (ringArea(sq) < 0) sq.reverse();
+        this.walls(sq, base, base + gh, colCol, 0, fh, base);
+      }
+    }
+    [this.curA, this.curB, this.curC, this.curF] = keep;
+    return gh;
   }
 
   geometry() {
@@ -496,6 +708,11 @@ export class BuildingBuilder {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aWin', new THREE.Float32BufferAttribute(this.w, 4));
     g.setAttribute('aTop', new THREE.Float32BufferAttribute(this.t, 1));
+    g.setAttribute('aFac', new THREE.Float32BufferAttribute(this.fa, 4));
+    g.setAttribute('aFac2', new THREE.Float32BufferAttribute(this.fb, 4));
+    g.setAttribute('aCol2', new THREE.Float32BufferAttribute(this.c2, 3));
+    g.setAttribute('aGnd', new THREE.Float32BufferAttribute(this.gnd, 1));
+    g.setAttribute('aCol3', new THREE.Float32BufferAttribute(this.c3, 3));
     g.computeBoundingSphere();
     return g;
   }

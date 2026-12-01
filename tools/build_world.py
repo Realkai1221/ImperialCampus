@@ -44,6 +44,56 @@ WALLS = {
 }
 # Facade style drawn by the building shader for each wall family (see makeBuildingMaterial in web/src/geom.js):
 # 1 plain, 2 glass curtain wall, 3 stucco terrace, 4 brick, 5 Portland stone, 6 1960s concrete ribbon windows.
+# Campus buildings described individually from photos (Wikimedia Commons, CC BY-SA), drawn with facade style 7.
+#   c: main colour (piers, frame)  c2: second colour (spandrels or cladding panels, a brick top storey)
+#   bay: window spacing (m)  ww: window width as a share of the bay (1 = continuous ribbon)  y0, y1: window sill and
+#   head as a share of the floor height  mul: mullions per window  pm: 0 spandrel bands, 1 cladding panel grid, 2 fins
+#   gm: ground floor 1 glazed, 2 dark solid  tm: 1 top storey in the second colour  f: floor height (m)
+#   recess: ground floor set back this far behind columns (m)  gh: its height  cs: column spacing  soffit, cc: colours
+#   blank: walls shorter than this (m) are left blank, in colour ec  fc: window frame colour  tm 2: glazed top storey
+#   stacks: ventilation stacks along the longest wall (sw wide, rising sh above the highest roof)
+FACADE_SPECS = {
+    # precast grid of tall windows over a dark granite-clad ground floor set back behind piers (180 Queen's Gate)
+    "Huxley Building": {"c": "#cfcbc2", "c2": "#c2beb4", "bay": 1.55, "ww": 0.82, "y0": 0.36, "y1": 0.95, "mul": 1, "pm": 0,
+                        "gm": 2, "f": 3.6, "recess": 1.4, "gh": 4.2, "cs": 6.2, "cc": "#2f3236", "soffit": "#d4d1ca",
+                        "fc": "#d9d7d1"},
+    # sage-green ribbed cladding panels round dark-framed windows, blank pale end walls, brick top storey
+    "Blackett Laboratory": {"c": "#b9bda9", "c2": "#a7ad95", "bay": 1.9, "ww": 0.64, "y0": 0.34, "y1": 0.8, "mul": 1, "pm": 1,
+                            "gm": 1, "tm": 1, "f": 3.7, "blank": 16, "ec": "#d8d6cf", "fc": "#2d3134"},
+    # dark exposed-aggregate concrete frame, white-framed windows, ventilation stacks over Queen's Lawn
+    "Chemistry Building": {"c": "#8f8b85", "c2": "#98938c", "bay": 1.6, "ww": 0.8, "y0": 0.36, "y1": 0.9, "mul": 1, "pm": 0,
+                           "fc": "#e4e8e8", "f": 3.8, "stacks": 6, "sw": 2.6, "sh": 5},
+    # long glass curtain walls with white floor bands, buff ribbed end blocks, glazed ground floor
+    "Sherfield Building": {"c": "#e4e4e0", "c2": "#e1e2de", "bay": 1.5, "ww": 1.0, "y0": 0.3, "y1": 0.95, "mul": 2, "pm": 0,
+                           "fc": "#5a6066", "gm": 1, "f": 3.9, "blank": 22, "ec": "#cdbfa5"},
+    # buff ribbed concrete with narrow full-height slit windows, a glazed top storey
+    "Abdus Salam Library": {"c": "#cbc4b6", "c2": "#c3bcae", "bay": 1.25, "ww": 0.16, "y0": 0.06, "y1": 0.96, "mul": 0,
+                            "pm": 2, "fc": "#3d4246", "gm": 1, "tm": 2, "f": 4.2},
+    # a tall white grid with grey spandrel panels and red window frames over a dark ground floor
+    "Electrical & Electronic Engineering Building": {"c": "#e2e2de", "c2": "#b7bbbf", "bay": 2.0, "ww": 0.86, "y0": 0.42,
+                                                     "y1": 0.88, "mul": 3, "pm": 0, "fc": "#b5343c", "gm": 2, "f": 3.6},
+    # white aluminium cladding panels with ribbon windows
+    "City & Guilds Building": {"c": "#d9d9d5", "c2": "#dedfdb", "bay": 1.8, "ww": 1.0, "y0": 0.4, "y1": 0.82, "mul": 2,
+                               "pm": 1, "fc": "#2b3036", "gm": 1, "f": 3.9},
+    # green-tinted glass curtain wall on Dalby Court (the pink box on its roof is left out)
+    "Bessemer Building": {"c": "#a5beb5", "c2": "#8fada3", "bay": 1.5, "ww": 1.0, "y0": 0.1, "y1": 0.96, "mul": 1,
+                          "pm": 0, "fc": "#d5dcda", "gm": 1, "f": 3.9},
+    # Portland stone fins between bays of blue-framed windows over green-grey spandrels, blank stone end walls
+    "Roderic Hill Building": {"c": "#d9d3c4", "c2": "#a9b1a0", "bay": 2.4, "ww": 0.82, "y0": 0.35, "y1": 0.85, "mul": 2,
+                              "pm": 2, "fc": "#3d5c8a", "blank": 16, "ec": "#ddd7c8", "f": 3.8},
+    # a glass wall behind slender white columns two bays apart, glazed ground floor
+    "Sir Alexander Fleming Building": {"c": "#e5e5e2", "c2": "#c3cfd3", "bay": 3.6, "ww": 0.96, "y0": 0.04, "y1": 0.97,
+                                       "mul": 3, "pm": 2, "fc": "#cfd4d6", "gm": 1, "f": 4.0},
+    # Foster's 'pixelated' blue glass: every pane a different blue, some opaque
+    "Faculty Building": {"c": "#5584ea", "c2": "#2449b4", "bay": 1.6, "ww": 1.0, "y0": 0.02, "y1": 0.98, "mul": 1,
+                         "pm": 3, "fc": "#2a3550", "gm": 2, "f": 3.8},
+    # green-tinted frameless glass
+    "Sir Ernst Chain Building - Wolfson Laboratories": {"c": "#a3c3ba", "c2": "#93b5ab", "bay": 1.6, "ww": 1.0, "y0": 0.02,
+                                                        "y1": 0.98, "mul": 0, "pm": 0, "fc": "#7f9a94", "gm": 2, "f": 4.0},
+    # Edwardian red brick with stone dressings over a rusticated Portland stone ground floor with arched windows
+    "Dyson School of Design Engineering": {"c": "#b0553f", "c2": "#e0d7c4", "bay": 2.6, "ww": 0.4, "y0": 0.1, "y1": 0.93,
+                                           "mul": 1, "pm": 0, "fc": "#f0ede6", "gm": 3, "f": 4.2},
+}
 FACADE = {"glass": 2, "stucco": 3, "redbrick": 4, "stockbrick": 4, "stone": 5, "terracotta": 5, "concrete": 6}
 MAT_FAM = {"brick": "redbrick", "stone": "stone", "sandstone": "stone", "limestone": "stone", "concrete": "concrete",
            "glass": "glass", "plaster": "stucco", "stucco": "stucco", "render": "stucco"}
@@ -527,7 +577,9 @@ def main():
                 cx, cz, ang, L, W = obb(ps[0][0])
                 landmarks["albertMemorial"] = {"x": rnd(cx, 2), "z": rnd(cz, 2), "a": rnd(ang, 4), "l": rnd(L, 2)}
 
-    def building_record(e, poly, is_part):
+    facade_list, spec_index = [], {}
+
+    def building_record(e, poly, is_part, parent_name=None):
         t = e["tags"]
         btype = t.get("building", "yes") if not is_part else t.get("building", t.get("building:part", "yes"))
         if btype in ("yes", None) and is_part:
@@ -620,6 +672,17 @@ def main():
         if min_h > 0.05:
             rec["m"] = rnd(min_h, 1)
         rec["_t"], rec["_id"] = btype, e["id"]
+        spec_name = name if name in FACADE_SPECS else parent_name if parent_name in FACADE_SPECS else None
+        if spec_name:
+            spec = FACADE_SPECS[spec_name]
+            if spec_name not in spec_index:
+                spec_index[spec_name] = len(facade_list)
+                facade_list.append({k: v for k, v in spec.items() if k not in ("c", "f")})
+            rec["fs"] = spec_index[spec_name]
+            rec["w"] = 7
+            rec["c"] = spec["c"]
+            if spec.get("f"):
+                rec["f"] = spec["f"]
         foot = abs(area(poly[0]))
         rec["_house"] = (btype in HOUSE_TYPES and foot < 900) or (btype in ("yes", "roof") and foot < 350 and not in_campus(cx, cz))
         if parse_len(t.get("height")) is not None:
@@ -712,8 +775,8 @@ def main():
                     if eb:
                         _, a, b, el = eb
                         ux, uz = (b[0] - a[0]) / el, (b[1] - a[1]) / el
-                        t = min(max((tx - a[0]) * ux + (tz - a[1]) * uz, 2.3), el - 2.3)
-                        entrances_out.append({"n": name, "x": rnd(a[0] + ux * t, 2), "z": rnd(a[1] + uz * t, 2),
+                        te = min(max((tx - a[0]) * ux + (tz - a[1]) * uz, 2.3), el - 2.3)
+                        entrances_out.append({"n": name, "x": rnd(a[0] + ux * te, 2), "z": rnd(a[1] + uz * te, 2),
                                               "a": rnd(math.atan2(uz, -ux), 4)})
             if e["id"] in skip_ids:
                 continue
@@ -722,7 +785,7 @@ def main():
             for p, pe in inner_parts:
                 if pe["id"] not in used_parts:
                     used_parts.add(pe["id"])
-                    buildings.append(building_record(pe, p, True))
+                    buildings.append(building_record(pe, p, True, e["tags"].get("name")))
             if not inner_parts or part_area < 0.6 * ar:
                 record["_ex"] = [p[0] for p, _ in inner_parts]
                 buildings.append(record)
@@ -1153,6 +1216,15 @@ def main():
         "credits": credits,
     }
     world["crossings"] = crossings
+    # ventilation stacks rise above the building's highest roof
+    for i, f in enumerate(facade_list):
+        if f.get("stacks"):
+            # the highest roof that covers a good area (not a small plant room)
+            tops = [b.get("b", 0) + b["h"] for b in buildings
+                    if b.get("fs") == i and abs(area(ring_of_flat(b["r"][0]))) > 400]
+            if tops:
+                f["stTop"] = rnd(max(tops) + f.get("sh", 6), 1)
+    world["facades"] = facade_list
     world["entrances"] = sorted(entrances_out, key=lambda d: d["n"])
     if terrain:
         world["terrain"] = terrain

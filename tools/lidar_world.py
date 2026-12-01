@@ -248,9 +248,12 @@ class LidarWorld:
                 if sizes[k] < 25:
                     continue
                 for ring_set in self.trace(lab == k + 1, r0, c0):
-                    out.append({"r": [[round(v, 1) for p in ring for v in p] for ring in ring_set], "h": round(lv, 1),
-                                "m": round(prev - 0.3, 1), "b": rec["b"], "c": rec["c"], "rc": rec["rc"],
-                                "w": rec["w"], "f": rec["f"]})
+                    blk = {"r": [[round(v, 1) for p in ring for v in p] for ring in ring_set], "h": round(lv, 1),
+                           "m": round(prev - 0.3, 1), "b": rec["b"], "c": rec["c"], "rc": rec["rc"],
+                           "w": rec["w"], "f": rec["f"]}
+                    if "fs" in rec:
+                        blk["fs"] = rec["fs"]
+                    out.append(blk)
             prev = lv
         return out
 

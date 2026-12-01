@@ -14,7 +14,7 @@ What you can do:
 - Save a **photo** of the view, ready to share.
 - See live London time, weather and season: clouds that follow the real cloud cover, rain when it rains, autumn colours in November. At night, windows light up and street lamps glow and light the pavement.
 - Realistic light: the sun sits where it really is, shadows reach across the whole view, glass reflects the sky and catches the sun, and the ground is shaded next to walls and under trees.
-- Campus buildings you can recognise: each main Imperial building has its wall material (1960s concrete, glass, red brick) and a glazed entrance with a canopy and its name on an Imperial-blue sign.
+- Campus buildings you can recognise: each main Imperial building has a glazed entrance with a canopy and its name on an Imperial-blue sign. Thirteen of them are drawn from photos of the real buildings: Huxley's precast grid over a dark ground floor set back behind granite piers, Blackett's sage-green panels and blank end walls, Chemistry's dark concrete and ventilation stacks over Queen's Lawn, Sherfield's glass and white bands, the Central Library's ribbed slits and glazed top floor, EEE's red window frames, Faculty's pixelated blue glass, Roderic Hill's stone fins, the Dyson Building's Edwardian brick over an arched stone ground floor, and more.
 - London facades: white stucco terraces with sash windows, cornices and rusticated ground floors; red brick with stone lintels and sills; Portland stone with deep window reveals; 1960s concrete with ribbon windows on campus; glass curtain walls. Each building's style comes from its wall material.
 - Campus grounds: "You are here" signs with a little campus map at the main entrance, Queen's Lawn, Dalby Court and Beit Quadrangle; the college's name above the Exhibition Road entrance with bollards across its forecourt; stone edging round the lawns and gardens, planters in Dalby Court and along Queen's Lawn, real steps where mapped staircases climb, and lamps along the campus paths that light them at night.
 - Real London streets: paving flags lined up with the kerb, granite kerbs, asphalt, York stone on Exhibition Road, cobbled setts in the mews, gravel park paths, mown stripes on the lawns, double yellow lines, and zebra crossings with zigzags and flashing Belisha beacons (from the crossings mapped in OpenStreetMap).
@@ -102,7 +102,7 @@ What the LiDAR adds (see `tools/lidar_world.py`):
 
 Without the packages or the LiDAR files, `python3 tools/build_world.py` still builds a flat world from OpenStreetMap alone.
 
-The colours and window styles of individual buildings are in tables at the top of `tools/build_world.py` (`WALLS`, `ROOFS`, `NAMED`). They're best guesses for a stylised look, so edit them to match the real buildings and run the build again. A `height` tag in OpenStreetMap always wins over the LiDAR.
+The colours and window styles of individual buildings are in tables at the top of `tools/build_world.py` (`WALLS`, `ROOFS`, `NAMED`, and `FACADE_SPECS` for campus buildings described one by one: window spacing and size, mullions, second colour, ground and top floors, set-back ground floors, ventilation stacks). They're best guesses for a stylised look, so edit them to match the real buildings and run the build again. A `height` tag in OpenStreetMap always wins over the LiDAR.
 
 ## How it's built
 
@@ -155,4 +155,5 @@ Three.js r180 is included in `web/vendor`, with its cascaded shadow maps add-on 
 - Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL). The generated `web/data/world.json` is derived from it, so it is shared under the ODbL too.
 - LiDAR © Environment Agency copyright and/or database right. All rights reserved. Used under the Open Government Licence v3.0. It shapes `web/data/world.json` and `web/data/terrain.bin`.
 - Weather from Open-Meteo.
+- Campus facades were modelled by eye from openly licensed photos on Wikimedia Commons (no photos are included in the game).
 - Three.js is MIT licensed (see `web/vendor/THREE-LICENSE.txt`).
