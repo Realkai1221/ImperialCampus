@@ -5,6 +5,11 @@ import { part, mergeParts, BOX, CYL, ringOf } from './geom.js';
 
 const IMPERIAL_BLUE = '#003e74';
 const SKIP = new Set(["Queen's Tower"]); // hand-built landmark, no door sign
+// entrance canopies in their real colours (from photos); the rest are pale grey
+const CANOPY = {
+  'Skempton Building': '#2f8fd8', 'Bessemer Building': '#d2325c', 'Abdus Salam Library': '#3b3f44',
+  'Huxley Building': '#3a3f45', 'Electrical & Electronic Engineering Building': '#1f3f8f', 'Ethos Gym': '#8a5a36',
+};
 
 /** All the names in one texture, one row each; returns the texture and a function giving a row's v range. */
 function nameAtlas(names) {
@@ -56,7 +61,7 @@ export function campusEntrances(world, data) {
     box('#9aa3ab', -0.35, 1.25, 0.11, 0.05, 0.5, 0.06);
     box('#9aa3ab', 0.35, 1.25, 0.11, 0.05, 0.5, 0.06);
     // a slim canopy on two brackets
-    box('#e9ebee', 0, 3.25, 0.9, 4.4, 0.16, 1.8);
+    box(CANOPY[e.n] || '#e9ebee', 0, 3.25, 0.9, 4.4, 0.16, 1.8);
     box('#55606b', 0, 3.15, 1.78, 4.4, 0.06, 0.04);
     // threshold step
     box('#c9c4ba', 0, 0.06, 0.55, 3.6, 0.12, 1.0);
@@ -72,6 +77,7 @@ export function campusEntrances(world, data) {
     group.userData.signIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   });
   addMainEntrance(world, data, parts, group);
+  addBessemerBox(world, data, parts);
   addTotems(world, data, parts, group);
   addPlanters(world, data, parts);
   const doors = new THREE.Mesh(mergeParts(parts), world.propMat);
@@ -246,4 +252,29 @@ function addPlanters(world, data, parts) {
       parts.push(part(BOX, o > 0.5 ? '#6b9a4c' : '#5c8a42', { x: x + Math.sin(a + Math.PI / 2) * o, y: g + 1.0, z: z + Math.cos(a + Math.PI / 2) * o, ry: a + o, sx: 0.5, sy: 0.4, sz: 0.5 }));
     }
   }
+}
+
+/** Bessemer Building's bright pink box on the roof above its Dalby Court entrance. */
+function addBessemerBox(world, data, parts) {
+  const e = (data.entrances || []).find((x) => x.n === 'Bessemer Building');
+  const fi = (data.facades || []).findIndex((f) => f.name === 'Bessemer Building');
+  if (!e || fi < 0) return;
+  // the roof right behind the entrance
+  const c = Math.cos(e.a), s = Math.sin(e.a);
+  const px = e.x - s * 4, pz = e.z - c * 4;
+  let top = null;
+  for (const b of data.buildings) {
+    if (b.fs !== fi) continue;
+    const r = ringOf(b.r[0]);
+    let inside = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, zi] = r[i], [xj, zj] = r[j];
+      if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi) inside = !inside;
+    }
+    if (inside) top = Math.max(top ?? -1e9, (b.b || 0) + b.h);
+  }
+  if (top == null) return;
+  const at = (u, y, v) => ({ x: e.x + u * c + v * s, y, z: e.z - u * s + v * c });
+  parts.push(part(BOX, '#d43a68', { ...at(0, top + 2.3, -3.6), ry: e.a, sx: 19, sy: 4.6, sz: 7 }));
+  parts.push(part(BOX, '#b52f57', { ...at(0, top + 4.65, -3.6), ry: e.a, sx: 19.2, sy: 0.12, sz: 7.2 }));
 }

@@ -713,7 +713,7 @@ def main():
             spec = FACADE_SPECS[spec_name]
             if spec_name not in spec_index:
                 spec_index[spec_name] = len(facade_list)
-                facade_list.append({k: v for k, v in spec.items() if k not in ("c", "f")})
+                facade_list.append({"name": spec_name, **{k: v for k, v in spec.items() if k not in ("c", "f")}})
             rec["fs"] = spec_index[spec_name]
             rec["w"] = 7
             rec["c"] = spec["c"]
