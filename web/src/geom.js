@@ -146,6 +146,8 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
   float winLit = 0.0;
   float winMask = 0.0;
   float winGlass = 0.0;
+  float winV = 0.5;     // height within the window, 0 at the sill to 1 at the head
+  float winSeed = 0.0;  // one random number per window, for its room's light
   float st = floor(vWin.w + 0.5);
   if (st > 0.5) {
     // facade styles: 1 plain, 2 glass curtain wall, 3 white stucco terrace, 4 red brick, 5 Portland stone,
@@ -361,9 +363,24 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     winLit = step(winHash(vec3(level, lcol, floor(vTop * 7.0) + vWin.z * 3.0)), 0.34) * m * (1.0 - bars);
     winMask = m * (1.0 - bars);
     winGlass = glass;
+    winV = clamp((fy - y0) / max(y1 - y0, 0.05), 0.0, 1.0);
+    winSeed = winHash(vec3(level + 7.1, lcol + 3.3, floor(vTop * 7.0) + vWin.z * 3.0));
   }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance += uLitColor * winLit * uNight * 1.5;
+  if (winLit > 0.001 && uNight > 0.001) {
+    // every room is lit differently: warm lamps, office white or cool LED, some brighter than others
+    vec3 lc = winSeed < 0.45 ? uLitColor : winSeed < 0.8 ? vec3(1.0, 0.9, 0.74) : vec3(0.84, 0.9, 1.0);
+    float b = 0.6 + 0.65 * fract(winSeed * 7.13);
+    // the light comes from the ceiling: brighter near the window head, darker low down behind desks and sills
+    float g = mix(0.45, 1.2, smoothstep(0.0, 1.0, winV));
+    // a third of the rooms have their blinds partly down, which glow evenly
+    if (fract(winSeed * 13.7) < 0.33) {
+      float blind = step(1.0 - fract(winSeed * 3.71) * 0.85, winV);
+      g = mix(g, 0.72, blind);
+      lc = mix(lc, lc * vec3(1.0, 0.94, 0.82), blind);
+    }
+    totalEmissiveRadiance += lc * winLit * uNight * 1.5 * b * g;
+  }
   if (winMask > 0.001) {
     // glass reflects the sky (more at grazing angles) and catches the sun
     vec3 V = normalize(vViewPosition);
