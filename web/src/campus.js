@@ -79,7 +79,7 @@ export function campusEntrances(world, data) {
       box('#9aa3ab', st.doorU, 1.2, 0.47, 0.05, 0.6, 0.05);
     } else {
     // glazed double doors in a light frame, a side panel each side
-    box('#1f2b36', 0, 1.35, 0.05, 3.0, 2.7, 0.06);
+    box('#2e3d4a', 0, 1.35, 0.05, 3.0, 2.7, 0.06);
     box('#d8dade', 0, 2.75, 0.08, 3.3, 0.14, 0.1);
     for (const u of [-1.6, 0, 1.6]) box('#d8dade', u, 1.35, 0.08, 0.1, 2.7, 0.1);
     box('#9aa3ab', -0.35, 1.25, 0.11, 0.05, 0.5, 0.06);
@@ -368,13 +368,21 @@ function addLibraryFins(world, data, parts, group) {
   if (!best) return;
   const { a, at } = frameOn(best.w, world);
   const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: a, sx, sy, sz }));
-  box('#262d33', 0, 2.1, 2.5, 11, 4.2, 5);              // dark glazed ground floor
+  // glazed ground floor: tinted glass in a light frame, a transom, and glass doors in the middle
+  box('#3b4a55', 0, 1.85, 2.5, 11, 3.7, 5);
+  for (let u = -5.5; u <= 5.51; u += 1.375) box('#b7bec2', u, 1.85, 5.02, 0.09, 3.7, 0.08);
+  for (const sd of [-1, 1]) for (let v = 0.6; v <= 4.4; v += 1.25) box('#b7bec2', sd * 5.52, 1.85, v, 0.08, 3.7, 0.09);
+  box('#b7bec2', 0, 2.75, 5.02, 11, 0.08, 0.08);
+  box('#b7bec2', 0, 0.06, 5.02, 11, 0.12, 0.1);
+  box('#1f2a33', 0, 1.25, 5.06, 2.6, 2.5, 0.04);
+  for (const u of [-0.25, 0.25]) box('#9aa3ab', u, 1.2, 5.1, 0.04, 0.6, 0.04);
+  box('#c9c4ba', 0, 0.06, 5.6, 4, 0.12, 1.1);            // threshold step
   box('#2c3035', 0, 3.95, 2.6, 11.2, 0.6, 5.2);          // the band carrying the name
   box('#5d7e7a', 0, 9.9, 2.3, 10.4, 11, 4.4);            // glass core behind the fins
   for (let u = -5.4; u <= 5.41; u += 0.5) box('#9dd0c4', u, 9.9, 4.8, 0.1, 11.2, 0.45);
   for (let v = 0.3; v <= 4.61; v += 0.5) for (const sd of [-1, 1]) box('#9dd0c4', sd * 5.45, 9.9, v, 0.45, 11.2, 0.1);
   box('#6fa699', 0, 15.6, 2.5, 11.2, 0.3, 5.2);
-  const sign = textPlane('CENTRAL LIBRARY', 6, 0.45, '#2c3035', '#ffffff');
+  const sign = textPlane('CENTRAL LIBRARY', 8, 0.5, '#2c3035', '#ffffff');
   const p = at(0, 3.95, 5.22);
   sign.position.set(p.x, p.y, p.z);
   sign.rotation.y = a;

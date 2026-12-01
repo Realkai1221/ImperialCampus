@@ -1269,6 +1269,28 @@ def main():
                 f["stTop"] = rnd(max(tops) + f.get("sh", 6), 1)
     world["facades"] = facade_list
     world["walkways"] = walkways
+    # An entrance is placed on the building's outline, but some buildings are drawn from their parts instead, and
+    # their walls can stand a few metres behind it (Blackett's north front is 4 m behind its outline). Move each
+    # entrance onto the nearest drawn wall that runs the same way, so the door sits on the building.
+    for en in entrances_out:
+        ca, sa = math.cos(en["a"]), math.sin(en["a"])
+        best = None
+        for b in buildings:
+            if b.get("m", 0) > 0.5 or b["h"] < 3:
+                continue
+            ring = ring_of_flat(b["r"][0])
+            if abs(ring[0][0] - en["x"]) > 200 or abs(ring[0][1] - en["z"]) > 200:
+                continue
+            for i in range(len(ring)):
+                a, c = ring[i], ring[(i + 1) % len(ring)]
+                el = math.hypot(c[0] - a[0], c[1] - a[1])
+                if el < 4.5 or abs((c[0] - a[0]) / el * ca - (c[1] - a[1]) / el * sa) < 0.95:
+                    continue
+                d, qx, qz, _, _ = seg_dist(en["x"], en["z"], a[0], a[1], c[0], c[1])
+                if best is None or d < best[0]:
+                    best = (d, qx, qz)
+        if best and 0.3 < best[0] < 8:
+            en["x"], en["z"] = rnd(best[1], 2), rnd(best[2], 2)
     world["entrances"] = sorted(entrances_out, key=lambda d: d["n"])
     if terrain:
         world["terrain"] = terrain
