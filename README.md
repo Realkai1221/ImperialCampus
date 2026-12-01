@@ -13,6 +13,7 @@ What you can do:
 - Save a **photo** of the view, ready to share.
 - See live London time, weather and season: clouds that follow the real cloud cover, rain when it rains, autumn colours in November. At night, windows light up and street lamps glow and light the pavement.
 - Realistic light: the sun sits where it really is, shadows reach across the whole view, glass reflects the sky and catches the sun, and the ground is shaded next to walls and under trees.
+- London facades: white stucco terraces with sash windows, cornices and rusticated ground floors; red brick with stone lintels and sills; Portland stone with deep window reveals; 1960s concrete with ribbon windows on campus; glass curtain walls. Each building's style comes from its wall material.
 - Real London streets: paving flags lined up with the kerb, granite kerbs, asphalt, York stone on Exhibition Road, cobbled setts in the mews, gravel park paths, mown stripes on the lawns, double yellow lines, and zebra crossings with zigzags and flashing Belisha beacons (from the crossings mapped in OpenStreetMap).
 - Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
 - Use the minimap, or open the full map and click anywhere to teleport.
@@ -111,7 +112,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
 | Page, styling, icons, sharing image | `web/index.html`, `web/style.css`, `web/favicon.*`, `web/icon-*.png`, `web/og-image.jpg`, `web/manifest.webmanifest` |
-| Buildings (walls, roofs, domes, windows drawn by a shader) | `web/src/geom.js` |
+| Buildings (walls, roofs, domes; facades and windows drawn by a shader) | `web/src/geom.js` |
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
