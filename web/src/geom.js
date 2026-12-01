@@ -389,56 +389,75 @@ export class BuildingBuilder {
 
 // ------------------------------------------------------------------ flat ground layers
 export class FlatBuilder {
-  /** `ground(x, z)`, when given, drapes everything over the ground (y then means height above it). */
-  constructor(ground = null, maxEdge = 5) { this.p = []; this.c = []; this.ground = ground; this.maxEdge = maxEdge; }
+  /** `ground(x, z)`, when given, drapes everything over the ground (y then means height above it).
+   *  Each triangle also records `surface` (what it is made of: see SURF) and texture coordinates along and across
+   *  a road (or world x, z), so the ground shader can draw paving, asphalt and so on lined up with the kerb. */
+  constructor(ground = null, maxEdge = 5) {
+    this.p = []; this.c = []; this.s = []; this.uv = [];
+    this.ground = ground; this.maxEdge = maxEdge; this.surface = 0;
+  }
 
-  t(ax, az, bx, bz, cx, cz, y, col) {
+  t(ax, az, bx, bz, cx, cz, y, col, uv = null) {
     // keep the triangle facing up: (b-a) x (c-a) must have positive y
     const ux = bx - ax, uz = bz - az, vx = cx - ax, vz = cz - az;
-    if (uz * vx - ux * vz < 0) { const tx = bx, tz = bz; bx = cx; bz = cz; cx = tx; cz = tz; }
+    if (!uv) uv = [ax, az, bx, bz, cx, cz];
+    if (uz * vx - ux * vz < 0) {
+      let t = bx; bx = cx; cx = t; t = bz; bz = cz; cz = t;
+      uv = [uv[0], uv[1], uv[4], uv[5], uv[2], uv[3]];
+    }
     const g = this.ground;
-    if (!g) {
-      this.p.push(ax, y, az, bx, y, bz, cx, y, cz);
-    } else {
+    if (g) {
       // split long triangles so they follow the ground
       const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz);
       const m = Math.max(ab, bc, ca);
       if (m > this.maxEdge) {
+        const mid = (i, j) => [(uv[i] + uv[j]) / 2, (uv[i + 1] + uv[j + 1]) / 2];
         if (m === ab) {
-          const mx = (ax + bx) / 2, mz = (az + bz) / 2;
-          this.t(ax, az, mx, mz, cx, cz, y, col); this.t(mx, mz, bx, bz, cx, cz, y, col);
+          const mx = (ax + bx) / 2, mz = (az + bz) / 2, [mu, mv] = mid(0, 2);
+          this.t(ax, az, mx, mz, cx, cz, y, col, [uv[0], uv[1], mu, mv, uv[4], uv[5]]);
+          this.t(mx, mz, bx, bz, cx, cz, y, col, [mu, mv, uv[2], uv[3], uv[4], uv[5]]);
         } else if (m === bc) {
-          const mx = (bx + cx) / 2, mz = (bz + cz) / 2;
-          this.t(ax, az, bx, bz, mx, mz, y, col); this.t(ax, az, mx, mz, cx, cz, y, col);
+          const mx = (bx + cx) / 2, mz = (bz + cz) / 2, [mu, mv] = mid(2, 4);
+          this.t(ax, az, bx, bz, mx, mz, y, col, [uv[0], uv[1], uv[2], uv[3], mu, mv]);
+          this.t(ax, az, mx, mz, cx, cz, y, col, [uv[0], uv[1], mu, mv, uv[4], uv[5]]);
         } else {
-          const mx = (cx + ax) / 2, mz = (cz + az) / 2;
-          this.t(ax, az, bx, bz, mx, mz, y, col); this.t(mx, mz, bx, bz, cx, cz, y, col);
+          const mx = (cx + ax) / 2, mz = (cz + az) / 2, [mu, mv] = mid(4, 0);
+          this.t(ax, az, bx, bz, mx, mz, y, col, [uv[0], uv[1], uv[2], uv[3], mu, mv]);
+          this.t(mx, mz, bx, bz, cx, cz, y, col, [mu, mv, uv[2], uv[3], uv[4], uv[5]]);
         }
         return;
       }
       this.p.push(ax, g(ax, az) + y, az, bx, g(bx, bz) + y, bz, cx, g(cx, cz) + y, cz);
+    } else {
+      this.p.push(ax, y, az, bx, y, bz, cx, y, cz);
     }
-    for (let i = 0; i < 3; i++) this.c.push(col[0], col[1], col[2]);
+    for (let i = 0; i < 3; i++) { this.c.push(col[0], col[1], col[2]); this.s.push(this.surface); }
+    this.uv.push(uv[0], uv[1], uv[2], uv[3], uv[4], uv[5]);
   }
 
-  /** A quad (a, b, c, d in order around it) cut into a grid of pieces no longer than maxEdge, draped. */
-  quad(a, b, c, d, y, col) {
+  /** A quad (a, b, c, d in order around it) cut into a grid of pieces no longer than maxEdge, draped.
+   *  `uvq` gives texture coordinates at a, b, c, d (8 numbers), or null for world x, z. */
+  quad(a, b, c, d, y, col, uvq = null) {
     const g = this.ground;
     const L = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - d[0], c[1] - d[1]));
     const W = Math.max(Math.hypot(d[0] - a[0], d[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
     const nu = g ? Math.max(1, Math.ceil(L / this.maxEdge)) : 1, nv = g ? Math.max(1, Math.ceil(W / this.maxEdge)) : 1;
-    const at = (u, v) => {
-      const x0 = a[0] + (b[0] - a[0]) * u, z0 = a[1] + (b[1] - a[1]) * u;
-      const x1 = d[0] + (c[0] - d[0]) * u, z1 = d[1] + (c[1] - d[1]) * u;
+    const lerp4 = (P, u, v) => {
+      // P = [a, b, c, d] as flat pairs
+      const x0 = P[0] + (P[2] - P[0]) * u, z0 = P[1] + (P[3] - P[1]) * u;
+      const x1 = P[6] + (P[4] - P[6]) * u, z1 = P[7] + (P[5] - P[7]) * u;
       return [x0 + (x1 - x0) * v, z0 + (z1 - z0) * v];
     };
+    const P = [a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]];
+    const U = uvq || P;
     const keep = this.maxEdge;
     this.maxEdge = Infinity; // the pieces are small enough already: no further splitting
     for (let i = 0; i < nu; i++) {
       for (let j = 0; j < nv; j++) {
-        const p00 = at(i / nu, j / nv), p10 = at((i + 1) / nu, j / nv), p11 = at((i + 1) / nu, (j + 1) / nv), p01 = at(i / nu, (j + 1) / nv);
-        this.t(p00[0], p00[1], p10[0], p10[1], p11[0], p11[1], y, col);
-        this.t(p00[0], p00[1], p11[0], p11[1], p01[0], p01[1], y, col);
+        const q = [[i / nu, j / nv], [(i + 1) / nu, j / nv], [(i + 1) / nu, (j + 1) / nv], [i / nu, (j + 1) / nv]];
+        const pp = q.map(([u, v]) => lerp4(P, u, v)), tt = q.map(([u, v]) => lerp4(U, u, v));
+        this.t(pp[0][0], pp[0][1], pp[1][0], pp[1][1], pp[2][0], pp[2][1], y, col, [...tt[0], ...tt[1], ...tt[2]]);
+        this.t(pp[0][0], pp[0][1], pp[2][0], pp[2][1], pp[3][0], pp[3][1], y, col, [...tt[0], ...tt[2], ...tt[3]]);
       }
     }
     this.maxEdge = keep;
@@ -451,7 +470,14 @@ export class FlatBuilder {
     for (const [i, j, k] of tris) this.t(all[i].x, all[i].y, all[j].x, all[j].y, all[k].x, all[k].y, y, col);
   }
 
-  disc(x, z, r, y, col, seg) {
+  /** A disc; `frame` = [u0, v0, ux, uz] continues a road's along/across coordinates through it (else world x, z). */
+  disc(x, z, r, y, col, seg, frame = null) {
+    const uvOf = (px, pz) => {
+      if (!frame) return [px, pz];
+      const [u0, v0, ux, uz] = frame, dx = px - x, dz = pz - z;
+      return [u0 + dx * ux + dz * uz, v0 - dx * uz + dz * ux];
+    };
+    const tri = (ax, az, bx, bz, cx, cz) => this.t(ax, az, bx, bz, cx, cz, y, col, [...uvOf(ax, az), ...uvOf(bx, bz), ...uvOf(cx, cz)]);
     if (this.ground && r > this.maxEdge) {
       // rings of quads so a big disc still follows the ground
       const nr = Math.ceil(r / this.maxEdge);
@@ -459,35 +485,43 @@ export class FlatBuilder {
         const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
         const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
         const r1 = r / nr;
-        this.t(x, z, x + c0 * r1, z + s0 * r1, x + c1 * r1, z + s1 * r1, y, col);
+        tri(x, z, x + c0 * r1, z + s0 * r1, x + c1 * r1, z + s1 * r1);
         for (let k = 1; k < nr; k++) {
           const ra = (k * r) / nr, rb = ((k + 1) * r) / nr;
-          this.t(x + c0 * ra, z + s0 * ra, x + c0 * rb, z + s0 * rb, x + c1 * rb, z + s1 * rb, y, col);
-          this.t(x + c0 * ra, z + s0 * ra, x + c1 * rb, z + s1 * rb, x + c1 * ra, z + s1 * ra, y, col);
+          tri(x + c0 * ra, z + s0 * ra, x + c0 * rb, z + s0 * rb, x + c1 * rb, z + s1 * rb);
+          tri(x + c0 * ra, z + s0 * ra, x + c1 * rb, z + s1 * rb, x + c1 * ra, z + s1 * ra);
         }
       }
       return;
     }
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
-      this.t(x, z, x + Math.cos(a0) * r, z + Math.sin(a0) * r, x + Math.cos(a1) * r, z + Math.sin(a1) * r, y, col);
+      tri(x, z, x + Math.cos(a0) * r, z + Math.sin(a0) * r, x + Math.cos(a1) * r, z + Math.sin(a1) * r);
     }
   }
 
+  /** A strip of width w along a line. Texture coordinates run along it (u, metres) and across it (v, metres from
+   *  the middle), so paving lines up with the kerb. */
   ribbon(pts, w, y, col, joints = true) {
     const hw = w / 2;
     const seg = w > 6 ? 14 : w > 3 ? 10 : 7;
+    let u = 0;
+    const frames = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i];
       const [bx, bz] = pts[i + 1];
       const L = Math.hypot(bx - ax, bz - az);
-      if (L < 1e-3) continue;
-      const nx = (-(bz - az) / L) * hw, nz = ((bx - ax) / L) * hw;
-      if (this.ground) this.quad([ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz], y, col);
+      if (L < 1e-3) { frames.push(null); continue; }
+      const ux = (bx - ax) / L, uz = (bz - az) / L;
+      const nx = -uz * hw, nz = ux * hw;
+      frames.push([u, ux, uz]);
+      const uvq = [u, hw, u + L, hw, u + L, -hw, u, -hw];
+      if (this.ground) this.quad([ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz], y, col, uvq);
       else {
-        this.t(ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, y, col);
-        this.t(ax + nx, az + nz, bx - nx, bz - nz, ax - nx, az - nz, y, col);
+        this.t(ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, y, col, [u, hw, u + L, hw, u + L, -hw]);
+        this.t(ax + nx, az + nz, bx - nx, bz - nz, ax - nx, az - nz, y, col, [u, hw, u + L, -hw, u, -hw]);
       }
+      u += L;
     }
     if (!joints) return;
     for (let i = 0; i < pts.length; i++) {
@@ -498,7 +532,14 @@ export class FlatBuilder {
         const cos = (ux * vx + uz * vz) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1);
         if (cos > 0.995) continue;
       }
-      this.disc(pts[i][0], pts[i][1], hw, y, col, seg);
+      const f = frames[Math.min(i, frames.length - 1)] || frames[Math.max(0, i - 1)];
+      let frame = null;
+      if (f) {
+        const [u0, ux, uz] = f;
+        const along = i < frames.length && frames[i] ? 0 : Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        frame = [u0 + along, 0, ux, uz];
+      }
+      this.disc(pts[i][0], pts[i][1], hw, y, col, seg, frame);
     }
   }
 
@@ -541,6 +582,10 @@ export class FlatBuilder {
     }
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    if (this.ground) {
+      g.setAttribute('surf', new THREE.Float32BufferAttribute(this.s, 1));
+      g.setAttribute('ruv', new THREE.Float32BufferAttribute(this.uv, 2));
+    }
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, material);
     m.renderOrder = order;
@@ -549,6 +594,9 @@ export class FlatBuilder {
     return m;
   }
 }
+
+/** What a draped ground surface is made of (FlatBuilder.surface); the ground shader draws each one differently. */
+export const SURF = { plain: 0, asphalt: 1, paving: 2, stone: 3, gravel: 4, paint: 5, setts: 6 };
 
 // ------------------------------------------------------------------ small props
 const _m = new THREE.Matrix4();

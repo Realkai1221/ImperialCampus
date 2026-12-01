@@ -39,7 +39,8 @@ QUERY = """
   nwr["historic"];
   nwr["place"];
   way["barrier"];
-  node["highway"~"^(street_lamp|bus_stop|traffic_signals)$"];
+  node["highway"~"^(street_lamp|bus_stop|traffic_signals|crossing|give_way|stop)$"];
+  node["crossing"];
   node["entrance"];
 );
 out body;

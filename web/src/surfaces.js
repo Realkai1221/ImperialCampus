@@ -1,0 +1,105 @@
+// Ground surfaces drawn in the shader, so they cost no downloads: asphalt, paving flags, York stone, setts, gravel,
+// worn paint and grass. Detail is in world metres and fades out where a pixel covers more than a few centimetres,
+// so it never shimmers in the distance. On Low quality only the broad colour variation is kept.
+
+const NOISE = `
+float gHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float gNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// how much fine detail to show: 1 up close, 0 once a pixel covers more than about 12 cm
+float gFade(vec2 w) {
+  #ifdef GROUND_LOW
+    return 0.0;
+  #else
+    return 1.0 - smoothstep(0.03, 0.12, max(length(fwidth(w)), 1e-4));
+  #endif
+}
+// dark joints between slabs: f is the position inside a slab (0-1), size its size in metres
+float gJoint(vec2 f, vec2 size, float w, float fade) {
+  vec2 d = min(f, 1.0 - f) * size;
+  float e = min(d.x, d.y);
+  float fw = fwidth(e) + 1e-4;
+  return (1.0 - smoothstep(w - fw, w + fw, e)) * fade;
+}
+`;
+
+const DRAPE_DETAIL = `
+vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
+  float fade = gFade(w);
+  if (id < 0.5) return base;
+  if (fade < 0.01) return base * (0.93 + 0.12 * gNoise(w * 0.3)); // far away: broad variation only
+  if (id < 1.5) { // asphalt: grain, darker repairs
+    float n = gNoise(w * 0.3) * 0.55 + gNoise(w * 1.9) * 0.45;
+    float grain = gHash(floor(w * 22.0)) - 0.5;
+    float repair = smoothstep(0.68, 0.72, gNoise(w * 0.07 + 13.0));
+    return base * (0.9 + 0.17 * n + grain * 0.16 * fade) * (1.0 - repair * 0.13);
+  }
+  if (id < 2.5) { // paving flags, 900 x 600 mm, rows along the street
+    vec2 q = uv / vec2(0.9, 0.6);
+    q.x += 0.5 * mod(floor(q.y), 2.0);
+    vec2 c = floor(q), f = fract(q);
+    float tint = 0.93 + 0.1 * gHash(c) + 0.05 * (gNoise(w * 2.5) - 0.5) * fade;
+    return base * tint * (1.0 - 0.32 * gJoint(f, vec2(0.9, 0.6), 0.012, fade));
+  }
+  if (id < 3.5) { // big York stone and granite slabs
+    vec2 q = uv / vec2(1.2, 0.8);
+    q.x += 0.33 * mod(floor(q.y), 3.0);
+    vec2 c = floor(q), f = fract(q);
+    float tint = 0.9 + 0.16 * gHash(c) + 0.06 * (gNoise(w * 3.0) - 0.5) * fade;
+    return base * tint * (1.0 - 0.26 * gJoint(f, vec2(1.2, 0.8), 0.01, fade));
+  }
+  if (id < 4.5) { // gravel
+    float n = gNoise(w * 0.5) * 0.5 + gNoise(w * 4.0) * 0.5;
+    float speck = gHash(floor(w * 30.0)) - 0.5;
+    return base * (0.88 + 0.16 * n + speck * 0.24 * fade);
+  }
+  if (id < 5.5) { // painted lines, a little worn
+    return base * (1.0 - 0.28 * smoothstep(0.55, 0.85, gNoise(w * 1.6)));
+  }
+  // setts: small granite blocks of the old mews
+  vec2 q = uv / vec2(0.22, 0.15);
+  q.x += 0.5 * mod(floor(q.y), 2.0);
+  vec2 c = floor(q), f = fract(q);
+  float tint = 0.82 + 0.28 * gHash(c);
+  return base * mix(0.95, tint, max(fade, 0.35)) * (1.0 - 0.5 * gJoint(f, vec2(0.22, 0.15), 0.014, fade));
+}
+`;
+
+/** Roads, pavements, paths and markings: each triangle carries its surface (attribute `surf`) and coordinates along
+ *  and across its street (`ruv`). Call from the material's onBeforeCompile. */
+export function drapeSurfaces(shader, low) {
+  if (low) shader.defines = { ...(shader.defines || {}), GROUND_LOW: '' };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float surf;\nattribute vec2 ruv;\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf;\n  vRuv = ruv;\n  vWxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;\n${NOISE}\n${DRAPE_DETAIL}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = groundDetail(diffuseColor.rgb, vSurf, vRuv, vWxz);');
+}
+
+/** The ground itself: grass gets patches and blades, everything else a little weathering. */
+export function terrainSurfaces(shader, low) {
+  if (low) shader.defines = { ...(shader.defines || {}), GROUND_LOW: '' };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec2 vWxz;\n${NOISE}`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    vec3 c = diffuseColor.rgb;
+    vec2 w = vWxz;
+    float fade = gFade(w);
+    float green = smoothstep(0.012, 0.05, c.g - max(c.r, c.b));
+    if (fade < 0.01) { diffuseColor.rgb = c * (0.9 + 0.2 * gNoise(w * 0.16 + green * 3.0)); } else {
+    float n = gNoise(w * 0.16) * 0.5 + gNoise(w * 0.85) * 0.32 + gNoise(w * 5.0) * 0.18 * fade;
+    float blades = (gHash(floor(w * 16.0)) - 0.5) * fade;
+    vec3 grass = c * (0.8 + 0.36 * n + blades * 0.12);
+    grass *= mix(vec3(1.0), vec3(1.06, 1.02, 0.86), smoothstep(0.6, 0.85, gNoise(w * 0.045 + 5.0)) * 0.7); // drier patches
+    vec3 hard = c * (0.94 + 0.1 * gNoise(w * 0.7) + (gHash(floor(w * 20.0)) - 0.5) * 0.07 * fade);
+    diffuseColor.rgb = mix(hard, grass, green);
+    }
+  }`);
+}

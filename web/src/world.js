@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
-  BOX, CYL, centroidOf, pointInRing,
+  BOX, CYL, centroidOf, pointInRing, obb, SURF,
 } from './geom.js';
+import { drapeSurfaces, terrainSurfaces } from './surfaces.js';
+import { buildStreets, RoadIndex, offRoadRuns } from './streets.js';
 
 const AREA_KINDS = ['park', 'grass', 'garden', 'pitch', 'water', 'paved', 'parking', 'wood', 'construction', 'playground', 'track'];
 const AREA_STYLE = {
@@ -15,6 +17,10 @@ const AREA_STYLE = {
 // road classes from build_world.py: 0 major, 1 minor, 2 service, 3 pedestrian street, 4 footway, 5 steps, 6 cycleway, 7 gravel, 8 Exhibition Road
 const ROAD_COLOR = ['#5b5e66', '#66696f', '#74767b', '#d4cdbf', '#e1dacc', '#c8c1b3', '#8e9095', '#d8c9a4', '#d3cabc'];
 const GROUND = '#c9c2b5';
+const SETTS = '#9c968c';
+// footpaths: what they're made of when OpenStreetMap doesn't say (by road class), and their colour by surface
+const PATH_SURF = { 3: SURF.paving, 4: SURF.paving, 5: SURF.stone, 6: SURF.asphalt, 7: SURF.gravel };
+const PATH_COLOR = { [SURF.asphalt]: '#8f8f8b', [SURF.gravel]: '#d8c9a4', [SURF.setts]: '#a8a196' };
 const PAVEMENT = '#d8d1c4';
 const MARKING = '#efeee9';
 const BARRIER_STYLE = [
@@ -265,8 +271,9 @@ export class World {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D shadeMap;\nvarying vec2 vShadeUv;')
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= texture2D(shadeMap, clamp(vShadeUv, 0.0, 1.0)).r;');
+      drapeSurfaces(shader, this.quality === 'low');
     };
-    this.drapeMat.customProgramCacheKey = () => 'imperial-drape-shade-v1';
+    this.drapeMat.customProgramCacheKey = () => `imperial-drape-v2-${this.quality === 'low' ? 'low' : 'full'}`;
     this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.lampHeadMat = new THREE.MeshLambertMaterial({ color: '#f6edd6', emissive: '#ffcf86', emissiveIntensity: 0 });
     this.lampGlowMat = new THREE.PointsMaterial({
@@ -334,13 +341,25 @@ export class World {
     const drape = {};
     const R = T ? (name) => (drape[name] ||= new FlatBuilder((x, z) => this.heightAt(x, z))) : L;
     this.roadNames = new Map();
+    const roadIndex = T ? new RoadIndex(d.roads) : null;
     for (const r of d.roads) {
       const pts = ringOf(r.p);
       if (pts.length < 2) continue;
-      if (r.s) R('pave').ribbon(pts, r.w + 6, 0.05, rgb(PAVEMENT));
-      if (r.k <= 2 || r.k === 8) R('road').ribbon(pts, r.w, 0.06, rgb(ROAD_COLOR[r.k]));
-      else R('path').ribbon(pts, r.w, 0.08, rgb(ROAD_COLOR[r.k]));
-      if ((r.k === 0 || r.k === 1) && r.w >= 7) R('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
+      if (r.s) {
+        R('pave').surface = SURF.paving;
+        R('pave').ribbon(pts, r.w + 6, T ? 0.16 : 0.05, rgb(PAVEMENT)); // raised to the top of the kerb
+      }
+      if (r.k <= 2 || r.k === 8) {
+        R('road').surface = r.k === 8 ? SURF.stone : r.u === SURF.setts ? SURF.setts : SURF.asphalt;
+        R('road').ribbon(pts, r.w, 0.06, rgb(r.u === SURF.setts ? SETTS : ROAD_COLOR[r.k]));
+      } else {
+        const surf = r.u || PATH_SURF[r.k] || SURF.paving;
+        R('path').surface = surf;
+        const col = rgb(PATH_COLOR[surf] || ROAD_COLOR[r.k]);
+        for (const run of roadIndex ? offRoadRuns(pts, roadIndex) : [pts]) R('path').ribbon(run, r.w, 0.08, col);
+      }
+      R('mark').surface = SURF.paint;
+      if ((r.k === 0 || r.k === 1) && r.w >= 7 && r.u !== SURF.setts) R('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
       if (r.n != null) {
         for (let i = 0; i < pts.length - 1; i++) {
           const [ax, az] = pts[i];
@@ -363,6 +382,9 @@ export class World {
     });
     if (!T) return;
     this.group.add(this.buildTerrainMesh());
+    // kerbs, yellow lines and crossings (painted into the markings layer)
+    this.streets = buildStreets(this, R('mark'));
+    for (const m of this.streets.meshes) this.group.add(m);
     order.forEach((name, i) => {
       if (drape[name]) this.group.add(drape[name].mesh(this.drapeMat, -90 + i));
     });
@@ -423,6 +445,35 @@ export class World {
       }
       ctx.fill('evenodd');
     }
+    // mowing stripes on lawns (smaller grass areas, not the big parks)
+    for (const a of this.data.areas) {
+      const kind = AREA_KINDS[a.k];
+      if (kind !== 'grass' && kind !== 'pitch') continue;
+      const ring = ringOf(a.r[0]);
+      const size = Math.abs(ringArea(ring));
+      if (size < 150 || size > 20000) continue;
+      const box = obb(ring);
+      const [cx, cz] = centroidOf(ring);
+      ctx.save();
+      ctx.beginPath();
+      for (const r of a.r) {
+        for (let i = 0; i < r.length; i += 2) {
+          const px = (r[i] - x0) * sc, pz = (r[i + 1] - z0) * sc;
+          if (i === 0) ctx.moveTo(px, pz); else ctx.lineTo(px, pz);
+        }
+        ctx.closePath();
+      }
+      ctx.clip('evenodd');
+      ctx.translate((cx - x0) * sc, (cz - z0) * sc);
+      ctx.rotate(box.ang);
+      const R2 = Math.hypot(box.L, box.W) * sc;
+      const band = 2.6 * sc;
+      for (let k = -Math.ceil(R2 / band); k * band < R2; k++) {
+        ctx.fillStyle = k % 2 ? 'rgba(255, 255, 240, 0.07)' : 'rgba(0, 20, 0, 0.05)';
+        ctx.fillRect(-R2, k * band, 2 * R2, band);
+      }
+      ctx.restore();
+    }
     const shade = this.paintShade(x0, z0, W, D);
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(shade, 0, 0, cv.width, cv.height);
@@ -438,7 +489,10 @@ export class World {
     tex.anisotropy = 8;
     tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
-    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
+    const mat = new THREE.MeshLambertMaterial({ map: tex });
+    mat.onBeforeCompile = (shader) => terrainSurfaces(shader, this.quality === 'low');
+    mat.customProgramCacheKey = () => `imperial-terrain-v1-${this.quality === 'low' ? 'low' : 'full'}`;
+    const mesh = new THREE.Mesh(g, mat);
     mesh.renderOrder = -100;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -841,6 +895,11 @@ export class World {
     this.lampGlowMat.opacity = n * 0.85;
     this.lampPoolMat.opacity = n * 0.6;
     if (this.lampGlow) this.lampGlow.visible = this.lampPools.visible = n > 0.02;
+  }
+
+  /** Things that move on their own (flashing Belisha beacons). */
+  animate(t, night) {
+    if (this.streets) this.streets.animate(t, night);
   }
 
   /** Windows reflect the sky: copy its colours and the sun from the sky shader. */

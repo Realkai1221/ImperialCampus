@@ -758,6 +758,7 @@ def main():
 
     # ------------------------------------------------------------ roads
     roads = []
+    road_at_node = {}  # node id -> (direction, width, class) of the road through it
     road_grid = Grid(12)
     names = []
     name_idx = {}
@@ -796,11 +797,47 @@ def main():
         rec = {"k": cls, "w": width, "p": flat(pts)}
         if pave:
             rec["s"] = 1
+        # what it's made of, when OpenStreetMap says (see SURF in web/src/geom.js): setts, paving, gravel
+        su = {"asphalt": 1, "concrete": 1, "sett": 6, "cobblestone": 6, "unhewn_cobblestone": 6, "paving_stones": 2,
+              "gravel": 4, "fine_gravel": 4, "compacted": 4, "pebblestone": 4}.get(surf)
+        if su:
+            rec["u"] = su
         if name:
             rec["n"] = nid_of(name)
         roads.append(rec)
         for i in range(len(pts) - 1):
             road_grid.add(pts[i], pts[i + 1], (cls, width, rec.get("n")))
+        if cls in (0, 1, 2, 8):
+            ids = [nid for nid in w.get("nodes", []) if node_xz(nid) is not None]
+            for k, nid in enumerate(ids):
+                a = node_xz(ids[max(0, k - 1)])
+                b = node_xz(ids[min(len(ids) - 1, k + 1)])
+                if a != b:
+                    road_at_node.setdefault(nid, (math.atan2(b[1] - a[1], b[0] - a[0]), width, cls))
+
+    # ------------------------------------------------------------ pedestrian crossings on roads
+    # kind 0: zebra (stripes, zigzags, Belisha beacons); 1: lights (studs and zigzags); 2: studs only; 3: plain stripes
+    crossings = []
+    for nid, n in nodes.items():
+        t = n.get("tags", {})
+        if (t.get("highway") != "crossing" and not t.get("crossing")) or nid not in road_at_node:
+            continue
+        c, ref, marks = t.get("crossing", ""), t.get("crossing_ref", ""), t.get("crossing:markings", "")
+        if c in ("unmarked", "no") or marks in ("no", "surface"):
+            continue
+        if ref == "zebra" or marks == "zebra" or c == "zebra":
+            kind = 0
+        elif c == "traffic_signals" or ref in ("pelican", "puffin", "toucan", "pegasus"):
+            kind = 1
+        elif marks == "dots":
+            kind = 2
+        elif c == "marked" or marks in ("yes", "lines"):
+            kind = 3
+        else:
+            continue
+        ang, width, cls = road_at_node[nid]
+        x, z = node_xz(nid)
+        crossings.extend([rnd(x), rnd(z), rnd(ang, 3), rnd(width, 1), kind])
 
     # ------------------------------------------------------------ areas
     areas = []
@@ -1046,6 +1083,7 @@ def main():
         "dash": sorted(dash, key=lambda d: d["n"]),
         "credits": credits,
     }
+    world["crossings"] = crossings
     if terrain:
         world["terrain"] = terrain
         world["chimneys"] = chimneys
@@ -1056,7 +1094,7 @@ def main():
     print(f"  origin {lat0:.6f}, {lon0:.6f}; bounds x {bx0:.0f}..{bx1:.0f} z {bz0:.0f}..{bz1:.0f}")
     print(f"  buildings {len(buildings)} (colliders {len(colliders)}), roads {len(roads)}, areas {len(areas)}, "
           f"barriers {len(barriers)}, trees {len(trees) // 4}, furniture {len(furn) // 4}, labels {len(labels)}, "
-          f"lecture-dash targets {len(dash)}")
+          f"lecture-dash targets {len(dash)}, crossings {len(crossings) // 5}")
     print(f"  landmarks: {', '.join(landmarks) or 'none'}")
     if not terrain and TERRAIN_OUT.exists():
         TERRAIN_OUT.unlink()

@@ -506,6 +506,7 @@ async function main() {
     env.update(dt, focus, camera);
     world.setNight(env.night);
     world.setSky(env.uniforms);
+    world.animate(now / 1000, env.night);
     if ((matTimer -= dt) <= 0) { matTimer = 2; env.setupMaterials(scene); } // e.g. other students joining
 
     hudTimer -= dt;
