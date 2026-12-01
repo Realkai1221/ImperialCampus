@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 // Ground surfaces drawn in the shader, so they cost no downloads: asphalt, paving flags, York stone, setts, gravel,
 // worn paint and grass. Detail is in world metres and fades out where a pixel covers more than a few centimetres,
 // so it never shimmers in the distance. On Low quality only the broad colour variation is kept.
@@ -39,14 +41,41 @@ vec3 wetLight(vec3 light, vec3 nrm, vec3 toEye, float amount) {
 }
 `;
 
+// At night the nearest street lamps glint on wet roads and pavements, the glints stretching towards you the lower
+// you look across the ground, as lamp reflections do on a wet street. Not on Low quality.
+export const LAMP_GLINTS = 12;
+const GLINTS = `
+uniform vec3 uLamps[${LAMP_GLINTS}];
+uniform float uLampOn;
+uniform vec3 uLampCol;
+vec3 lampGlints(vec3 p, float amount, float rough) {
+  vec3 v = normalize(cameraPosition - p);
+  // half-vector glints: on a flat wet surface they stretch out towards the viewer, like lamp reflections on a road
+  float sharp = mix(24000.0, 2600.0, rough); // a small image of the lamp in a puddle, a long streak on rough asphalt
+  float g = 0.0;
+  for (int i = 0; i < ${LAMP_GLINTS}; i++) {
+    vec3 h = normalize(normalize(uLamps[i] - p) + v);
+    g += pow(max(h.y, 0.0), sharp);
+  }
+  return uLampCol * g * amount * uLampOn;
+}
+`;
+
 /** The shared uniforms the wet ground needs; World keeps them up to date. */
 export const wetUniforms = {
   uWet: { value: 0 },
   uSkyTop: { value: null },
   uSkyHorizon: { value: null },
+  uLamps: { value: Array.from({ length: LAMP_GLINTS }, () => new THREE.Vector3(0, -1e4, 0)) },
+  uLampOn: { value: 0 },
+  uLampCol: { value: new THREE.Color('#ffc47a') },
 };
 
 const DRAPE_DETAIL = `
+float puddleAt(float id, vec2 w) {
+  int sid = int(id + 0.5);
+  return (sid == 1 || sid == 2) ? smoothstep(0.7, 0.76, gNoise(w * 0.21 + 3.7)) : 0.0;
+}
 vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
   float fade = gFade(w);
   if (id < 0.5) return base;
@@ -94,10 +123,10 @@ export function drapeSurfaces(shader, low) {
   if (low) shader.defines = { ...(shader.defines || {}), GROUND_LOW: '' };
   Object.assign(shader.uniforms, wetUniforms);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float surf;\nattribute vec2 ruv;\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf;\n  vRuv = ruv;\n  vWxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    .replace('#include <common>', '#include <common>\nattribute float surf;\nattribute vec2 ruv;\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;\nvarying float vWy;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf;\n  vRuv = ruv;\n  vec4 wpos = modelMatrix * vec4(transformed, 1.0);\n  vWxz = wpos.xz;\n  vWy = wpos.y;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;\n${NOISE}\n${DRAPE_DETAIL}\n${WET}`)
+    .replace('#include <common>', `#include <common>\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;\nvarying float vWy;\n${NOISE}\n${DRAPE_DETAIL}\n${WET}\n${GLINTS}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
   diffuseColor.rgb = groundDetail(diffuseColor.rgb, vSurf, vRuv, vWxz);
   // wet: each surface darkens by its own amount; shallow puddles collect on asphalt and paving
@@ -106,11 +135,18 @@ export function drapeSurfaces(shader, low) {
     int sid = int(vSurf + 0.5);
     float dark = sid == 1 ? 0.52 : sid == 2 ? 0.62 : sid == 3 ? 0.6 : sid == 4 ? 0.78 : sid == 5 ? 0.85 : sid == 6 ? 0.58 : 0.7;
     wetRefl = sid == 1 ? 0.5 : sid == 2 ? 0.32 : sid == 3 ? 0.38 : sid == 4 ? 0.08 : sid == 5 ? 0.28 : sid == 6 ? 0.32 : 0.22;
-    float puddle = (sid == 1 || sid == 2) ? smoothstep(0.7, 0.76, gNoise(vWxz * 0.21 + 3.7)) * smoothstep(0.4, 0.9, uWet) : 0.0;
+    float puddle = puddleAt(vSurf, vWxz) * smoothstep(0.4, 0.9, uWet);
     diffuseColor.rgb *= mix(1.0, mix(dark, 0.42, puddle), uWet);
     wetRefl = mix(wetRefl, 0.9, puddle) * uWet;
-  }`)
+  }
+  float wetRough = 1.0 - puddleAt(vSurf, vWxz);`)
     .replace('#include <opaque_fragment>', `if (wetRefl > 0.0) outgoingLight = wetLight(outgoingLight, normal, vViewPosition, wetRefl);
+  #ifndef GROUND_LOW
+    if (wetRefl > 0.02 && uLampOn > 0.01) {
+      float streak = 0.6 + 0.8 * gNoise(vWxz * 1.7);  // rough, uneven road breaks the glints up
+      outgoingLight += lampGlints(vec3(vWxz.x, vWy, vWxz.y), wetRefl * 2.4 * streak, wetRough);
+    }
+  #endif
   #include <opaque_fragment>`);
 }
 

@@ -887,6 +887,7 @@ export class World {
         const gg = new THREE.BufferGeometry();
         gg.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
         this.lampGlow = new THREE.Points(gg, this.lampGlowMat);
+        this.lampHeads = glowPos; // for the glints on wet ground
         this.lampGlow.visible = false;
         pools.computeBoundingSphere();
         pools.visible = false;
@@ -1055,6 +1056,25 @@ export class World {
     this.lampGlowMat.opacity = n * 0.85;
     this.lampPoolMat.opacity = n * 0.6;
     if (this.lampGlow) this.lampGlow.visible = this.lampPools.visible = n > 0.02;
+    wetUniforms.uLampOn.value = n;
+  }
+
+  /** The street lamps nearest the camera, for their glints on wet ground (a few times a second, at night). */
+  updateLamps(cam, dt) {
+    if ((this._lampTimer = (this._lampTimer || 0) - dt) > 0) return;
+    this._lampTimer = 0.25;
+    const P = this.lampHeads, out = wetUniforms.uLamps.value;
+    if (!P || wetUniforms.uLampOn.value < 0.01 || wetUniforms.uWet.value < 0.05) return;
+    const best = []; // [distance², index], kept sorted, at most out.length long
+    for (let i = 0; i < P.length; i += 3) {
+      const dx = P[i] - cam.x, dz = P[i + 2] - cam.z, d = dx * dx + dz * dz;
+      if (best.length === out.length && d >= best[best.length - 1][0]) continue;
+      let k = best.length;
+      while (k > 0 && best[k - 1][0] > d) k--;
+      best.splice(k, 0, [d, i]);
+      if (best.length > out.length) best.pop();
+    }
+    out.forEach((v, j) => (best[j] ? v.set(P[best[j][1]], P[best[j][1] + 1], P[best[j][1] + 2]) : v.set(0, -1e4, 0)));
   }
 
   /** Things that move on their own (flashing Belisha beacons). */

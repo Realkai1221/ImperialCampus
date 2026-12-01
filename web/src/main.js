@@ -512,6 +512,7 @@ async function main() {
     world.setNight(env.night);
     world.setSky(env.uniforms);
     world.setWet(Math.max(0, env.wet));
+    world.updateLamps(camera.position, dt);
     world.animate(now / 1000, env.night);
     if ((matTimer -= dt) <= 0) { matTimer = 2; env.setupMaterials(scene); } // e.g. other students joining
 
