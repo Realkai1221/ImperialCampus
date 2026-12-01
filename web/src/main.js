@@ -39,8 +39,13 @@ if (NAMED_TIMES[settings.time] !== undefined) { settings.timeMinutes = NAMED_TIM
 if (settings.time !== 'custom') settings.time = 'live';
 const saveSettings = () => store.set('settings', settings);
 
+// fingerprints of the data files (written into index.html by tools/stamp_versions.py), so a new page never gets old data
+const DATA_V = Object.fromEntries((document.querySelector('meta[name="data-version"]')?.content || '')
+  .split(';').filter(Boolean).map((kv) => kv.split('=')));
+const dataUrl = (file, key) => (DATA_V[key] ? `data/${file}?v=${DATA_V[key]}` : `data/${file}`);
+
 async function loadWorld() {
-  const res = await fetch('data/world.json');
+  const res = await fetch(dataUrl('world.json', 'world'));
   if (!res.ok) throw new Error(`world.json (${res.status})`);
   const total = Number(res.headers.get('content-length')) || 0;
   if (!res.body || !total) { setBar(0.6); return res.json(); }
@@ -65,7 +70,7 @@ async function loadTerrain(data) {
   const meta = data.terrain;
   if (!meta) return null;
   try {
-    const res = await fetch(`data/${meta.file}`);
+    const res = await fetch(dataUrl(meta.file, 'terrain'));
     if (!res.ok) throw new Error(String(res.status));
     const buf = await res.arrayBuffer();
     return { meta, heights: new Int16Array(buf) };

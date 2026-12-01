@@ -51,6 +51,7 @@ The local server turns browser caching off, so after changing a file you only ne
 
 The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev) is a Cloudflare Pages project (`imperial-simulator`) connected to this repository. Every push to `main` publishes the `web` folder within about a minute. There is no build step.
 
+- **Before every push that changes the site,** run `python3 tools/stamp_versions.py`. It puts a fingerprint of each script, the stylesheet and the map data into their addresses in `web/index.html`, so visitors never get a mix of old and new files while Cloudflare updates its copies (that takes a few minutes and would stop the game starting).
 - **Pages settings:** these live in `wrangler.jsonc`. Keep its `compatibility_date` at a 2025 date. Newer dates currently make Cloudflare's final publish step fail with "Unknown internal error occurred".
 - **Sharing address:** the sharing tags in `web/index.html` hold the site's address. If the site moves (for example to your own domain), update them and push:
   ```bash
@@ -106,6 +107,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | World builder (Python) | `tools/fetch_osm.py`, `tools/build_world.py` |
 | LiDAR download and use | `tools/fetch_lidar.py`, `tools/lidar.py`, `tools/lidar_world.py`, `tools/requirements.txt` |
 | Local server without caching | `tools/serve.py` (used by `start.command`) |
+| File fingerprints for safe deploys | `tools/stamp_versions.py` |
 | Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
 | Page, styling, icons, sharing image | `web/index.html`, `web/style.css`, `web/favicon.*`, `web/icon-*.png`, `web/og-image.jpg`, `web/manifest.webmanifest` |
