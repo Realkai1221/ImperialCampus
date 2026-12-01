@@ -4,7 +4,7 @@
 
 [![Imperial Simulator: Queen's Tower and the South Kensington campus](web/og-image.jpg)](https://imperial-simulator.pages.dev)
 
-A walkable, stylised 1:1 model of Imperial College London's South Kensington campus that runs in the browser. It's in the same style as stanfordsimulator.com and the other school versions: the buildings, paths, parks, trees and street furniture come from OpenStreetMap.
+A walkable, stylised 1:1 model of Imperial College London's South Kensington campus that runs in the browser. It's in the same style as stanfordsimulator.com and the other school versions: the buildings, paths, parks and street furniture come from OpenStreetMap. The ground's real slopes, every building's height and roof shape, chimney stacks and the trees come from Environment Agency LiDAR scans.
 
 What you can do:
 - Walk, sprint, jump or ride a bike around South Kensington: the campus, Exhibition Road, the museums, the Royal Albert Hall and the edge of Kensington Gardens.
@@ -18,7 +18,7 @@ What you can do:
 - See other students online, walking and cycling around campus ("Student 12" and so on), with an "on campus now" count. There is no chat: only position, movement and outfit are shared.
 - Play on phones with touch controls, and add it to your home screen to open it full-screen.
 
-The whole site is about 1.8 MB and needs no installing or building.
+The whole site is about 2.7 MB and needs no installing or building.
 
 ## Play it on this Mac
 
@@ -53,36 +53,61 @@ The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages
   ```bash
   python3 tools/set_site_url.py https://your-new-address
   ```
-- **Credit line:** the title screen says "Student project · © OpenStreetMap contributors" (in `web/index.html`). Keep the OpenStreetMap credit; it's required.
+- **Credit line:** the title screen says "Student project · © OpenStreetMap contributors · LiDAR © Environment Agency" (in `web/index.html`). Keep both credits; they're required.
 
 ## Update the map data
 
-The world is built from OpenStreetMap by two Python scripts. They use only the standard library, so there's nothing to install. In Terminal, inside the `imperial-simulator` folder:
+The world is built from OpenStreetMap and Environment Agency LiDAR by Python scripts. The LiDAR part needs a few Python packages, kept in a folder called `.venv.nosync` so iCloud doesn't sync it. In Terminal, inside the `imperial-simulator` folder, set that up once:
+
+```bash
+python3 -m venv .venv.nosync
+```
+
+```bash
+.venv.nosync/bin/pip install -r tools/requirements.txt
+```
+
+Then download the data and build the world:
 
 ```bash
 python3 tools/fetch_osm.py
 ```
 
 ```bash
-python3 tools/build_world.py
+.venv.nosync/bin/python tools/fetch_lidar.py
 ```
 
-- The first command downloads the area into `data/raw/osm.json`. The area is set by `BBOX` in both scripts.
-- The second command writes `web/data/world.json`, which the game loads.
+```bash
+.venv.nosync/bin/python tools/build_world.py
+```
 
-The colours, heights and styles of individual buildings are in tables at the top of `tools/build_world.py` (`WALLS`, `ROOFS`, `NAMED`, `FLOOR_H`). They're best guesses for a stylised look, so edit them to match the real buildings and run the second command again. Improving OpenStreetMap itself (heights, floor counts, roof shapes) also improves the game for everyone.
+- `fetch_osm.py` downloads the map into `data/raw/osm.json`. The area is set by `BBOX` in the scripts.
+- `fetch_lidar.py` downloads three 1 m LiDAR height maps (bare ground, first and last laser returns) into `data/raw/lidar.nosync/`, about 50 MB. They aren't committed.
+- `build_world.py` writes `web/data/world.json` and `web/data/terrain.bin` (the ground heights), which the game loads.
+
+What the LiDAR adds (see `tools/lidar_world.py`):
+- **Ground:** a height every 4 m, so Exhibition Road climbs about 13 m from South Kensington to Kensington Gore and the Royal Albert Hall stands above its south steps. Heights are in metres relative to the ground at Queen's Tower.
+- **Buildings:** each one stands on the ground under it. Big buildings are traced from the LiDAR as stacked blocks at their real roof levels; houses and terraces get their real height and a slate mansard roof where the roof is pitched.
+- **Chimney stacks:** on the party walls between terraced houses.
+- **Trees:** each tree top found in the LiDAR becomes a tree of that height and spread.
+- **Line-up:** OpenStreetMap outlines sit about 2 m west of the LiDAR here, so the builder measures the offset and corrects for it.
+
+Without the packages or the LiDAR files, `python3 tools/build_world.py` still builds a flat world from OpenStreetMap alone.
+
+The colours and window styles of individual buildings are in tables at the top of `tools/build_world.py` (`WALLS`, `ROOFS`, `NAMED`). They're best guesses for a stylised look, so edit them to match the real buildings and run the build again. A `height` tag in OpenStreetMap always wins over the LiDAR.
 
 ## How it's built
 
 | Part | Files |
 |---|---|
 | World builder (Python) | `tools/fetch_osm.py`, `tools/build_world.py` |
+| LiDAR download and use | `tools/fetch_lidar.py`, `tools/lidar.py`, `tools/lidar_world.py`, `tools/requirements.txt` |
 | Local server without caching | `tools/serve.py` (used by `start.command`) |
 | Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
 | Page, styling, icons, sharing image | `web/index.html`, `web/style.css`, `web/favicon.*`, `web/icon-*.png`, `web/og-image.jpg`, `web/manifest.webmanifest` |
 | Buildings (walls, roofs, domes, windows drawn by a shader) | `web/src/geom.js` |
-| Ground, roads, trees, furniture, collisions, place names | `web/src/world.js` |
+| Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Queen's Tower, Royal Albert Hall, Albert Memorial | `web/src/landmarks.js` |
 | Sky, sun position, live weather, rain, stars | `web/src/env.js` |
 | Character, bike, movement, camera | `web/src/player.js` |
@@ -111,11 +136,11 @@ Three.js r180 is included in `web/vendor`. There's no build step: the browser lo
 ## Not in this version yet
 
 - **Multiplayer games.** Tag and shared Lecture Dash leaderboards.
-- **Building heights from LiDAR.** Heights come from floor counts in OpenStreetMap; Environment Agency LiDAR would make them exact.
 - **Interiors.** Classrooms and lecture theatres, scanned with RoomPlan or Gaussian splats.
 
 ## Credits
 
 - Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL). The generated `web/data/world.json` is derived from it, so it is shared under the ODbL too.
+- LiDAR © Environment Agency copyright and/or database right. All rights reserved. Used under the Open Government Licence v3.0. It shapes `web/data/world.json` and `web/data/terrain.bin`.
 - Weather from Open-Meteo.
 - Three.js is MIT licensed (see `web/vendor/THREE-LICENSE.txt`).

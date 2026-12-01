@@ -3,10 +3,14 @@
 
 Run from the imperial-simulator folder:
 
-    python3 tools/build_world.py
+    .venv.nosync/bin/python tools/build_world.py
 
-Only the Python standard library is used. Coordinates in the output are metres in a local frame:
-origin at Queen's Tower, +x east, +z south, y up (the same convention as three.js scenes viewed from the south).
+With only the Python standard library it builds a flat world from OpenStreetMap. With the LiDAR height maps
+(tools/fetch_lidar.py) and the toolkit in tools/requirements.txt it also writes web/data/terrain.bin and uses the
+LiDAR for real ground slopes, building heights and roof shapes, chimney stacks and trees (see tools/lidar_world.py).
+
+Coordinates in the output are metres in a local frame: origin at Queen's Tower, +x east, +z south, y up (the same
+convention as three.js scenes viewed from the south). Heights are relative to the ground at Queen's Tower.
 
 Art direction lives in the tables near the top (palettes, per-name styles and heights). They are guesses for a
 stylised look; edit them to match the real buildings.
@@ -20,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "raw" / "osm.json"
 OUT = ROOT / "web" / "data" / "world.json"
+TERRAIN_OUT = ROOT / "web" / "data" / "terrain.bin"
+LIDAR_DIR = ROOT / "data" / "raw" / "lidar.nosync"
 
 BBOX = (51.4925, -0.1830, 51.5050, -0.1680)  # south, west, north, east (same as fetch_osm.py)
 ORIGIN_NAME = "Queen's Tower"
@@ -304,6 +310,34 @@ def rnd(v, k=1):
     return round(v, k)
 
 
+HOUSE_TYPES = {"house", "terrace", "residential", "apartments", "semidetached_house", "dormitory", "hotel"}
+
+
+def ring_of_flat(f):
+    return [(f[i], f[i + 1]) for i in range(0, len(f), 2)]
+
+
+def load_lidar(origin, bounds, rings):
+    """The LiDAR helper, or None (with a note) when the height maps or the toolkit are missing."""
+    if not (LIDAR_DIR / "area.json").exists():
+        print("No LiDAR height maps (run tools/fetch_lidar.py): building a flat world")
+        return None
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import warnings
+        warnings.filterwarnings("ignore", message=".*GDAL_NODATA.*")
+        from lidar import Lidar
+        from lidar_world import LidarWorld
+    except ImportError as err:
+        print(f"LiDAR toolkit missing ({err}); install tools/requirements.txt: building a flat world")
+        return None
+    lid = Lidar(LIDAR_DIR, origin)
+    score, shift = lid.align(rings)
+    print(f"  LiDAR: fit {lid.fit_error_m * 1000:.0f} mm, outlines moved {shift} m to match (edge contrast {score:.2f})")
+    return LidarWorld(lid, bounds)
+
+
 def flat(ring, k=1):
     out = []
     for x, z in ring:
@@ -566,6 +600,11 @@ def main():
         }
         if min_h > 0.05:
             rec["m"] = rnd(min_h, 1)
+        rec["_t"], rec["_id"] = btype, e["id"]
+        foot = abs(area(poly[0]))
+        rec["_house"] = (btype in HOUSE_TYPES and foot < 900) or (btype in ("yes", "roof") and foot < 350 and not in_campus(cx, cz))
+        if parse_len(t.get("height")) is not None:
+            rec["_hx"] = True
         if rs:
             rec["rs"] = rs
             if rh >= 0:
@@ -611,7 +650,7 @@ def main():
                 ground = False
             record = building_record(e, poly, False)
             if ground:
-                colliders.append({"p": flat(outer), "h": record["h"]})
+                colliders.append({"p": flat(outer), "h": record["h"], "_rec": record})
             name = t.get("name")
             cx, cz = centroid(outer)
             if name:
@@ -649,11 +688,73 @@ def main():
                     used_parts.add(pe["id"])
                     buildings.append(building_record(pe, p, True))
             if not inner_parts or part_area < 0.6 * ar:
+                record["_ex"] = [p[0] for p, _ in inner_parts]
                 buildings.append(record)
     for p, pe in part_polys:  # parts not inside any outline
         if pe["id"] not in used_parts:
             used_parts.add(pe["id"])
             buildings.append(building_record(pe, p, True))
+
+    # the hand-built landmarks replace whatever OpenStreetMap has inside them
+    def in_landmark(ring):
+        cx, cz = centroid(ring)
+        a = landmarks.get("albertHall")
+        if a:
+            c, s_ = math.cos(a["a"]), math.sin(a["a"])
+            u, v = (cx - a["x"]) * c + (cz - a["z"]) * s_, -(cx - a["x"]) * s_ + (cz - a["z"]) * c
+            if (u / a["rx"]) ** 2 + (v / a["rz"]) ** 2 < 1:
+                return True
+        m = landmarks.get("albertMemorial")
+        if m:
+            c, s_ = math.cos(m["a"]), math.sin(m["a"])
+            u, v = (cx - m["x"]) * c + (cz - m["z"]) * s_, -(cx - m["x"]) * s_ + (cz - m["z"]) * c
+            if max(abs(u), abs(v)) < 0.32 * m["l"]:
+                return True
+        return False
+
+    buildings = [b for b in buildings if not in_landmark(ring_of_flat(b["r"][0]))]
+    colliders = [c for c in colliders if not in_landmark(ring_of_flat(c["p"]))
+                 or ("albertHall" in landmarks and math.hypot(centroid(ring_of_flat(c["p"]))[0] - landmarks["albertHall"]["x"],
+                                                            centroid(ring_of_flat(c["p"]))[1] - landmarks["albertHall"]["z"]) < 20)]
+
+    # ------------------------------------------------------------ LiDAR: ground, heights, roofs, chimneys
+    lw = load_lidar((lat0, lon0), (bx0, bz0, bx1, bz1), [ring_of_flat(c["p"]) for c in colliders])
+    terrain = None
+    chimneys = []
+    if lw:
+        flats = []
+        if "albertMemorial" in landmarks:
+            m = landmarks["albertMemorial"]
+            flats.append((m["x"], m["z"], m["a"], 0.33 * m["l"], 10.0))
+        terrain, blob = lw.make_terrain(flats=flats)
+        TERRAIN_OUT.parent.mkdir(parents=True, exist_ok=True)
+        TERRAIN_OUT.write_bytes(blob)
+        shaped = {}
+
+        def shape(rec):
+            if id(rec) not in shaped:
+                towers = lw.shape_building(rec, rec.get("_ex", ()))
+                if rec.pop("_sloped", False) and rec["rc"] in ROOFS["flat"]:
+                    rec["rc"] = pick(ROOFS["slate"], "r", rec["_id"])
+                shaped[id(rec)] = towers
+            return shaped[id(rec)]
+
+        extra = []
+        for rec in buildings:
+            extra += shape(rec)
+        buildings += extra
+        for c in list(colliders):
+            rec = c["_rec"]
+            towers = shape(rec)
+            c["b"], c["h"] = rec["b"], rnd(rec["h"], 1)
+            for tw in towers:
+                colliders.append({"p": tw["r"][0], "b": tw["b"], "h": tw["h"], "_rec": tw})
+        chimneys = lw.chimneys(buildings)
+        print(f"  LiDAR: ground {terrain['nx']} x {terrain['nz']} points every {terrain['step']:.0f} m, "
+              f"{len(extra)} taller blocks, {sum(1 for b in buildings if b.get('rs') in (2, 5))} sloped roofs, "
+              f"{len(chimneys) // 5} chimney stacks")
+    for c in colliders:
+        c.pop("_rec", None)
 
     # ------------------------------------------------------------ roads
     roads = []
@@ -778,8 +879,21 @@ def main():
     trees = []
     tree_pts = PointGrid(8)
 
+    def in_tree_range(x, z):
+        return bx0 - 600 <= x <= bx1 + 600 and bz0 - 600 <= z <= bz1 + 600
+
+    if lw:  # real trees where the LiDAR reaches; OpenStreetMap and scattered ones only beyond it
+        rings = [[ring_of_flat(f) for f in b["r"]] for b in buildings] + [[ring_of_flat(c["p"])] for c in colliders]
+        found = lw.trees(rings, lambda x, z: in_tree_range(x, z) and not water_index.hit(x, z))
+        trees.extend(found)
+        for i in range(0, len(found), 4):
+            tree_pts.add(found[i], found[i + 1])
+        print(f"  LiDAR: {len(found) // 4} trees")
+
     def add_tree(x, z, h=None, crown=None, seed=0):
-        if not (bx0 - 600 <= x <= bx1 + 600 and bz0 - 600 <= z <= bz1 + 600):
+        if not in_tree_range(x, z):
+            return
+        if lw and lw.covers(x, z)[0]:
             return
         if h is None:
             h = 11 + 9 * h01("th", seed, x, z)
@@ -906,6 +1020,12 @@ def main():
             carry = d - L
 
     # ------------------------------------------------------------ write
+    for b in buildings:
+        for k in [k for k in b if k.startswith("_")]:
+            del b[k]
+    credits = "© OpenStreetMap contributors"
+    if lw:
+        credits += " · © Environment Agency copyright and/or database right"
     world = {
         "v": 1,
         "origin": [lat0, lon0],
@@ -924,8 +1044,11 @@ def main():
         "furniture": furn,
         "labels": labels,
         "dash": sorted(dash, key=lambda d: d["n"]),
-        "credits": "© OpenStreetMap contributors",
+        "credits": credits,
     }
+    if terrain:
+        world["terrain"] = terrain
+        world["chimneys"] = chimneys
     OUT.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(world, separators=(",", ":"))
     OUT.write_text(text)
@@ -935,6 +1058,8 @@ def main():
           f"barriers {len(barriers)}, trees {len(trees) // 4}, furniture {len(furn) // 4}, labels {len(labels)}, "
           f"lecture-dash targets {len(dash)}")
     print(f"  landmarks: {', '.join(landmarks) or 'none'}")
+    if not terrain and TERRAIN_OUT.exists():
+        TERRAIN_OUT.unlink()
 
 
 if __name__ == "__main__":

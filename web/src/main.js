@@ -60,6 +60,21 @@ async function loadWorld() {
   return JSON.parse(new TextDecoder().decode(buf));
 }
 
+/** The ground height grid that goes with world.json (int16 decimetres), or null to play on flat ground. */
+async function loadTerrain(data) {
+  const meta = data.terrain;
+  if (!meta) return null;
+  try {
+    const res = await fetch(`data/${meta.file}`);
+    if (!res.ok) throw new Error(String(res.status));
+    const buf = await res.arrayBuffer();
+    return { meta, heights: new Int16Array(buf) };
+  } catch (err) {
+    console.warn('Ground heights unavailable, using flat ground', err);
+    return null;
+  }
+}
+
 async function main() {
   const canvas = $('game');
   if (!document.createElement('canvas').getContext('webgl2')) {
@@ -82,10 +97,11 @@ async function main() {
   });
 
   const data = await loadWorld();
+  const terrain = await loadTerrain(data);
   setBar(0.75);
   await nextFrame();
   const liveSeason = () => seasonFor(londonMonth());
-  const world = new World(data, { quality: settings.quality, season: settings.season === 'live' ? liveSeason() : settings.season });
+  const world = new World(data, { quality: settings.quality, season: settings.season === 'live' ? liveSeason() : settings.season, terrain });
   scene.add(world.group);
   scene.add(buildLandmarks(world, data));
   setBar(0.9);
@@ -136,7 +152,7 @@ async function main() {
   const spawn = () => {
     const s = world.spawn;
     const face = Math.atan2(s.faceX - s.x, s.faceZ - s.z);
-    player.place(s.x, s.z, 0, face);
+    player.place(s.x, s.z, world.heightAt(s.x, s.z), face);
     rig.yaw = face + Math.PI;
     rig.pitch = 0.22;
   };
@@ -166,7 +182,7 @@ async function main() {
   const big = new BigMap($('bigmap'), $('mapcanvas'), mapImg, (x, z) => {
     const [fx, fz] = world.freeSpot(x, z);
     player.setRiding(false);
-    player.place(fx, fz, 0);
+    player.place(fx, fz, world.heightAt(fx, fz));
     closeMap();
     const where = world.placeAt(fx, fz);
     toast(where ? `Teleported to <b>${esc(where)}</b>` : 'Teleported');
@@ -258,8 +274,9 @@ async function main() {
   $('title-time').addEventListener('click', () => openTime('title'));
   $('clock').addEventListener('click', () => { if (state === 'play' || state === 'menu') openTime(state); });
 
-  const nearTowerBase = () => Math.hypot(player.pos.x - qt.x, player.pos.z - qt.z) < 15 && player.pos.y < 2;
-  const onGallery = () => player.pos.y > 60;
+  const qtBase = qt.base || 0;
+  const nearTowerBase = () => Math.hypot(player.pos.x - qt.x, player.pos.z - qt.z) < 15 && player.pos.y < qtBase + 2;
+  const onGallery = () => player.pos.y > qtBase + 60;
 
   input.onAction = (a) => {
     if (a === 'menu') {
@@ -286,7 +303,7 @@ async function main() {
       if (a === 'act' && nearTowerBase()) {
         player.setRiding(false);
         const ang = Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z);
-        player.place(qt.x + Math.sin(ang) * 6.8, qt.z + Math.cos(ang) * 6.8, 66, ang);
+        player.place(qt.x + Math.sin(ang) * 6.8, qt.z + Math.cos(ang) * 6.8, qtBase + 66, ang);
         rig.yaw = ang;
         rig.pitch = 0.35;
         toast("<b>Top of Queen's Tower</b><small>66 m up. Walk off the edge if you dare, or press E to ride back down.</small>", 4.5);
@@ -295,7 +312,7 @@ async function main() {
       if (a === 'act' && onGallery()) {
         const ang = Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z);
         const [fx, fz] = world.freeSpot(qt.x + Math.sin(ang) * 11, qt.z + Math.cos(ang) * 11);
-        player.place(fx, fz, 0, ang);
+        player.place(fx, fz, world.heightAt(fx, fz), ang);
         return;
       }
       player.setRiding(!player.riding);

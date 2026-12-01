@@ -244,11 +244,13 @@ export class Player {
     }
     this.world.clampToBounds(this.pos);
 
+    const wasOnGround = this.onGround;
     if (input.consume('jump') && this.onGround) this.vy = this.riding ? 4.0 : 5.6;
     this.vy = Math.max(-40, this.vy - 16 * dt);
     this.pos.y += this.vy * dt;
     const g = this.world.groundAt(this.pos.x, this.pos.z, this.pos.y);
-    if (this.pos.y <= g) {
+    // stay on the ground walking down slopes; drops bigger than a step still fall
+    if (this.pos.y <= g || (wasOnGround && this.vy <= 0 && this.pos.y - g < 0.45)) {
       this.pos.y = g;
       this.vy = 0;
       this.onGround = true;
@@ -304,7 +306,8 @@ export class CameraRig {
         break;
       }
     }
-    this.camera.position.set(head.x + ox * t, Math.max(0.35, head.y + oy * t), head.z + oz * t);
+    const cx = head.x + ox * t, cz = head.z + oz * t;
+    this.camera.position.set(cx, Math.max(this.world.heightAt(cx, cz) + 0.35, head.y + oy * t), cz);
     this.camera.lookAt(head);
   }
 }

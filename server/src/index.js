@@ -9,7 +9,7 @@ const MAX_PER_IP = 4;
 const TICK_MS = 100;
 const IDLE_MS = 60000;
 const MAX_MSGS_PER_SEC = 20;
-const LIMIT = { x0: -6000, x1: 8000, y0: -100, y1: 1500, z0: -9000, z1: 8000 }; // decimetres, around the map
+const LIMIT = { x0: -6000, x1: 8000, y0: -600, y1: 1500, z0: -9000, z1: 8000 }; // decimetres, around the map (ground dips below 0)
 
 const LOOKS = {
   skin: ['#f2d0b5', '#e2b48f', '#c68c63', '#a26a45', '#6e4630', '#4b2f22'],

@@ -68,11 +68,13 @@ function queensTower(L, world) {
   p.push(part(HEMI, COPPER, { y: 81.3, sx: 1.6, sy: 1.9, sz: 1.6 }));
   p.push(part(CYL(0.12, 0.2, 4.3, 6), GOLD, { y: 85.35 }));
   const mesh = meshOf(mergeParts(p));
-  mesh.position.set(L.x, 0, L.z);
+  const base = world.groundUnder(squareRing(L.x, L.z, L.a, 8)).min;
+  L.base = base;
+  mesh.position.set(L.x, base, L.z);
   mesh.rotation.y = -L.a;
   // gallery at the top of the belfry: walkable, with the dome as an obstacle
-  world.addPlatform({ x: L.x, z: L.z, a: L.a, half: 7.6, y: 66, minY: 58, coreR: 0 });
-  world.addCollider(circleRing(L.x, L.z, 5.9, 16), 60, 100);
+  world.addPlatform({ x: L.x, z: L.z, a: L.a, half: 7.6, y: base + 66, minY: base + 58, coreR: 0 });
+  world.addCollider(circleRing(L.x, L.z, 5.9, 16), base + 60, base + 100);
   return mesh;
 }
 
@@ -91,15 +93,18 @@ function albertHall(L, world) {
     return ringArea(pts) < 0 ? pts.reverse() : pts;
   };
   const drum = ellipse(1);
-  bb.walls(drum, 0, 24, rgb('#a4543f'), 1, 6.0);
-  bb.walls(ellipse(1.006), 18.4, 21.4, rgb('#e2cf9f'), 0);
-  bb.walls(ellipse(1.006), 0, 1.6, rgb('#d9c9a5'), 0);
-  bb.walls(ellipse(1.008), 23.2, 24.2, rgb('#d9c9a5'), 0);
-  bb.dome(drum, 24, 17, rgb('#8f9aa1'), 8);
-  bb.flat([ellipse(1.008)], 24.2, rgb('#d9c9a5'));
+  // the Hall stands on the Kensington Gore level; where the ground falls away to the south its brick base reaches down
+  const g = world.groundUnder(drum);
+  const b = g.mid - 0.15;
+  bb.walls(drum, Math.min(g.min, b), b + 24, rgb('#a4543f'), 1, 6.0, b);
+  bb.walls(ellipse(1.006), b + 18.4, b + 21.4, rgb('#e2cf9f'), 0, 3.5, b);
+  bb.walls(ellipse(1.006), Math.min(g.min, b), b + 1.6, rgb('#d9c9a5'), 0, 3.5, b);
+  bb.walls(ellipse(1.008), b + 23.2, b + 24.2, rgb('#d9c9a5'), 0, 3.5, b);
+  bb.dome(drum, b + 24, 17, rgb('#8f9aa1'), 8);
+  bb.flat([ellipse(1.008)], b + 24.2, rgb('#d9c9a5'));
   // swap the OpenStreetMap outline (which includes the porches) for the drum itself
   world.removeColliderNear(L.x, L.z, 20);
-  world.addCollider(drum, 0, 42);
+  world.addCollider(drum, Math.min(g.min, b), b + 42);
   return world.addBuilt(bb);
 }
 
@@ -126,16 +131,17 @@ function albertMemorial(L, world) {
   p.push(part(BOX, '#d4af37', { y: 5.6, sx: 1.6, sy: 1.8, sz: 1.4 }));
   p.push(part(SPHERE, '#d4af37', { y: 6.9, sx: 0.45, sy: 0.45, sz: 0.45 }));
   const mesh = meshOf(mergeParts(p));
-  mesh.position.set(L.x, 0, L.z);
+  const base = world.groundUnder(squareRing(L.x, L.z, L.a, 0.31 * l)).min;
+  mesh.position.set(L.x, base, L.z);
   mesh.rotation.y = -L.a;
   const steps = [[0.31 * l, 1.1], [0.26 * l, 2.2], [0.21 * l, 3.3], [7, 4.7]];
-  for (const [half, y] of steps) world.addPlatform({ x: L.x, z: L.z, a: L.a, half, y });
+  for (const [half, y] of steps) world.addPlatform({ x: L.x, z: L.z, a: L.a, half, y: base + y });
   const c = Math.cos(L.a), s = Math.sin(L.a);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const u = sx * 5.2, v = sz * 5.2;
-    world.addCollider(squareRing(L.x + u * c - v * s, L.z + u * s + v * c, L.a, 0.85), 0, 30);
+    world.addCollider(squareRing(L.x + u * c - v * s, L.z + u * s + v * c, L.a, 0.85), base, base + 30);
   }
-  world.addCollider(squareRing(L.x, L.z, L.a, 0.9), 0, 8);
+  world.addCollider(squareRing(L.x, L.z, L.a, 0.9), base, base + 8);
   return mesh;
 }
 

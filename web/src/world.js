@@ -216,13 +216,24 @@ function hash(i, k = 0) {
 }
 
 export class World {
-  constructor(data, { quality = 'high', season = 'summer' } = {}) {
+  /** `terrain` is the ground height grid ({ meta, heights: Int16Array in decimetres }) or null for a flat world. */
+  constructor(data, { quality = 'high', season = 'summer', terrain = null } = {}) {
     this.data = data;
     this.quality = quality;
     this.group = new THREE.Group();
     this.bounds = data.bounds;
     this.platforms = [];
+    this.terrain = null;
+    if (terrain && terrain.meta && terrain.heights.length === terrain.meta.nx * terrain.meta.nz) {
+      const h = new Float32Array(terrain.heights.length);
+      for (let i = 0; i < h.length; i++) h[i] = terrain.heights[i] / 10;
+      this.terrain = { ...terrain.meta, h };
+    }
     this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
+    // roads and paths laid over sloping ground: drawn in order on top of it, never hiding anything else
+    this.drapeMat = new THREE.MeshLambertMaterial({
+      vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    });
     this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.lampHeadMat = new THREE.MeshLambertMaterial({ color: '#f6edd6', emissive: '#ffcf86', emissiveIntensity: 0 });
     this.buildingMat = makeBuildingMaterial();
@@ -231,29 +242,64 @@ export class World {
     this.buildBarriers();
     this.buildTrees(season);
     this.buildFurniture();
+    this.buildChimneys();
     this.buildColliders();
     this.buildPlaces();
+  }
+
+  // ---------------------------------------------------------------- ground height
+  /** Ground height at (x, z): the terrain grid split into triangles exactly as the ground mesh is. */
+  heightAt(x, z) {
+    const T = this.terrain;
+    if (!T) return 0;
+    const fx = (x - T.x0) / T.step, fz = (z - T.z0) / T.step;
+    if (!(fx >= 0 && fz >= 0 && fx <= T.nx - 1 && fz <= T.nz - 1)) return T.c;
+    let i = Math.floor(fx), j = Math.floor(fz);
+    if (i > T.nx - 2) i = T.nx - 2;
+    if (j > T.nz - 2) j = T.nz - 2;
+    const u = fx - i, v = fz - j, k = j * T.nx + i, H = T.h;
+    const h00 = H[k], h10 = H[k + 1], h01 = H[k + T.nx], h11 = H[k + T.nx + 1];
+    return u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
+  }
+
+  /** Lowest and middle ground level around an outline (for placing hand-built models). */
+  groundUnder(ring) {
+    const hs = [];
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, az] = ring[i];
+      const [bx, bz] = ring[(i + 1) % ring.length];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
+      for (let k = 0; k < n; k++) hs.push(this.heightAt(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n));
+    }
+    hs.sort((a, b) => a - b);
+    return { min: hs[0] - 0.15, mid: hs[hs.length >> 1] };
   }
 
   // ---------------------------------------------------------------- ground, parks and roads
   buildGround() {
     const d = this.data;
+    const T = this.terrain;
+    const C = T ? T.c : 0;
+    // flat layers: the whole world when there is no terrain, otherwise just the ground beyond the terrain grid
     const layers = {};
     const L = (name) => (layers[name] ||= new FlatBuilder());
-    L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
+    L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], C, rgb(GROUND));
     for (const a of d.areas) {
       const kind = AREA_KINDS[a.k];
       const [color, layer] = AREA_STYLE[kind];
-      L('area' + layer).poly(a.r.map(ringOf), 0.01 * layer, rgb(color));
+      L('area' + layer).poly(a.r.map(ringOf), C + 0.01 * layer, rgb(color));
     }
+    // roads: flat, or draped over the terrain
+    const drape = {};
+    const R = T ? (name) => (drape[name] ||= new FlatBuilder((x, z) => this.heightAt(x, z))) : L;
     this.roadNames = new Map();
     for (const r of d.roads) {
       const pts = ringOf(r.p);
       if (pts.length < 2) continue;
-      if (r.s) L('pave').ribbon(pts, r.w + 6, 0.05, rgb(PAVEMENT));
-      if (r.k <= 2 || r.k === 8) L('road').ribbon(pts, r.w, 0.06, rgb(ROAD_COLOR[r.k]));
-      else L('path').ribbon(pts, r.w, 0.08, rgb(ROAD_COLOR[r.k]));
-      if ((r.k === 0 || r.k === 1) && r.w >= 7) L('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
+      if (r.s) R('pave').ribbon(pts, r.w + 6, 0.05, rgb(PAVEMENT));
+      if (r.k <= 2 || r.k === 8) R('road').ribbon(pts, r.w, 0.06, rgb(ROAD_COLOR[r.k]));
+      else R('path').ribbon(pts, r.w, 0.08, rgb(ROAD_COLOR[r.k]));
+      if ((r.k === 0 || r.k === 1) && r.w >= 7) R('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
       if (r.n != null) {
         for (let i = 0; i < pts.length - 1; i++) {
           const [ax, az] = pts[i];
@@ -272,8 +318,81 @@ export class World {
     }
     const order = ['base', 'area1', 'area2', 'area3', 'area4', 'pave', 'road', 'mark', 'path'];
     order.forEach((name, i) => {
-      if (layers[name]) this.group.add(layers[name].mesh(this.flatMat, -100 + i));
+      if (layers[name]) this.group.add(layers[name].mesh(this.flatMat, -120 + i));
     });
+    if (!T) return;
+    this.group.add(this.buildTerrainMesh());
+    order.forEach((name, i) => {
+      if (drape[name]) this.group.add(drape[name].mesh(this.drapeMat, -90 + i));
+    });
+  }
+
+  /** The sloping ground: one mesh over the terrain grid, coloured by a painted map of parks, grass and squares. */
+  buildTerrainMesh() {
+    const T = this.terrain;
+    const { nx, nz, step, x0, z0 } = T;
+    const W = (nx - 1) * step, D = (nz - 1) * step;
+    const pos = new Float32Array(nx * nz * 3);
+    const uv = new Float32Array(nx * nz * 2);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        pos[k * 3] = x0 + i * step;
+        pos[k * 3 + 1] = T.h[k];
+        pos[k * 3 + 2] = z0 + j * step;
+        uv[k * 2] = i / (nx - 1);
+        uv[k * 2 + 1] = j / (nz - 1);
+      }
+    }
+    const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+    let o = 0;
+    for (let j = 0; j < nz - 1; j++) {
+      for (let i = 0; i < nx - 1; i++) {
+        const a = j * nx + i, b = a + 1, c = a + nx, e = c + 1;
+        idx[o++] = a; idx[o++] = e; idx[o++] = b; // u >= v half, as in heightAt
+        idx[o++] = a; idx[o++] = c; idx[o++] = e;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+
+    // paint the ground map
+    const maxSide = this.quality === 'high' ? 3072 : 2048;
+    const sc = maxSide / Math.max(W, D);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(W * sc);
+    cv.height = Math.round(D * sc);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = GROUND;
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    const areas = this.data.areas.slice().sort((a, b) => AREA_STYLE[AREA_KINDS[a.k]][1] - AREA_STYLE[AREA_KINDS[b.k]][1]);
+    for (const a of areas) {
+      ctx.fillStyle = AREA_STYLE[AREA_KINDS[a.k]][0];
+      ctx.beginPath();
+      for (const r of a.r) {
+        for (let i = 0; i < r.length; i += 2) {
+          const px = (r[i] - x0) * sc, pz = (r[i + 1] - z0) * sc;
+          if (i === 0) ctx.moveTo(px, pz); else ctx.lineTo(px, pz);
+        }
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.flipY = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
+    mesh.renderOrder = -100;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    return mesh;
   }
 
   // ---------------------------------------------------------------- buildings
@@ -303,14 +422,23 @@ export class World {
       const st = BARRIER_STYLE[b.k] || BARRIER_STYLE[0];
       const pts = ringOf(b.p);
       for (let i = 0; i < pts.length - 1; i++) {
-        const [ax, az] = pts[i];
-        const [cx, cz] = pts[i + 1];
-        const len = Math.hypot(cx - ax, cz - az);
-        if (len < 0.2) continue;
-        const nx = (-(cz - az) / len) * st.t * 0.5, nz = ((cx - ax) / len) * st.t * 0.5;
-        let ring = [[ax + nx, az + nz], [cx + nx, cz + nz], [cx - nx, cz - nz], [ax - nx, az - nz]];
-        if (ringArea(ring) < 0) ring = ring.reverse();
-        bb.addBuilding({ r: [ring.flat()], h: st.h, c: st.c, rc: st.c, w: 0 });
+        const [px, pz] = pts[i];
+        const [qx, qz] = pts[i + 1];
+        const full = Math.hypot(qx - px, qz - pz);
+        if (full < 0.2) continue;
+        // short pieces so walls and railings step down slopes
+        const pieces = this.terrain ? Math.max(1, Math.ceil(full / 4)) : 1;
+        for (let k = 0; k < pieces; k++) {
+          const ax = px + ((qx - px) * k) / pieces, az = pz + ((qz - pz) * k) / pieces;
+          const cx = px + ((qx - px) * (k + 1)) / pieces, cz = pz + ((qz - pz) * (k + 1)) / pieces;
+          const len = full / pieces;
+          const nx = (-(cz - az) / len) * st.t * 0.5, nz = ((cx - ax) / len) * st.t * 0.5;
+          let ring = [[ax + nx, az + nz], [cx + nx, cz + nz], [cx - nx, cz - nz], [ax - nx, az - nz]];
+          if (ringArea(ring) < 0) ring = ring.reverse();
+          const ha = this.heightAt(ax, az), hc = this.heightAt(cx, cz);
+          const b = Math.min(ha, hc) - 0.1;
+          bb.addBuilding({ r: [ring.flat()], b, h: st.h + 0.1 + Math.abs(ha - hc), c: st.c, rc: st.c, w: 0 });
+        }
       }
     }
     const mesh = this.addBuilt(bb, false);
@@ -321,6 +449,8 @@ export class World {
   buildTrees(season) {
     const T = this.data.trees;
     const n = T.length / 4;
+    this.treeBase = new Float32Array(n);
+    for (let i = 0; i < n; i++) this.treeBase[i] = this.heightAt(T[i * 4], T[i * 4 + 1]) - 0.1;
     const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
     trunkGeo.translate(0, 0.5, 0);
     const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'high' ? 1 : 0);
@@ -348,16 +478,16 @@ export class World {
     const col = new THREE.Color();
     const Y = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < n; i++) {
-      const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale;
+      const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale, y0 = this.treeBase[i];
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
       q.identity();
-      this.trunks.setMatrixAt(i, m.compose(p.set(x, 0, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
+      this.trunks.setMatrixAt(i, m.compose(p.set(x, y0, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
       q.setFromAxisAngle(Y, r1 * Math.PI * 2);
-      this.crowns.setMatrixAt(i, m.compose(p.set(x, h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
+      this.crowns.setMatrixAt(i, m.compose(p.set(x, y0 + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
       col.set(S.crowns[Math.floor(r2 * S.crowns.length)]);
       this.crowns.setColorAt(i, col);
       const a = r3 * Math.PI * 2, d = cr * 0.55;
-      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
+      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, y0 + h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
       col.multiplyScalar(0.88);
       this.blobs.setColorAt(i, col);
     }
@@ -385,7 +515,7 @@ export class World {
       const make = PROPS[kind];
       if (!make) continue;
       const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
-      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, 0, z), q.setFromAxisAngle(Y, a), s)));
+      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.heightAt(x, z), z), q.setFromAxisAngle(Y, a), s)));
       mesh.castShadow = high && kind !== 'lamp' && kind !== 'bikerack';
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
@@ -395,11 +525,48 @@ export class World {
         const off = new THREE.Vector3();
         list.forEach(([x, z, a], j) => {
           off.set(0, 4.94, 0.5).applyAxisAngle(Y, a);
-          heads.setMatrixAt(j, m.compose(p.set(x + off.x, off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
+          heads.setMatrixAt(j, m.compose(p.set(x + off.x, this.heightAt(x, z) + off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
         });
         heads.computeBoundingSphere();
         this.group.add(heads);
       }
+    }
+  }
+
+  // ---------------------------------------------------------------- chimney stacks on terraced houses
+  buildChimneys() {
+    const C = this.data.chimneys;
+    if (!C || !C.length) return;
+    const n = C.length / 5;
+    const stackGeo = new THREE.BoxGeometry(1, 1, 1);
+    stackGeo.translate(0, 0.5, 0);
+    const potGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.55, 6);
+    potGeo.translate(0, 0.27, 0);
+    const stacks = new THREE.InstancedMesh(stackGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), n);
+    const pots = new THREE.InstancedMesh(potGeo, new THREE.MeshLambertMaterial({ color: '#b0603e' }), n * 3);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    const Y = new THREE.Vector3(0, 1, 0);
+    const col = new THREE.Color();
+    const BRICK = ['#9a5a45', '#a3624a', '#8e5240', '#c9b48e', '#e6dfd0'];
+    let np = 0;
+    for (let i = 0; i < n; i++) {
+      const x = C[i * 5], z = C[i * 5 + 1], y = C[i * 5 + 2], a = C[i * 5 + 3], len = C[i * 5 + 4];
+      const tall = 1.7 + hash(i, 7) * 0.6;
+      q.setFromAxisAngle(Y, a);
+      stacks.setMatrixAt(i, m.compose(p.set(x, y, z), q, s.set(0.75, tall, len)));
+      stacks.setColorAt(i, col.set(BRICK[Math.floor(hash(i, 8) * BRICK.length)]));
+      const k = len > 2 ? 3 : 2;
+      for (let j = 0; j < k; j++) {
+        const t = (j - (k - 1) / 2) * 0.55;
+        pots.setMatrixAt(np++, m.compose(p.set(x + Math.sin(a) * t, y + tall, z + Math.cos(a) * t), q, s.set(1, 1, 1)));
+      }
+    }
+    pots.count = np;
+    for (const mesh of [stacks, pots]) {
+      mesh.castShadow = this.quality === 'high';
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      this.group.add(mesh);
     }
   }
 
@@ -409,10 +576,11 @@ export class World {
     const qt = this.data.landmarks.queensTower;
     for (const c of this.data.colliders) {
       const ring = ringOf(c.p);
+      const b = c.b || 0;
       let top = c.h;
       const [cx, cz] = centroidOf(ring);
       if (qt && Math.hypot(cx - qt.x, cz - qt.z) < 4) top = 60; // you can stand on the tower's gallery
-      this.col.add(ring, 0, top, { cx, cz });
+      this.col.add(ring, b, b + top, { cx, cz });
     }
   }
 
@@ -434,7 +602,7 @@ export class World {
   }
 
   groundAt(x, z, y) {
-    let g = 0;
+    let g = this.heightAt(x, z);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
       const dx = x - p.x, dz = z - p.z;
@@ -448,7 +616,7 @@ export class World {
 
   collide(pos, r) { this.col.resolve(pos, r); }
 
-  solidAt(x, z, y) { return y < 0.05 || !!this.col.inside(x, z, y); }
+  solidAt(x, z, y) { return y < this.heightAt(x, z) + 0.05 || !!this.col.inside(x, z, y); }
 
   clampToBounds(pos) {
     const [x0, z0, x1, z1] = this.bounds;
@@ -458,8 +626,11 @@ export class World {
 
   /** Nearest spot at ground level that is not inside a building. */
   freeSpot(x, z) {
-    const ok = (px, pz) => !this.col.inside(px, pz, 0.5) && !this.col.inside(px + 0.6, pz, 0.5) && !this.col.inside(px - 0.6, pz, 0.5)
-      && !this.col.inside(px, pz + 0.6, 0.5) && !this.col.inside(px, pz - 0.6, 0.5);
+    const ok = (px, pz) => {
+      const y = this.heightAt(px, pz) + 0.5;
+      return !this.col.inside(px, pz, y) && !this.col.inside(px + 0.6, pz, y) && !this.col.inside(px - 0.6, pz, y)
+        && !this.col.inside(px, pz + 0.6, y) && !this.col.inside(px, pz - 0.6, y);
+    };
     if (ok(x, z)) return [x, z];
     for (let r = 2; r < 90; r += 2) {
       for (let k = 0; k < 16; k++) {

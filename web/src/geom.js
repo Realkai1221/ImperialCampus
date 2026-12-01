@@ -175,12 +175,14 @@ export class BuildingBuilder {
     this.v(c[0], c[1], c[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
   }
 
-  /** Vertical walls around a ring. Outer rings have positive area, so the outward normal is (dz, -dx). */
-  walls(ring, y0, y1, col, style = 0, fh = 3.5) {
+  /** Vertical walls around a ring. Outer rings have positive area, so the outward normal is (dz, -dx).
+   *  `base` is the building's ground level: window floors and shading count from there. */
+  walls(ring, y0, y1, col, style = 0, fh = 3.5, base = 0) {
     const n = ring.length;
     const bay = style === 2 ? 1.6 : 3.0;
-    const shade = (y) => 0.84 + 0.16 * Math.min(1, Math.max(0, y) / 12);
+    const shade = (y) => 0.84 + 0.16 * Math.min(1, Math.max(0, y - base) / 12);
     const kb = shade(y0), kt = shade(y1);
+    const r0 = y0 - base, r1 = y1 - base;
     const cb = [col[0] * kb, col[1] * kb, col[2] * kb];
     const ct = [col[0] * kt, col[1] * kt, col[2] * kt];
     for (let i = 0; i < n; i++) {
@@ -192,12 +194,12 @@ export class BuildingBuilder {
       const nx = dz / L, nz = -dx / L;
       const u0 = -((L % bay) / 2), u1 = u0 + L;
       const s = L < 1.2 ? 0 : style;
-      this.v(x1, y0, z1, nx, 0, nz, cb, u0, y0, fh, s, y1);
-      this.v(x1, y1, z1, nx, 0, nz, ct, u0, y1, fh, s, y1);
-      this.v(x2, y1, z2, nx, 0, nz, ct, u1, y1, fh, s, y1);
-      this.v(x1, y0, z1, nx, 0, nz, cb, u0, y0, fh, s, y1);
-      this.v(x2, y1, z2, nx, 0, nz, ct, u1, y1, fh, s, y1);
-      this.v(x2, y0, z2, nx, 0, nz, cb, u1, y0, fh, s, y1);
+      this.v(x1, y0, z1, nx, 0, nz, cb, u0, r0, fh, s, r1);
+      this.v(x1, y1, z1, nx, 0, nz, ct, u0, r1, fh, s, r1);
+      this.v(x2, y1, z2, nx, 0, nz, ct, u1, r1, fh, s, r1);
+      this.v(x1, y0, z1, nx, 0, nz, cb, u0, r0, fh, s, r1);
+      this.v(x2, y1, z2, nx, 0, nz, ct, u1, r1, fh, s, r1);
+      this.v(x2, y0, z2, nx, 0, nz, cb, u1, r0, fh, s, r1);
     }
   }
 
@@ -238,6 +240,46 @@ export class BuildingBuilder {
     }
   }
 
+  /** A mansard: steep slopes up from the eaves to a flat top set in from the walls (London terraces).
+   *  Returns false when the outline is too awkward to inset cleanly. */
+  mansard(ring, y0, H, col) {
+    const n = ring.length;
+    const box = obb(ring);
+    const d = Math.min(H * 0.6, 1.8, box.W * 0.28);
+    if (d < 0.25) return false;
+    const inner = [];
+    for (let i = 0; i < n; i++) {
+      const p0 = ring[(i - 1 + n) % n], p1 = ring[i], p2 = ring[(i + 1) % n];
+      const ax = p1[0] - p0[0], az = p1[1] - p0[1], bx = p2[0] - p1[0], bz = p2[1] - p1[1];
+      const la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+      // inward normals of the two edges (outer rings have positive area: inward is (-dz, dx))
+      const n0x = -az / la, n0z = ax / la, n1x = -bz / lb, n1z = bx / lb;
+      const k = 1 + n0x * n1x + n0z * n1z;
+      if (k < 0.35) return false; // very sharp corner
+      inner.push([p1[0] + (d * (n0x + n1x)) / k, p1[1] + (d * (n0z + n1z)) / k]);
+    }
+    if (ringArea(inner) < 0.25 * ringArea(ring)) return false;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ex = ring[j][0] - ring[i][0], ez = ring[j][1] - ring[i][1];
+      const fx = inner[j][0] - inner[i][0], fz = inner[j][1] - inner[i][1];
+      if (ex * fx + ez * fz <= 0) return false; // an edge flipped: the inset folded over itself
+    }
+    const yT = y0 + H;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const [ax, az] = ring[i], [bx, bz] = ring[j];
+      const L = Math.hypot(bx - ax, bz - az) || 1;
+      // reference point inside and below the slope, so each face points out and up
+      const ref = [(ax + bx) / 2 - ((bz - az) / L) * (d + 2), y0 - 1, (az + bz) / 2 + ((bx - ax) / L) * (d + 2)];
+      const A = [ax, y0, az], B = [bx, y0, bz], C = [inner[j][0], yT, inner[j][1]], D = [inner[i][0], yT, inner[i][1]];
+      this.tri(A, B, C, col, ref);
+      this.tri(A, C, D, col, ref);
+    }
+    this.flat([inner], yT, col.map((v) => v * 1.08));
+    return true;
+  }
+
   gable(ring, y0, H, roofCol, wallCol, hipped) {
     const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     const c = ring;
@@ -270,6 +312,7 @@ export class BuildingBuilder {
     const rings = rec.r.map(ringOf);
     const outer = rings[0];
     if (!outer || outer.length < 3) return;
+    const base = rec.b || 0;
     const minH = rec.m || 0;
     const h = rec.h;
     const total = h - minH;
@@ -281,19 +324,29 @@ export class BuildingBuilder {
       if (rec.rh != null) roofH = rec.rh;
       else if (rs === 4) roofH = Math.min(span * 0.5, total * 0.65);
       else if (rs === 3) roofH = total < 6 ? total : Math.min(span * 0.6, 12, total * 0.5);
+      else if (rs === 5) roofH = Math.min(3, total * 0.3);
       else roofH = Math.min(span * 0.35, 5, total * 0.4);
       roofH = Math.max(0, Math.min(roofH, total));
       if ((rs === 1 || rs === 2) && (outer.length !== 4 || rings.length > 1)) { rs = 0; roofH = 0; }
+      if (rs === 5 && rings.length > 1) { rs = 0; roofH = 0; }
     }
     const wallTop = h - roofH;
     const wall = rgb(rec.c);
     const roof = rgb(rec.rc);
-    if (wallTop - minH > 0.05) for (const ring of rings) this.walls(ring, minH, wallTop, wall, rec.w || 0, rec.f || 3.5);
-    if (rs === 0 || roofH <= 0.05) this.flat(rings, wallTop, roof);
-    else if (rs === 4) this.dome(outer, wallTop, roofH, roof);
-    else if (rs === 3) this.pyramid(outer, wallTop, roofH, roof);
-    else this.gable(outer, wallTop, roofH, roof, wall, rs === 2);
-    if (minH > 0.5) this.flat(rings, minH, wall.map((v) => v * 0.7), true);
+    const B = (y) => base + y;
+    if (wallTop - minH > 0.05) {
+      for (const ring of rings) this.walls(ring, B(minH), B(wallTop), wall, rec.w || 0, rec.f || 3.5, base);
+    }
+    if (rs === 0 || roofH <= 0.05) this.flat(rings, B(wallTop), roof);
+    else if (rs === 4) this.dome(outer, B(wallTop), roofH, roof);
+    else if (rs === 3) this.pyramid(outer, B(wallTop), roofH, roof);
+    else if (rs === 5) {
+      if (!this.mansard(outer, B(wallTop), roofH, roof)) {
+        this.walls(outer, B(wallTop), B(h), wall, rec.w || 0, rec.f || 3.5, base);
+        this.flat(rings, B(h), roof);
+      }
+    } else this.gable(outer, B(wallTop), roofH, roof, wall, rs === 2);
+    if (minH > 0.5) this.flat(rings, B(minH), wall.map((v) => v * 0.7), true);
   }
 
   geometry() {
@@ -310,14 +363,59 @@ export class BuildingBuilder {
 
 // ------------------------------------------------------------------ flat ground layers
 export class FlatBuilder {
-  constructor() { this.p = []; this.c = []; }
+  /** `ground(x, z)`, when given, drapes everything over the ground (y then means height above it). */
+  constructor(ground = null, maxEdge = 5) { this.p = []; this.c = []; this.ground = ground; this.maxEdge = maxEdge; }
 
   t(ax, az, bx, bz, cx, cz, y, col) {
     // keep the triangle facing up: (b-a) x (c-a) must have positive y
     const ux = bx - ax, uz = bz - az, vx = cx - ax, vz = cz - az;
     if (uz * vx - ux * vz < 0) { const tx = bx, tz = bz; bx = cx; bz = cz; cx = tx; cz = tz; }
-    this.p.push(ax, y, az, bx, y, bz, cx, y, cz);
+    const g = this.ground;
+    if (!g) {
+      this.p.push(ax, y, az, bx, y, bz, cx, y, cz);
+    } else {
+      // split long triangles so they follow the ground
+      const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz);
+      const m = Math.max(ab, bc, ca);
+      if (m > this.maxEdge) {
+        if (m === ab) {
+          const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+          this.t(ax, az, mx, mz, cx, cz, y, col); this.t(mx, mz, bx, bz, cx, cz, y, col);
+        } else if (m === bc) {
+          const mx = (bx + cx) / 2, mz = (bz + cz) / 2;
+          this.t(ax, az, bx, bz, mx, mz, y, col); this.t(ax, az, mx, mz, cx, cz, y, col);
+        } else {
+          const mx = (cx + ax) / 2, mz = (cz + az) / 2;
+          this.t(ax, az, bx, bz, mx, mz, y, col); this.t(mx, mz, bx, bz, cx, cz, y, col);
+        }
+        return;
+      }
+      this.p.push(ax, g(ax, az) + y, az, bx, g(bx, bz) + y, bz, cx, g(cx, cz) + y, cz);
+    }
     for (let i = 0; i < 3; i++) this.c.push(col[0], col[1], col[2]);
+  }
+
+  /** A quad (a, b, c, d in order around it) cut into a grid of pieces no longer than maxEdge, draped. */
+  quad(a, b, c, d, y, col) {
+    const g = this.ground;
+    const L = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - d[0], c[1] - d[1]));
+    const W = Math.max(Math.hypot(d[0] - a[0], d[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
+    const nu = g ? Math.max(1, Math.ceil(L / this.maxEdge)) : 1, nv = g ? Math.max(1, Math.ceil(W / this.maxEdge)) : 1;
+    const at = (u, v) => {
+      const x0 = a[0] + (b[0] - a[0]) * u, z0 = a[1] + (b[1] - a[1]) * u;
+      const x1 = d[0] + (c[0] - d[0]) * u, z1 = d[1] + (c[1] - d[1]) * u;
+      return [x0 + (x1 - x0) * v, z0 + (z1 - z0) * v];
+    };
+    const keep = this.maxEdge;
+    this.maxEdge = Infinity; // the pieces are small enough already: no further splitting
+    for (let i = 0; i < nu; i++) {
+      for (let j = 0; j < nv; j++) {
+        const p00 = at(i / nu, j / nv), p10 = at((i + 1) / nu, j / nv), p11 = at((i + 1) / nu, (j + 1) / nv), p01 = at(i / nu, (j + 1) / nv);
+        this.t(p00[0], p00[1], p10[0], p10[1], p11[0], p11[1], y, col);
+        this.t(p00[0], p00[1], p11[0], p11[1], p01[0], p01[1], y, col);
+      }
+    }
+    this.maxEdge = keep;
   }
 
   poly(rings, y, col) {
@@ -328,6 +426,22 @@ export class FlatBuilder {
   }
 
   disc(x, z, r, y, col, seg) {
+    if (this.ground && r > this.maxEdge) {
+      // rings of quads so a big disc still follows the ground
+      const nr = Math.ceil(r / this.maxEdge);
+      for (let i = 0; i < seg; i++) {
+        const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const r1 = r / nr;
+        this.t(x, z, x + c0 * r1, z + s0 * r1, x + c1 * r1, z + s1 * r1, y, col);
+        for (let k = 1; k < nr; k++) {
+          const ra = (k * r) / nr, rb = ((k + 1) * r) / nr;
+          this.t(x + c0 * ra, z + s0 * ra, x + c0 * rb, z + s0 * rb, x + c1 * rb, z + s1 * rb, y, col);
+          this.t(x + c0 * ra, z + s0 * ra, x + c1 * rb, z + s1 * rb, x + c1 * ra, z + s1 * ra, y, col);
+        }
+      }
+      return;
+    }
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
       this.t(x, z, x + Math.cos(a0) * r, z + Math.sin(a0) * r, x + Math.cos(a1) * r, z + Math.sin(a1) * r, y, col);
@@ -343,10 +457,23 @@ export class FlatBuilder {
       const L = Math.hypot(bx - ax, bz - az);
       if (L < 1e-3) continue;
       const nx = (-(bz - az) / L) * hw, nz = ((bx - ax) / L) * hw;
-      this.t(ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, y, col);
-      this.t(ax + nx, az + nz, bx - nx, bz - nz, ax - nx, az - nz, y, col);
+      if (this.ground) this.quad([ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz], y, col);
+      else {
+        this.t(ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, y, col);
+        this.t(ax + nx, az + nz, bx - nx, bz - nz, ax - nx, az - nz, y, col);
+      }
     }
-    if (joints) for (const [x, z] of pts) this.disc(x, z, hw, y, col, seg);
+    if (!joints) return;
+    for (let i = 0; i < pts.length; i++) {
+      // round ends, and fill the gap where the line bends (a straight joint needs nothing)
+      if (this.ground && i > 0 && i < pts.length - 1) {
+        const [px, pz] = pts[i - 1], [x, z] = pts[i], [qx, qz] = pts[i + 1];
+        const ux = x - px, uz = z - pz, vx = qx - x, vz = qz - z;
+        const cos = (ux * vx + uz * vz) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1);
+        if (cos > 0.995) continue;
+      }
+      this.disc(pts[i][0], pts[i][1], hw, y, col, seg);
+    }
   }
 
   dashes(pts, w, y, col, dash = 3, gap = 6) {
@@ -371,7 +498,21 @@ export class FlatBuilder {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     const nrm = new Float32Array(this.p.length);
-    for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+    if (this.ground) {
+      // face normals, so slopes catch the light like the ground under them
+      const P = this.p;
+      for (let i = 0; i < P.length; i += 9) {
+        const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2];
+        const vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const L = Math.hypot(nx, ny, nz) || 1;
+        nx /= L; ny /= L; nz /= L;
+        if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        for (let k = 0; k < 9; k += 3) { nrm[i + k] = nx; nrm[i + k + 1] = ny; nrm[i + k + 2] = nz; }
+      }
+    } else {
+      for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+    }
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeBoundingSphere();

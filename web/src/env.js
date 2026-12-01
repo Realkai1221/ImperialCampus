@@ -278,8 +278,9 @@ export class Env {
 
     const dir = sunUp >= 0.05 ? this.sunDir : this.moonDir.set(-this.sunDir.x, Math.abs(this.sunDir.y) + 0.4, -this.sunDir.z).normalize();
     const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2;
-    this.sun.position.set(fx + dir.x * 320, Math.max(40, dir.y * 320), fz + dir.z * 320);
-    this.sun.target.position.set(fx, 0, fz);
+    const fy = Math.round((focus.y || 0) / 2) * 2;
+    this.sun.position.set(fx + dir.x * 320, fy + Math.max(40, dir.y * 320), fz + dir.z * 320);
+    this.sun.target.position.set(fx, fy, fz);
 
     // fog
     const f = this.scene.fog;

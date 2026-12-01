@@ -9,6 +9,7 @@ export function fmt(t) {
 
 export class LectureDash {
   constructor(world, scene) {
+    this.world = world;
     this.targets = world.data.dash || [];
     this.active = null;
     this.last = null;
@@ -48,7 +49,7 @@ export class LectureDash {
     const dist = Math.hypot(t.x - pos.x, t.z - pos.z);
     this.active = { ...t, time: 0, par: Math.round(dist / 4.2 + 12) };
     this.last = t.n;
-    this.beacon.position.set(t.x, 0, t.z);
+    this.beacon.position.set(t.x, this.world ? this.world.heightAt(t.x, t.z) : 0, t.z);
     this.beacon.visible = true;
     this.el.target.textContent = t.n;
     this.el.par.textContent = `Lecture starts in ${fmt(this.active.par)} · L to give up`;
@@ -72,7 +73,7 @@ export class LectureDash {
     this.el.time.textContent = fmt(a.time);
     this.el.time.style.color = a.time > a.par ? '#ff8a7a' : '';
     this.glow.opacity = 0.24 + 0.1 * Math.sin(a.time * 4);
-    if (Math.hypot(dx, dz) < 5 && player.pos.y < 3) return this.finish();
+    if (Math.hypot(dx, dz) < 5 && player.pos.y < this.beacon.position.y + 3) return this.finish();
     return null;
   }
 
