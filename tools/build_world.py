@@ -822,6 +822,27 @@ def main():
                 if a != b:
                     road_at_node.setdefault(nid, (math.atan2(b[1] - a[1], b[0] - a[0]), width, cls))
 
+    # ------------------------------------------------------------ Royal School of Mines entrance (hand-built portal)
+    # OpenStreetMap has no entrance node, so put it in the middle of the long front facing Prince Consort Road
+    pcr = [(rr["p"], rr["w"]) for rr in roads if rr.get("n") is not None and names[rr["n"]] == "Prince Consort Road"]
+    for e in outlines:
+        if e["tags"].get("name") != "Royal School of Mines":
+            continue
+        for poly in polys_of(e):
+            ring = poly[0]
+            best = None
+            for i in range(len(ring)):
+                (ax, az), (bx, bz) = ring[i], ring[(i + 1) % len(ring)]
+                L = math.hypot(bx - ax, bz - az)
+                mx, mz = (ax + bx) / 2, (az + bz) / 2
+                d = min((seg_dist(mx, mz, pp[k], pp[k + 1], pp[k + 2], pp[k + 3])[0] for pp, _ in pcr for k in range(0, len(pp) - 2, 2)), default=99)
+                if d < 25 and L > 20 and (best is None or L > best[0]):
+                    best = (L, mx, mz, (bz - az) / L, -(bx - ax) / L)  # outward normal of a positive-area ring
+            if best:
+                _, mx, mz, nx, nz = best
+                landmarks["rsmEntrance"] = {"x": rnd(mx, 2), "z": rnd(mz, 2), "a": rnd(math.atan2(nx, nz), 4)}
+        break
+
     # ------------------------------------------------------------ pedestrian crossings on roads
     # kind 0: zebra (stripes, zigzags, Belisha beacons); 1: lights (studs and zigzags); 2: studs only; 3: plain stripes
     crossings = []

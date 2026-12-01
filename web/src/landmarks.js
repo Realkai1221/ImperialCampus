@@ -145,11 +145,96 @@ function albertMemorial(L, world) {
   return mesh;
 }
 
+// ------------------------------------------------------------------ Royal School of Mines entrance (Prince Consort Road)
+// A Portland stone frontispiece: a tall arched doorway between paired columns, niches with the bronze statues of
+// Julius Wernher and Alfred Beit, a cornice with the school's name, and an attic above. Local +z faces the street.
+function inscription(text, w, h) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = Math.round((1024 * h) / w);
+  const g = c.getContext('2d');
+  g.fillStyle = '#e2dac9';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#4a463f';
+  g.font = `600 ${Math.round(c.height * 0.56)}px Georgia, 'Times New Roman', serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if ('letterSpacing' in g) g.letterSpacing = `${Math.round(c.height * 0.12)}px`;
+  g.fillText(text, c.width / 2, c.height * 0.54);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function rsmEntrance(L, world) {
+  const STONE_RSM = '#e4dccb', STONE_SHADE = '#cfc6b2', BRONZE = '#4f4636', DARK = '#2a2826', DOOR = '#4a3426';
+  const p = [];
+  const half = new THREE.CircleGeometry(1, 20, 0, Math.PI);
+  // frontispiece wall standing proud of the facade, rusticated base band
+  p.push(part(BOX, STONE_RSM, { y: 8, z: 0.6, sx: 19, sy: 16, sz: 1.2 }));
+  p.push(part(BOX, STONE_SHADE, { y: 1.6, z: 1.25, sx: 19.4, sy: 3.2, sz: 0.2 }));
+  for (let k = 0; k < 5; k++) p.push(part(BOX, '#bdb4a0', { y: 0.55 + k * 0.62, z: 1.36, sx: 19.4, sy: 0.05, sz: 0.04 }));
+  // the great arch: dark opening with a round head, doors, fanlight bars
+  p.push(part(BOX, DARK, { y: 4.4, z: 1.22, sx: 5.4, sy: 8.8, sz: 0.06 }));
+  p.push(part(half, DARK, { y: 8.8, z: 1.25, sx: 2.7, sy: 2.7, sz: 1 }));
+  p.push(part(BOX, DOOR, { y: 2.3, z: 1.26, sx: 3.2, sy: 4.6, sz: 0.06 }));
+  p.push(part(BOX, '#6b4c35', { y: 2.3, z: 1.3, sx: 0.08, sy: 4.4, sz: 0.04 }));
+  for (const x of [-1.5, 0, 1.5]) p.push(part(BOX, '#3a3631', { x, y: 7.0, z: 1.29, sx: 0.08, sy: 3.4, sz: 0.04 }));
+  // arch surround and keystone
+  p.push(part(BOX, STONE_SHADE, { x: -2.95, y: 4.4, z: 1.3, sx: 0.5, sy: 8.8, sz: 0.2 }));
+  p.push(part(BOX, STONE_SHADE, { x: 2.95, y: 4.4, z: 1.3, sx: 0.5, sy: 8.8, sz: 0.2 }));
+  p.push(part(BOX, STONE_RSM, { y: 11.45, z: 1.35, sx: 0.9, sy: 1.2, sz: 0.3 }));
+  // paired columns with bases and capitals
+  for (const s of [-1, 1]) {
+    for (const x of [4.0, 5.5]) {
+      p.push(part(CYL(0.38, 0.42, 9.4, 14), STONE_RSM, { x: s * x, y: 5.6, z: 1.75 }));
+      p.push(part(BOX, STONE_SHADE, { x: s * x, y: 0.55, z: 1.75, sx: 1.0, sy: 1.1, sz: 1.0 }));
+      p.push(part(BOX, STONE_RSM, { x: s * x, y: 10.45, z: 1.75, sx: 1.05, sy: 0.5, sz: 1.05 }));
+    }
+    // niche with a bronze statue on a pedestal
+    p.push(part(BOX, '#8f8775', { x: s * 7.6, y: 4.6, z: 1.21, sx: 1.9, sy: 4.4, sz: 0.04 }));
+    p.push(part(half, '#8f8775', { x: s * 7.6, y: 6.8, z: 1.22, sx: 0.95, sy: 0.95, sz: 1 }));
+    p.push(part(BOX, STONE_SHADE, { x: s * 7.6, y: 2.05, z: 1.6, sx: 1.6, sy: 0.9, sz: 0.9 }));
+    p.push(part(CYL(0.32, 0.42, 2.0, 10), BRONZE, { x: s * 7.6, y: 3.5, z: 1.55 }));
+    p.push(part(CYL(0.26, 0.3, 0.7, 10), BRONZE, { x: s * 7.6, y: 4.85, z: 1.55 }));
+    p.push(part(SPHERE, BRONZE, { x: s * 7.6, y: 5.45, z: 1.55, sx: 0.22, sy: 0.26, sz: 0.22 }));
+  }
+  // entablature, cornice and attic with a balustrade
+  p.push(part(BOX, STONE_RSM, { y: 11.4, z: 1.0, sx: 19.6, sy: 1.6, sz: 2.0 }));
+  p.push(part(BOX, STONE_SHADE, { y: 12.35, z: 1.15, sx: 20.4, sy: 0.35, sz: 2.4 }));
+  p.push(part(BOX, STONE_RSM, { y: 14.0, z: 0.5, sx: 13, sy: 3.0, sz: 1.0 }));
+  p.push(part(BOX, STONE_SHADE, { y: 15.6, z: 0.6, sx: 13.6, sy: 0.3, sz: 1.3 }));
+  for (let k = -5; k <= 5; k++) p.push(part(CYL(0.12, 0.16, 0.8, 8), STONE_RSM, { x: k * 1.15, y: 16.15, z: 0.6 }));
+  p.push(part(BOX, STONE_SHADE, { y: 16.6, z: 0.6, sx: 13.6, sy: 0.2, sz: 1.2 }));
+  // steps up to the door
+  for (let k = 0; k < 3; k++) p.push(part(BOX, '#d2cab8', { y: 0.08 + k * 0.16, z: 2.9 - k * 0.45, sx: 9 - k * 0.8, sy: 0.16 + k * 0.32, sz: 0.5 }));
+
+  const mesh = meshOf(mergeParts(p));
+  const c = Math.cos(L.a), sn = Math.sin(L.a);
+  const ring = [[-10, -0.2], [10, -0.2], [10, 3.3], [-10, 3.3]].map(([u, v]) => [L.x + u * c + v * sn, L.z - u * sn + v * c]);
+  const base = world.groundUnder(ring).min;
+  const group = new THREE.Group();
+  group.position.set(L.x, base, L.z);
+  group.rotation.y = L.a;
+  group.add(mesh);
+  // the name on the entablature
+  const name = new THREE.Mesh(new THREE.PlaneGeometry(12, 0.9), new THREE.MeshLambertMaterial({ map: inscription('ROYAL SCHOOL OF MINES', 12, 0.9) }));
+  name.position.set(0, 11.35, 2.01);
+  name.receiveShadow = true;
+  group.add(name);
+  // the projecting block is solid; the steps are low enough to walk up
+  const block = [[-10, -0.2], [10, -0.2], [10, 2.3], [-10, 2.3]].map(([u, v]) => [L.x + u * c + v * sn, L.z - u * sn + v * c]);
+  world.addCollider(block, base, base + 17);
+  return group;
+}
+
 export function buildLandmarks(world, data) {
   const group = new THREE.Group();
   const L = data.landmarks || {};
   if (L.queensTower) group.add(queensTower(L.queensTower, world));
   if (L.albertHall) albertHall(L.albertHall, world);
   if (L.albertMemorial) group.add(albertMemorial(L.albertMemorial, world));
+  if (L.rsmEntrance) group.add(rsmEntrance(L.rsmEntrance, world));
   return group;
 }

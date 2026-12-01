@@ -9,6 +9,7 @@ A walkable, stylised 1:1 model of Imperial College London's South Kensington cam
 What you can do:
 - Walk, sprint, jump or ride a bike around South Kensington: the campus, Exhibition Road, the museums, the Royal Albert Hall and the edge of Kensington Gardens.
 - Ride up Queen's Tower to the gallery 66 m up, and walk off the edge if you like.
+- Hand-built landmarks: Queen's Tower, the Royal Albert Hall, the Albert Memorial and the Royal School of Mines entrance on Prince Consort Road, with its arch, bronze statues and carved name.
 - Play **Lecture Dash**: race to a random campus building before your lecture starts, and keep your best times.
 - Save a **photo** of the view, ready to share.
 - See live London time, weather and season: clouds that follow the real cloud cover, rain when it rains, autumn colours in November. At night, windows light up and street lamps glow and light the pavement.
@@ -116,7 +117,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Queen's Tower, Royal Albert Hall, Albert Memorial | `web/src/landmarks.js` |
+| Queen's Tower, Royal Albert Hall, Albert Memorial, Royal School of Mines entrance | `web/src/landmarks.js` |
 | Sky, clouds, sun position, shadows, live weather, rain, stars | `web/src/env.js` |
 | Character, bike, movement, camera | `web/src/player.js` |
 | Minimap, full map, teleport | `web/src/map.js` |
