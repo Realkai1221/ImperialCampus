@@ -1085,14 +1085,19 @@ def main():
     # street lamps along roads and park paths (OpenStreetMap has very few mapped here)
     lamp_pts = PointGrid(10)
     for r in roads:
-        if r["k"] not in (0, 1, 4, 7, 8):
+        if r["k"] not in (0, 1, 3, 4, 7, 8) or (r["k"] == 3 and not in_campus(*ring_of_flat(r["p"])[0])):
             continue
+        if r["k"] == 3:
+            r = dict(r, k=4)  # campus pedestrian streets: lamps like campus paths
         pts = [(r["p"][i], r["p"][i + 1]) for i in range(0, len(r["p"]), 2)]
         spacing = 30 if r["k"] in (0, 1, 8) else 34
         if r["k"] in (4, 7):
             mid = pts[len(pts) // 2]
-            if not any(inside_poly(mid, p) for p in area_polys["park"]):
+            on_campus = in_campus(*mid)
+            if not on_campus and not any(inside_poly(mid, p) for p in area_polys["park"]):
                 continue
+            if on_campus:
+                spacing = 20  # campus paths are lit more closely
         offset = r["w"] / 2 + (1.4 if r["k"] in (0, 1) else 0.9)
         carry = spacing * 0.5
         side = 1

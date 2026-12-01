@@ -16,6 +16,7 @@ What you can do:
 - Realistic light: the sun sits where it really is, shadows reach across the whole view, glass reflects the sky and catches the sun, and the ground is shaded next to walls and under trees.
 - Campus buildings you can recognise: each main Imperial building has its wall material (1960s concrete, glass, red brick) and a glazed entrance with a canopy and its name on an Imperial-blue sign.
 - London facades: white stucco terraces with sash windows, cornices and rusticated ground floors; red brick with stone lintels and sills; Portland stone with deep window reveals; 1960s concrete with ribbon windows on campus; glass curtain walls. Each building's style comes from its wall material.
+- Campus grounds: stone edging round the lawns and gardens, real steps where mapped staircases climb, and lamps along the campus paths that light them at night.
 - Real London streets: paving flags lined up with the kerb, granite kerbs, asphalt, York stone on Exhibition Road, cobbled setts in the mews, gravel park paths, mown stripes on the lawns, double yellow lines, and zebra crossings with zigzags and flashing Belisha beacons (from the crossings mapped in OpenStreetMap).
 - Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
 - Use the minimap, or open the full map and click anywhere to teleport.
@@ -117,7 +118,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Buildings (walls, roofs, domes; facades and windows drawn by a shader) | `web/src/geom.js` |
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
-| Kerbs, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
+| Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
 | Queen's Tower, Royal Albert Hall, Albert Memorial, Royal School of Mines entrance | `web/src/landmarks.js` |
 | Campus entrances and building name signs | `web/src/campus.js` |
 | Sky, clouds, sun position, shadows, live weather, rain, stars | `web/src/env.js` |

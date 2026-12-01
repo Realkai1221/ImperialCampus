@@ -1,7 +1,7 @@
 // Street details on the sloping ground: granite kerbs, double yellow lines, zebra crossings with zigzags and
 // Belisha beacons, and the studded lines of crossings with lights.
 import * as THREE from 'three';
-import { SURF, rgb, ringOf, part, mergeParts, CYL } from './geom.js';
+import { SURF, rgb, ringOf, part, mergeParts, CYL, pointInRing } from './geom.js';
 
 const CAR = new Set([0, 1, 2, 8]); // road classes cars use (see world.js)
 const KERB = '#b8b4ab';
@@ -125,13 +125,62 @@ export function buildStreets(world, mark) {
       }
     }
   });
+  // ---------------------------------------------------------------- real steps where a staircase climbs
+  for (const r of d.roads) {
+    if (r.k !== 5) continue;
+    const pts = ringOf(r.p);
+    const hw = r.w / 2;
+    for (let i = 0; i < pts.length - 1; i++) {
+      let [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      let ha = h(ax, az), hb = h(bx, bz);
+      if (ha > hb) { [ax, az, bx, bz, ha, hb] = [bx, bz, ax, az, hb, ha]; } // climb from a (low) to b (high)
+      const L = Math.hypot(bx - ax, bz - az), rise = hb - ha;
+      const n = Math.round(rise / 0.16);
+      if (n < 2 || L < 0.6) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, vx = -uz * hw, vz = ux * hw;
+      for (let k = 0; k < n; k++) {
+        const t0 = (L * k) / n, t1 = (L * (k + 1)) / n;
+        const y0 = ha + (rise * k) / n + 0.02, y1 = ha + (rise * (k + 1)) / n + 0.02;
+        const p0x = ax + ux * t0, p0z = az + uz * t0, p1x = ax + ux * t1, p1z = az + uz * t1;
+        // riser facing down the stairs, then the tread on top
+        quad([p0x + vx, y0, p0z + vz], [p0x - vx, y0, p0z - vz], [p0x - vx, y1, p0z - vz], [p0x + vx, y1, p0z + vz], [-ux, 0, -uz]);
+        quad([p0x + vx, y1, p0z + vz], [p0x - vx, y1, p0z - vz], [p1x - vx, y1, p1z - vz], [p1x + vx, y1, p1z + vz], [0, 1, 0]);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- stone edging round the campus lawns and gardens
+  const campus = (d.zones || []).filter((zn) => zn.campus).map((zn) => ringOf(zn.r));
+  const onCampus = (x, z) => campus.some((ring) => pointInRing(x, z, ring));
+  const AREA_GRASS = new Set([1, 2]); // grass, garden (AREA_KINDS in world.js)
+  for (const a of d.areas) {
+    if (!AREA_GRASS.has(a.k)) continue;
+    const ring = ringOf(a.r[0]);
+    if (!onCampus(ring[0][0], ring[0][1])) continue;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.3) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, ex = -uz * 0.08, ez = ux * 0.08;
+      const n = Math.max(1, Math.ceil(L / 3));
+      for (let k = 0; k < n; k++) {
+        const x0 = ax + ((bx - ax) * k) / n, z0 = az + ((bz - az) * k) / n;
+        const x1 = ax + ((bx - ax) * (k + 1)) / n, z1 = az + ((bz - az) * (k + 1)) / n;
+        const g0 = h(x0, z0) + 0.08, g1 = h(x1, z1) + 0.08;
+        quad([x0 + ex, g0, z0 + ez], [x0 - ex, g0, z0 - ez], [x1 - ex, g1, z1 - ez], [x1 + ex, g1, z1 + ez], [0, 1, 0]);
+        quad([x0 + ex, g0 - 0.1, z0 + ez], [x0 + ex, g0, z0 + ez], [x1 + ex, g1, z1 + ez], [x1 + ex, g1 - 0.1, z1 + ez], [-uz, 0, ux]);
+        quad([x0 - ex, g0, z0 - ez], [x0 - ex, g0 - 0.1, z0 - ez], [x1 - ex, g1 - 0.1, z1 - ez], [x1 - ex, g1, z1 - ez], [uz, 0, -ux]);
+      }
+    }
+  }
+
   const meshes = [];
   if (kp.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3));
     g.computeBoundingSphere();
-    const kerbs = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...kerbCol) }));
+    const kerbs = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...kerbCol), side: THREE.DoubleSide }));
     kerbs.receiveShadow = true;
     kerbs.frustumCulled = false;
     meshes.push(kerbs);
