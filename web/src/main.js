@@ -7,6 +7,7 @@ import { Player, CameraRig, LOOKS, DEFAULT_LOOK, randomLook } from './player.js'
 import { Input } from './input.js';
 import { MapImage, MiniMap, BigMap } from './map.js';
 import { LectureDash, fmt } from './dash.js';
+import { Multiplayer } from './net.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -30,7 +31,7 @@ const setBar = (f) => { $('bar').style.transform = `scaleX(${Math.min(1, f)})`; 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 const savedSettings = store.get('settings', null);
-const settings = { quality: 'high', time: 'live', timeMinutes: 750, weather: 'live', season: 'live', invert: false, northUp: false, fps: false, ...(savedSettings || {}) };
+const settings = { quality: 'high', time: 'live', timeMinutes: 750, weather: 'live', season: 'live', invert: false, northUp: false, fps: false, online: true, ...(savedSettings || {}) };
 if (!savedSettings && (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600)) settings.quality = 'low';
 // Earlier versions stored a named time ("morning" etc.); keep it as a chosen clock time.
 const NAMED_TIMES = { morning: 540, noon: 750, sunset: 960, night: 1350 };
@@ -103,6 +104,32 @@ async function main() {
   const mini = new MiniMap($('minimap'), mapImg);
   mini.northUp = settings.northUp;
   const dash = new LectureDash(world, scene);
+
+  // ------------------------------------------------------------ online (other students; no chat)
+  const mp = new Multiplayer({ scene, camera, player, getLook: () => look, onChange: () => renderOnline() });
+  function renderOnline() {
+    const el = $('online');
+    let text = '';
+    let live = false;
+    if (settings.online) {
+      if (mp.status === 'online') { text = `${mp.count} on campus`; live = true; }
+      else if (mp.status === 'connecting') text = 'Connecting…';
+      else if (mp.status === 'offline') text = 'Offline · retrying';
+      else if (mp.status === 'busy') text = 'Too many tabs open';
+    }
+    el.textContent = text;
+    el.classList.toggle('live', live);
+  }
+  async function pollOnline() {
+    try {
+      const r = await fetch('/api/mp/status', { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      const j = await r.json();
+      $('title-online').textContent = j.online > 0 ? `${j.online} on campus now` : 'Be the first on campus';
+    } catch {
+      $('title-online').textContent = '';
+    }
+  }
   const qt = data.landmarks.queensTower || { x: 0, z: 0, a: 0 };
   const towerFocus = new THREE.Vector3(qt.x, 0, qt.z);
 
@@ -288,6 +315,7 @@ async function main() {
   // ------------------------------------------------------------ title
   $('play').addEventListener('click', () => {
     setState('play');
+    if (settings.online) mp.start();
     if (!input.touch) toast('Click to look around · <kbd>W A S D</kbd> to walk · <kbd>Esc</kbd> for settings', 4);
   });
   $('custom').addEventListener('click', () => { returnTo = 'title'; openAvatar(); });
@@ -302,6 +330,8 @@ async function main() {
   };
   showFact();
   setInterval(() => { if (state === 'title') showFact(); }, 6000);
+  pollOnline();
+  setInterval(() => { if (state === 'title') pollOnline(); }, 60000);
 
   // ------------------------------------------------------------ settings panel
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
@@ -316,6 +346,13 @@ async function main() {
   bindSelect('opt-quality', 'quality', () => location.reload());
   bindSelect('opt-weather', 'weather', (v) => { env.weatherMode = v; });
   bindSelect('opt-season', 'season', (v) => world.setSeason(v === 'live' ? liveSeason() : v));
+  $('opt-online').checked = settings.online;
+  $('opt-online').addEventListener('change', (e) => {
+    settings.online = e.target.checked;
+    saveSettings();
+    if (settings.online) mp.start(); else mp.stop();
+    renderOnline();
+  });
   $('opt-invert').checked = settings.invert;
   $('opt-invert').addEventListener('change', (e) => { settings.invert = e.target.checked; saveSettings(); });
   $('fps').classList.toggle('hidden', !settings.fps);
@@ -324,7 +361,7 @@ async function main() {
   $('btn-character').addEventListener('click', () => { returnTo = 'menu'; openAvatar(); });
 
   // ------------------------------------------------------------ character editor
-  const avatarSaved = () => store.set('look', look);
+  const avatarSaved = () => { store.set('look', look); mp.sendLook(); };
   const renderAvatarUI = () => {
     const swatch = (id, key, list) => {
       const box = $(id);
@@ -462,7 +499,8 @@ async function main() {
       seasonTimer = 600;
       if (settings.season === 'live') world.setSeason(liveSeason());
     }
-    if (state === 'play' || state === 'menu' || state === 'map' || (state === 'time' && timeReturn !== 'title')) mini.draw(player, rig.yaw, dash.target);
+    mp.update(dt);
+    if (state === 'play' || state === 'menu' || state === 'map' || (state === 'time' && timeReturn !== 'title')) mini.draw(player, rig.yaw, dash.target, mp.others());
 
     renderer.render(scene, camera);
     if (snapRequested) { snapRequested = false; savePhoto(); }
@@ -487,7 +525,7 @@ async function main() {
   }
   setState('title');
   requestAnimationFrame(frame);
-  window.imperialSim = { world, player, rig, env, scene, renderer, camera, dash };
+  window.imperialSim = { world, player, rig, env, scene, renderer, camera, dash, mp };
 }
 
 main().catch((e) => {

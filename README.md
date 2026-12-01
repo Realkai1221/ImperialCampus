@@ -15,6 +15,7 @@ What you can do:
 - Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
 - Use the minimap, or open the full map and click anywhere to teleport.
 - Customise your character.
+- See other students online, walking and cycling around campus ("Student 12" and so on), with an "on campus now" count. There is no chat: only position, movement and outfit are shared.
 - Play on phones with touch controls, and add it to your home screen to open it full-screen.
 
 The whole site is about 1.8 MB and needs no installing or building.
@@ -89,12 +90,27 @@ The colours, heights and styles of individual buildings are in tables at the top
 | Lecture Dash | `web/src/dash.js` |
 | Keyboard, mouse, touch | `web/src/input.js` |
 | Start-up, game states, HUD, settings, photo mode | `web/src/main.js` |
+| Multiplayer in the browser: other players, name tags | `web/src/net.js`, `web/src/protocol.js` |
+| Multiplayer link from the website to the rooms | `functions/api/mp/[[path]].js` |
+| Multiplayer rooms (Cloudflare Worker with Durable Objects) | `server/` |
+
+## Multiplayer
+
+Players connect to `/api/mp/ws` on the website. That small Pages Function hands them to a room in the separate Worker `imperial-mp`, built from the `server` folder:
+- **Rooms:** each room holds up to 50 players and sends everyone's position ten times a second. A full room sends newcomers to the next one.
+- **What's shared:** only position, direction, speed, bike riding and outfit choices from fixed lists. The server rejects anything else, so there is nothing to moderate. Other players are labelled "Student" plus a number.
+- **No public address:** the Worker has no address of its own (`workers_dev` is off); only the website can reach it.
+- **Message format:** defined in `web/src/protocol.js` and mirrored in `server/src/index.js`. Keep the two in step.
+
+To set up the Worker, create it in Cloudflare from this repository with the project name `imperial-mp` and the root directory `server`.
+
+Cloudflare's free plan covers a small number of players. If many people play at once, the Workers Paid plan ($5 a month) lifts the limits.
 
 Three.js r180 is included in `web/vendor`. There's no build step: the browser loads the files as they are.
 
 ## Not in this version yet
 
-- **Multiplayer.** Other players, quick-chat and tag need a small server, for example Cloudflare Workers with Durable Objects.
+- **Multiplayer games.** Tag and shared Lecture Dash leaderboards.
 - **Building heights from LiDAR.** Heights come from floor counts in OpenStreetMap; Environment Agency LiDAR would make them exact.
 - **Interiors.** Classrooms and lecture theatres, scanned with RoomPlan or Gaussian splats.
 

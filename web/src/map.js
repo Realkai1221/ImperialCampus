@@ -112,7 +112,7 @@ export class MiniMap {
     this.northUp = false;
   }
 
-  draw(player, camYaw, target) {
+  draw(player, camYaw, target, others = []) {
     const g = this.g, W = this.c.width, R = W / 2;
     const k = R / (115 * this.img.s); // about 115 m from the centre to the edge
     const rot = this.northUp ? 0 : camYaw;
@@ -129,6 +129,19 @@ export class MiniMap {
     const [px, pz] = this.img.toPx(player.pos.x, player.pos.z);
     g.drawImage(this.img.canvas, -px, -pz);
     g.restore();
+    // other players online
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = 'rgba(0, 30, 70, 0.8)';
+    g.lineWidth = 2;
+    for (const o of others) {
+      const dx = (o.x - player.pos.x) * this.img.s * k, dz = (o.z - player.pos.z) * this.img.s * k;
+      const ox = dx * Math.cos(rot) - dz * Math.sin(rot), oy = dx * Math.sin(rot) + dz * Math.cos(rot);
+      if (ox * ox + oy * oy > (R - 6) * (R - 6)) continue;
+      g.beginPath();
+      g.arc(R + ox, R + oy, 5, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
     if (target) {
       const dx = (target.x - player.pos.x) * this.img.s * k, dz = (target.z - player.pos.z) * this.img.s * k;
       let ox = dx * Math.cos(rot) - dz * Math.sin(rot), oy = dx * Math.sin(rot) + dz * Math.cos(rot);

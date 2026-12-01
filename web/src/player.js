@@ -1,5 +1,7 @@
 // The player: a low-poly student, a bike, movement with collisions, and the follow camera.
+// The same Avatar and bike are used to draw other players online (see net.js).
 import * as THREE from 'three';
+import { part, mergeParts, BOX } from './geom.js';
 
 export const LOOKS = {
   skin: ['#f2d0b5', '#e2b48f', '#c68c63', '#a26a45', '#6e4630', '#4b2f22'],
@@ -19,19 +21,10 @@ export function randomLook(name = '') {
   };
 }
 
-const BOXG = new THREE.BoxGeometry(1, 1, 1);
-const mats = new Map();
-function mat(c) {
-  if (!mats.has(c)) mats.set(c, new THREE.MeshLambertMaterial({ color: c }));
-  return mats.get(c);
-}
-function bx(c, sx, sy, sz, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(BOXG, mat(c));
-  m.scale.set(sx, sy, sz);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  return m;
-}
+// Each moving body part is one merged mesh with vertex colours, so a character costs about 7 draw calls.
+const AV_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+const TORUS = new THREE.TorusGeometry(0.34, 0.035, 6, 18);
+const B = (c, sx, sy, sz, x = 0, y = 0, z = 0, rx = 0) => part(BOX, c, { x, y, z, sx, sy, sz, rx });
 function darker(hex, k = 0.75) {
   const c = new THREE.Color(hex);
   c.multiplyScalar(k);
@@ -39,14 +32,26 @@ function darker(hex, k = 0.75) {
 }
 
 export class Avatar {
-  constructor(look) {
+  constructor(look, { shadows = true } = {}) {
     this.root = new THREE.Group();
     this.phase = 0;
+    this.shadows = shadows;
     this.setLook(look);
+  }
+
+  mesh(parts) {
+    const m = new THREE.Mesh(mergeParts(parts), AV_MAT);
+    m.castShadow = this.shadows;
+    return m;
+  }
+
+  dispose() {
+    this.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   }
 
   setLook(look) {
     this.look = { ...DEFAULT_LOOK, ...look };
+    this.dispose();
     for (const c of [...this.root.children]) this.root.remove(c);
     const L = this.look;
     const sleeve = L.top === 'tshirt' ? L.skin : L.topColor;
@@ -57,68 +62,73 @@ export class Avatar {
     this.legR = new THREE.Group();
     for (const [g, x] of [[this.legL, -0.1], [this.legR, 0.1]]) {
       g.position.set(x, 0.9, 0);
-      g.add(bx(L.legColor, 0.15, 0.84, 0.17, 0, -0.42, 0));
-      g.add(bx('#1d1d22', 0.16, 0.09, 0.27, 0, -0.86, 0.04));
+      g.add(this.mesh([B(L.legColor, 0.15, 0.84, 0.17, 0, -0.42, 0), B('#1d1d22', 0.16, 0.09, 0.27, 0, -0.86, 0.04)]));
       body.add(g);
     }
-    body.add(bx(L.legColor, 0.34, 0.14, 0.2, 0, 0.92, 0));
+    body.add(this.mesh([B(L.legColor, 0.34, 0.14, 0.2, 0, 0.92, 0)]));
 
     const torso = (this.torso = new THREE.Group());
     torso.position.set(0, 0.92, 0);
     body.add(torso);
-    torso.add(bx(L.topColor, 0.38, 0.56, 0.23, 0, 0.3, 0));
+    const tp = [B(L.topColor, 0.38, 0.56, 0.23, 0, 0.3, 0)];
     if (L.top === 'hoodie') {
-      torso.add(bx(L.topColor, 0.3, 0.14, 0.09, 0, 0.5, -0.15));
-      torso.add(bx(darker(L.topColor, 0.82), 0.22, 0.12, 0.02, 0, 0.12, 0.12));
+      tp.push(B(L.topColor, 0.3, 0.14, 0.09, 0, 0.5, -0.15));
+      tp.push(B(darker(L.topColor, 0.82), 0.22, 0.12, 0.02, 0, 0.12, 0.12));
     }
     if (L.top === 'jacket') {
-      torso.add(bx(darker(L.topColor, 0.7), 0.035, 0.5, 0.02, 0, 0.3, 0.118));
-      torso.add(bx(darker(L.topColor, 0.85), 0.3, 0.07, 0.25, 0, 0.56, 0));
+      tp.push(B(darker(L.topColor, 0.7), 0.035, 0.5, 0.02, 0, 0.3, 0.118));
+      tp.push(B(darker(L.topColor, 0.85), 0.3, 0.07, 0.25, 0, 0.56, 0));
     }
-    torso.add(bx('#1b2433', 0.3, 0.36, 0.13, 0, 0.3, -0.18));
+    tp.push(B('#1b2433', 0.3, 0.36, 0.13, 0, 0.3, -0.18));
+    torso.add(this.mesh(tp));
 
     this.armL = new THREE.Group();
     this.armR = new THREE.Group();
     for (const [g, x] of [[this.armL, -0.255], [this.armR, 0.255]]) {
       g.position.set(x, 0.5, 0);
-      g.add(bx(L.topColor, 0.11, 0.3, 0.13, 0, -0.15, 0));
-      g.add(bx(sleeve, 0.1, 0.32, 0.12, 0, -0.46, 0));
-      g.add(bx(L.skin, 0.09, 0.1, 0.1, 0, -0.67, 0));
+      g.add(this.mesh([
+        B(L.topColor, 0.11, 0.3, 0.13, 0, -0.15, 0),
+        B(sleeve, 0.1, 0.32, 0.12, 0, -0.46, 0),
+        B(L.skin, 0.09, 0.1, 0.1, 0, -0.67, 0),
+      ]));
       torso.add(g);
     }
 
     const head = (this.head = new THREE.Group());
     head.position.set(0, 0.6, 0);
     torso.add(head);
-    head.add(bx(L.skin, 0.11, 0.08, 0.11, 0, 0.02, 0));
-    head.add(bx(L.skin, 0.24, 0.27, 0.25, 0, 0.19, 0));
-    head.add(bx('#202024', 0.04, 0.04, 0.02, -0.055, 0.21, 0.126));
-    head.add(bx('#202024', 0.04, 0.04, 0.02, 0.055, 0.21, 0.126));
+    const hp = [
+      B(L.skin, 0.11, 0.08, 0.11, 0, 0.02, 0),
+      B(L.skin, 0.24, 0.27, 0.25, 0, 0.19, 0),
+      B('#202024', 0.04, 0.04, 0.02, -0.055, 0.21, 0.126),
+      B('#202024', 0.04, 0.04, 0.02, 0.055, 0.21, 0.126),
+    ];
     const hc = L.hairColor;
-    const cap = () => head.add(bx(hc, 0.26, 0.08, 0.27, 0, 0.35, -0.005));
+    const cap = () => hp.push(B(hc, 0.26, 0.08, 0.27, 0, 0.35, -0.005));
     switch (L.hair) {
       case 'long':
         cap();
-        head.add(bx(hc, 0.27, 0.36, 0.07, 0, 0.17, -0.12));
-        head.add(bx(hc, 0.03, 0.22, 0.2, -0.13, 0.22, -0.02));
-        head.add(bx(hc, 0.03, 0.22, 0.2, 0.13, 0.22, -0.02));
+        hp.push(B(hc, 0.27, 0.36, 0.07, 0, 0.17, -0.12));
+        hp.push(B(hc, 0.03, 0.22, 0.2, -0.13, 0.22, -0.02));
+        hp.push(B(hc, 0.03, 0.22, 0.2, 0.13, 0.22, -0.02));
         break;
       case 'bun':
         cap();
-        head.add(bx(hc, 0.26, 0.14, 0.06, 0, 0.27, -0.11));
-        head.add(bx(hc, 0.12, 0.11, 0.12, 0, 0.42, -0.08));
+        hp.push(B(hc, 0.26, 0.14, 0.06, 0, 0.27, -0.11));
+        hp.push(B(hc, 0.12, 0.11, 0.12, 0, 0.42, -0.08));
         break;
       case 'curly':
-        head.add(bx(hc, 0.31, 0.14, 0.31, 0, 0.36, -0.01));
-        head.add(bx(hc, 0.3, 0.18, 0.07, 0, 0.25, -0.13));
+        hp.push(B(hc, 0.31, 0.14, 0.31, 0, 0.36, -0.01));
+        hp.push(B(hc, 0.3, 0.18, 0.07, 0, 0.25, -0.13));
         break;
       case 'buzz':
-        head.add(bx(hc, 0.25, 0.03, 0.26, 0, 0.33, 0));
+        hp.push(B(hc, 0.25, 0.03, 0.26, 0, 0.33, 0));
         break;
       default:
         cap();
-        head.add(bx(hc, 0.26, 0.14, 0.06, 0, 0.27, -0.11));
+        hp.push(B(hc, 0.26, 0.14, 0.06, 0, 0.27, -0.11));
     }
+    head.add(this.mesh(hp));
   }
 
   animate(dt, speed, onGround, riding) {
@@ -151,22 +161,12 @@ export class Avatar {
   }
 }
 
-function makeBike() {
-  const g = new THREE.Group();
+/** A red bike as one merged mesh. */
+export function makeBike(shadows = true) {
   const frame = '#c8262b', dark = '#1f1f24';
-  const torus = new THREE.TorusGeometry(0.34, 0.035, 6, 18);
-  for (const z of [0.52, -0.52]) {
-    const w = new THREE.Mesh(torus, mat(dark));
-    w.rotation.y = Math.PI / 2;
-    w.position.set(0, 0.36, z);
-    w.castShadow = true;
-    g.add(w);
-  }
-  const tube = (sx, sy, sz, x, y, z, rx = 0, c = frame) => {
-    const m = bx(c, sx, sy, sz, x, y, z);
-    m.rotation.x = rx;
-    g.add(m);
-  };
+  const p = [];
+  for (const z of [0.52, -0.52]) p.push(part(TORUS, dark, { y: 0.36, z, ry: Math.PI / 2 }));
+  const tube = (sx, sy, sz, x, y, z, rx = 0, c = frame) => p.push(B(c, sx, sy, sz, x, y, z, rx));
   tube(0.045, 0.045, 0.82, 0, 0.8, 0.02);
   tube(0.045, 0.045, 0.85, 0, 0.58, 0.2, 0.55);
   tube(0.04, 0.42, 0.04, 0, 0.7, -0.2, -0.25);
@@ -175,6 +175,10 @@ function makeBike() {
   tube(0.04, 0.5, 0.04, 0, 0.62, 0.5, 0.2);
   tube(0.52, 0.035, 0.035, 0, 1.05, 0.44, 0, dark);
   tube(0.3, 0.2, 0.25, 0, 0.98, 0.68, 0, '#3a3d42');
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(mergeParts(p), AV_MAT);
+  m.castShadow = shadows;
+  g.add(m);
   return g;
 }
 

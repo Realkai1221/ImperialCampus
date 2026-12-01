@@ -1,8 +1,12 @@
 {
-  // Cloudflare Pages settings: publish the web folder as a static site (there is no server code).
+  // Cloudflare Pages settings: publish the web folder as a static site, plus the small /api/mp Function for multiplayer.
   // "name" must match the Pages project name in the Cloudflare dashboard.
   // The compatibility date stays in 2025: newer dates currently make the final publish step fail on Pages.
   "name": "imperial-simulator",
   "pages_build_output_dir": "./web",
-  "compatibility_date": "2025-09-01"
+  "compatibility_date": "2025-09-01",
+  // The multiplayer rooms live in the separate Worker "imperial-mp" (see the server folder).
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "CampusRoom", "script_name": "imperial-mp" }]
+  }
 }
