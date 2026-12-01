@@ -5,6 +5,7 @@ import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
   BOX, CYL, centroidOf, pointInRing, obb, SURF,
 } from './geom.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns } from './streets.js';
 
@@ -33,8 +34,140 @@ export const SEASONS = {
   spring: { crowns: ['#8fbf5a', '#7fb24f', '#9cc766', '#86b955', '#a7cf72'], scale: 0.95 },
   summer: { crowns: ['#5f8f45', '#6b9a4c', '#557f3d', '#4f7a3a', '#668f47'], scale: 1.0 },
   autumn: { crowns: ['#c7862f', '#d49a3a', '#b9692b', '#a8562a', '#cfae4a', '#8a8f3e', '#6b8a40', '#b87a3a'], scale: 0.95 },
-  winter: { crowns: ['#8b7c69', '#7e705f', '#958670', '#6f6a5c'], scale: 0.72 },
+  winter: { crowns: ['#6f6459', '#786b5e', '#665c53', '#7e7366'], scale: 0.9, bare: true },
 };
+
+// Bare winter crowns: each is drawn as a branching tree on three crossed planes, from a few procedurally grown
+// variants in one texture. Every mipmap level is drawn on its own with lines at least a pixel wide, so far-off trees
+// keep their density instead of fading away.
+const BARE_VARIANTS = 4;
+const BARE_H = 1.8; // crown height / half width, matching the planes below
+
+function bareBranches(seed) {
+  let t = seed >>> 0;
+  const rnd = () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  const segs = []; // [x0, y0, x1, y1, depth] in crown units: x -1..1, y 0..BARE_H
+  const inside = (x, y) => x * x + ((y - 0.82) * (y - 0.82)) / (0.98 * 0.98) <= 1 && y >= 0;
+  const grow = (x, y, ang, len, d) => {
+    let ex = x + Math.sin(ang) * len, ey = y + Math.cos(ang) * len;
+    if (!inside(ex, ey)) {
+      if (d >= 3 && rnd() < 0.6) return;
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (inside(x + Math.sin(ang) * len * m, y + Math.cos(ang) * len * m)) lo = m; else hi = m; }
+      len *= lo;
+      if (len < 0.015) return;
+      ex = x + Math.sin(ang) * len; ey = y + Math.cos(ang) * len;
+    }
+    segs.push([x, y, ex, ey, d]);
+    if (d >= 7) return;
+    const n = rnd() < 0.35 ? 3 : d >= 4 && rnd() < 0.2 ? 1 : 2;
+    const spread = 0.42 + 0.12 * rnd();
+    for (let k = 0; k < n; k++) {
+      const a = (ang + spread * (k - (n - 1) / 2) * (0.75 + 0.5 * rnd())) * 0.94; // and lean a little upwards
+      grow(ex, ey, a, len * (0.66 + 0.14 * rnd()), d + 1);
+    }
+  };
+  // a central stem with limbs leaving it at different heights, alternating sides: the low ones spread wide, the
+  // high ones climb (the shape of a London plane), and the stem itself carries on into the top of the crown
+  const stem = 0.62 + 0.12 * rnd(), lean = (rnd() - 0.5) * 0.08;
+  segs.push([0, 0, lean, stem, 0]);
+  const mains = 6 + Math.floor(rnd() * 2);
+  for (let k = 0; k < mains; k++) {
+    const t = k / (mains - 1), side = k % 2 ? 1 : -1;
+    const a = side * (1.15 - 0.7 * t) + (rnd() - 0.5) * 0.3;
+    grow(lean * t, 0.05 + stem * 0.85 * t, a, 0.46 - 0.12 * t + 0.1 * rnd(), 1);
+  }
+  grow(lean, stem, (rnd() - 0.5) * 0.25, 0.4, 1);
+  return segs;
+}
+
+function bareAtlas() {
+  const W = 2048, H = 512, cell = W / BARE_VARIANTS;
+  const trees = [];
+  for (let v = 0; v < BARE_VARIANTS; v++) trees.push(bareBranches(1234 + v * 977));
+  const levels = [];
+  for (let L = 0; (H >> L) >= 1; L++) {
+    const w = W >> L, h = H >> L, sc = 1 / (1 << L);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.lineCap = 'round';
+    trees.forEach((segs, v) => {
+      const ox = v * cell * sc, cw = cell * sc;
+      for (let d = 0; d <= 7; d++) {
+        const k = d / 7;
+        g.strokeStyle = `rgb(${Math.round(98 + 62 * k)}, ${Math.round(90 + 58 * k)}, ${Math.round(82 + 56 * k)})`;
+        g.lineWidth = Math.max(9 * Math.pow(0.64, d) * sc, 1.15);
+        g.beginPath();
+        for (const [x0, y0, x1, y1, sd] of segs) {
+          if (sd !== d) continue;
+          g.moveTo(ox + ((x0 + 1) / 2) * cw, h - (y0 / BARE_H) * h);
+          g.lineTo(ox + ((x1 + 1) / 2) * cw, h - (y1 / BARE_H) * h);
+        }
+        g.stroke();
+      }
+    });
+    levels.push(c);
+  }
+  const tex = new THREE.Texture(levels[0]);
+  tex.mipmaps = levels;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Three crossed upright planes 1 wide and 1 tall, bottom at y 0, showing one variant of the atlas. */
+function bareCrownGeometry(v) {
+  const parts = [];
+  for (let k = 0; k < 3; k++) {
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.translate(0, 0.5, 0);
+    g.rotateY((k * Math.PI) / 3);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (v + uv.getX(i)) / BARE_VARIANTS);
+    const nr = g.attributes.normal; // lit as a mass of twigs, the same whichever way a plane faces
+    for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0);
+    parts.push(g);
+  }
+  const geo = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  return geo;
+}
+
+/** The main limbs of a bare tree, for a crown of radius 1 above a trunk top at the origin. */
+function limbGeometry(sides) {
+  const parts = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const add = (from, to, r0, r1) => {
+    const dir = new THREE.Vector3().subVectors(to, from);
+    const len = dir.length();
+    const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1, true);
+    g.translate(0, len / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.normalize()));
+    g.translate(from.x, from.y, from.z);
+    parts.push(g);
+  };
+  const K = 5;
+  for (let k = 0; k < K; k++) {
+    const a = (k / K) * Math.PI * 2 + 0.4 * Math.sin(k * 2.3);
+    const out = 0.5 + 0.12 * Math.sin(k * 1.7);
+    const end = new THREE.Vector3(Math.cos(a) * out, 0.9 + 0.12 * Math.cos(k * 2.9), Math.sin(a) * out);
+    add(new THREE.Vector3(0, 0, 0), end, 0.05, 0.014);
+    // two smaller branches from part way up each limb, spreading out towards the twigs
+    const mid = end.clone().multiplyScalar(0.55);
+    for (const da of [-0.55, 0.55]) {
+      const b = a + da;
+      add(mid, new THREE.Vector3(Math.cos(b) * (out + 0.32), mid.y + 0.42, Math.sin(b) * (out + 0.32)), 0.022, 0.007);
+    }
+  }
+  if (sides > 3) add(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.05, 1.15, -0.04), 0.045, 0.012); // the leader
+  const geo = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  return geo;
+}
 export const STEP_UP = 1.45;
 
 const TORUS = new THREE.TorusGeometry(0.33, 0.03, 5, 14);
@@ -631,12 +764,25 @@ export class World {
     trunkGeo.translate(0, 0.5, 0);
     const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'low' ? 0 : 1);
     const blobGeo = new THREE.IcosahedronGeometry(1, 0);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: '#6e5646' });
+    const trunkMat = new THREE.MeshLambertMaterial({ color: '#74675a' });
     const crownMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
     this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
     this.crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
     this.blobs = new THREE.InstancedMesh(blobGeo, crownMat, n);
-    for (const m of [this.trunks, this.crowns, this.blobs]) {
+    // winter: the limbs, and the twigs drawn on crossed planes
+    this.limbs = new THREE.InstancedMesh(limbGeometry(this.quality === 'low' ? 3 : 5), trunkMat, n);
+    const atlas = bareAtlas();
+    const bareMat = new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.4, side: THREE.DoubleSide });
+    const bareDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas, alphaTest: 0.4, side: THREE.DoubleSide });
+    this.bareVariant = new Uint8Array(n);
+    const counts = new Array(BARE_VARIANTS).fill(0);
+    for (let i = 0; i < n; i++) counts[(this.bareVariant[i] = Math.floor(hash(i, 4) * BARE_VARIANTS))]++;
+    this.bareCrowns = counts.map((c, v) => {
+      const mesh = new THREE.InstancedMesh(bareCrownGeometry(v), bareMat, Math.max(1, c));
+      mesh.customDepthMaterial = bareDepth;
+      return mesh;
+    });
+    for (const m of [this.trunks, this.crowns, this.blobs, this.limbs, ...this.bareCrowns]) {
       m.castShadow = this.quality !== 'low';
       m.receiveShadow = true;
       this.skipFarShadow(m);
@@ -664,12 +810,19 @@ export class World {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
     const col = new THREE.Color();
     const Y = new THREE.Vector3(0, 1, 0);
+    const bareN = new Array(BARE_VARIANTS).fill(0);
     for (let i = 0; i < n; i++) {
       const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale, y0 = this.treeBase[i];
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
       q.identity();
-      this.trunks.setMatrixAt(i, m.compose(p.set(x, y0, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
+      const th = S.bare ? Math.max(1.6, h - cr * 1.75) : Math.max(1.5, h - cr * 1.2);
+      this.trunks.setMatrixAt(i, m.compose(p.set(x, y0, z), q, s.set(1 + cr * 0.05, th, 1 + cr * 0.05)));
       q.setFromAxisAngle(Y, r1 * Math.PI * 2);
+      this.limbs.setMatrixAt(i, m.compose(p.set(x, y0 + th - 0.15, z), q, s.set(cr, cr, cr)));
+      // the twigs: from just below the top of the trunk to the top of the tree, as wide as the drawing's proportions
+      const bh = h - th + cr * 0.1 + 0.25, bw = (2 * bh) / BARE_H;
+      const v = this.bareVariant[i];
+      this.bareCrowns[v].setMatrixAt(bareN[v]++, m.compose(p.set(x, y0 + th - 0.25, z), q, s.set(bw, bh, bw)));
       this.crowns.setMatrixAt(i, m.compose(p.set(x, y0 + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
       col.set(S.crowns[Math.floor(r2 * S.crowns.length)]);
       this.crowns.setColorAt(i, col);
@@ -678,11 +831,15 @@ export class World {
       col.multiplyScalar(0.88);
       this.blobs.setColorAt(i, col);
     }
-    for (const mesh of [this.trunks, this.crowns, this.blobs]) {
+    for (const mesh of [this.trunks, this.crowns, this.blobs, this.limbs, ...this.bareCrowns]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+    const bare = !!S.bare;
+    this.limbs.visible = bare;
+    for (const mesh of this.bareCrowns) mesh.visible = bare;
+    this.crowns.visible = this.blobs.visible = !bare;
   }
 
   // ---------------------------------------------------------------- furniture
