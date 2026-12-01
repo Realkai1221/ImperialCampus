@@ -32,7 +32,8 @@
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three.module.min.js",
-  "three/addons/utils/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js"
+  "three/addons/utils/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js",
+  "three/addons/csm/CSM.js": "./vendor/csm/CSM.js"
 } }
 </script>
 </head>
@@ -121,7 +122,7 @@
       <div class="keys"><span>Map and teleport</span><kbd>M</kbd><span>Lecture dash</span><kbd>L</kbd><span>Save a photo</span><kbd>P</kbd><span>Change the time of day</span><kbd>T</kbd><span>Minimap north-up</span><kbd>Y</kbd><span>Show FPS</span><kbd>`</kbd></div>
     </div>
     <div class="tab hidden" data-tab="display">
-      <label>Quality <select id="opt-quality"><option value="high">High</option><option value="low">Low (faster)</option></select></label>
+      <label>Quality <select id="opt-quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
       <label>Time of day <button id="opt-time-open" class="pill small" type="button">Real London time</button></label>
       <label>Weather <select id="opt-weather"><option value="live">Live London weather</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
       <label>Season <select id="opt-season"><option value="live">Live</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></label>

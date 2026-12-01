@@ -11,12 +11,14 @@ What you can do:
 - Ride up Queen's Tower to the gallery 66 m up, and walk off the edge if you like.
 - Play **Lecture Dash**: race to a random campus building before your lecture starts, and keep your best times.
 - Save a **photo** of the view, ready to share.
-- See live London time, weather and season: lit windows and street lamps at night, rain when it rains, autumn colours in November.
+- See live London time, weather and season: clouds that follow the real cloud cover, rain when it rains, autumn colours in November. At night, windows light up and street lamps glow and light the pavement.
+- Realistic light: the sun sits where it really is, shadows reach across the whole view, glass reflects the sky and catches the sun, and the ground is shaded next to walls and under trees.
 - Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
 - Use the minimap, or open the full map and click anywhere to teleport.
 - Customise your character.
 - See other students online, walking and cycling around campus ("Student 12" and so on), with an "on campus now" count. There is no chat: only position, movement and outfit are shared.
 - Play on phones with touch controls, and add it to your home screen to open it full-screen.
+- Pick a quality in Settings → Display: **High** (shadows across the whole view), **Medium** (shadows near you) or **Low** (no live shadows, for phones, which start on Low). If the game runs slowly, it suggests a lighter setting once.
 
 The whole site is about 2.7 MB and needs no installing or building.
 
@@ -109,7 +111,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Buildings (walls, roofs, domes, windows drawn by a shader) | `web/src/geom.js` |
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Queen's Tower, Royal Albert Hall, Albert Memorial | `web/src/landmarks.js` |
-| Sky, sun position, live weather, rain, stars | `web/src/env.js` |
+| Sky, clouds, sun position, shadows, live weather, rain, stars | `web/src/env.js` |
 | Character, bike, movement, camera | `web/src/player.js` |
 | Minimap, full map, teleport | `web/src/map.js` |
 | Lecture Dash | `web/src/dash.js` |
@@ -131,7 +133,7 @@ To set up the Worker, create it in Cloudflare from this repository with the proj
 
 Cloudflare's free plan covers a small number of players. If many people play at once, the Workers Paid plan ($5 a month) lifts the limits.
 
-Three.js r180 is included in `web/vendor`. There's no build step: the browser loads the files as they are.
+Three.js r180 is included in `web/vendor`, with its cascaded shadow maps add-on in `web/vendor/csm` (used on High). There's no build step: the browser loads the files as they are.
 
 ## Not in this version yet
 

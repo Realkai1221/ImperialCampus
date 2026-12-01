@@ -1,5 +1,6 @@
-// Sky, sun, live London time and weather, rain and stars.
+// Sky, clouds, sun and shadows, live London time and weather, rain and stars.
 import * as THREE from 'three';
+import { CSM } from 'three/addons/csm/CSM.js';
 
 const RAD = Math.PI / 180;
 const LAT = 51.4984, LON = -0.1769; // Queen's Tower
@@ -137,16 +138,46 @@ export class Env {
     this.uniforms = {
       top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, bottom: { value: new THREE.Color('#2c2a2a') },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color('#fff2d8') }, sunAmt: { value: 1 },
+      glowCol: { value: new THREE.Color('#ff9a5a') }, glowAmt: { value: 0 },
+      cloud: { value: 0.5 }, cloudLit: { value: new THREE.Color('#ffffff') }, cloudDark: { value: new THREE.Color('#b8c0ca') },
+      time: { value: 0 },
     };
     const skyMat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; varying vec3 vDir;
+      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt;
+        uniform vec3 glowCol; uniform float glowAmt; uniform float cloud; uniform vec3 cloudLit; uniform vec3 cloudDark; uniform float time;
+        varying vec3 vDir;
+        float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        float fbm(vec2 p) {
+          float a = 0.5, s = 0.0;
+          for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
+          return s;
+        }
         void main(){
           vec3 d = normalize(vDir);
+          vec3 sd = normalize(sunDir);
           vec3 c = d.y > 0.0 ? mix(horizon, top, pow(clamp(d.y, 0.0, 1.0), 0.55)) : mix(horizon, bottom, clamp(-d.y * 3.0, 0.0, 1.0));
-          float s = max(dot(d, normalize(sunDir)), 0.0);
-          c += sunCol * (pow(s, 900.0) * 4.0 + pow(s, 14.0) * 0.35) * sunAmt;
+          float s = max(dot(d, sd), 0.0);
+          // warm band along the horizon on the sun's side at sunrise and sunset
+          float az = max(dot(normalize(d.xz + 1e-5), normalize(sd.xz + 1e-5)), 0.0);
+          c += glowCol * glowAmt * pow(1.0 - clamp(abs(d.y), 0.0, 1.0), 7.0) * (0.35 + 0.65 * pow(az, 3.0));
+          // clouds drifting on a layer overhead, thinning towards the horizon
+          float cov = 0.0;
+          if (d.y > 0.0 && cloud > 0.02) {
+            vec2 uv = d.xz / (d.y + 0.1) * 0.75 + vec2(time * 0.0045, time * 0.0018);
+            float n = fbm(uv * 1.7);
+            float th = 1.0 - cloud * 0.92;
+            cov = smoothstep(th - 0.07, th + 0.13, n) * smoothstep(0.0, 0.2, d.y);
+            float body = clamp((n - th) * 3.0 + 0.3, 0.0, 1.0);
+            vec3 cc = mix(cloudDark, cloudLit, body) + sunCol * pow(s, 5.0) * 0.45 * sunAmt;
+            c = mix(c, cc, cov * 0.95);
+          }
+          c += sunCol * (pow(s, 900.0) * 4.0 + pow(s, 14.0) * 0.35) * sunAmt * (1.0 - cov * 0.85);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -175,7 +206,7 @@ export class Env {
     this.hemi = new THREE.HemisphereLight('#bcd3ee', '#8a8272', 1.1);
     scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight('#fff2d8', 2.4);
-    this.sun.castShadow = quality === 'high';
+    this.sun.castShadow = quality === 'medium'; // 'high' uses cascaded shadows instead: see useCascades()
     if (this.sun.castShadow) {
       const s = this.sun.shadow;
       s.mapSize.set(2048, 2048);
@@ -188,7 +219,7 @@ export class Env {
     scene.fog = new THREE.Fog('#cfe1f2', 150, 1100);
 
     // rain
-    const N = quality === 'high' ? 2600 : 1200;
+    const N = quality !== 'low' ? 2600 : 1200;
     this.drops = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) this.drops.set([(Math.random() - 0.5) * 70, Math.random() * 32, (Math.random() - 0.5) * 70], i * 3);
     this.rainPos = new Float32Array(N * 6);
@@ -216,6 +247,39 @@ export class Env {
       this.live = null;
     }
   }
+
+  /** Shadows across the whole view: three shadow maps (near, middle, far) that follow the camera. High quality only. */
+  useCascades(camera) {
+    this.csm = new CSM({
+      camera, parent: this.scene, cascades: 3, maxFar: 700, mode: 'custom', shadowMapSize: 2048,
+      customSplitsCallback: (n, near, far, out) => { out.push(45 / far, 190 / far, 1); },
+      lightDirection: new THREE.Vector3(-0.5, -1, -0.3).normalize(), lightIntensity: 2.4, lightMargin: 260, lightFar: 3000,
+    });
+    this.csm.fade = true;
+    const normalBias = [0.04, 0.14, 0.5], bias = [-0.0002, -0.0004, -0.0008];
+    this.csm.lights.forEach((l, i) => { l.shadow.normalBias = normalBias[i]; l.shadow.bias = bias[i]; });
+    this.scene.remove(this.sun); // the cascade lights take over from the single sun
+    this.csm.updateFrustums();
+  }
+
+  /** Every lit material has to know about the cascades, or it would be lit by all three of their lights. */
+  setupMaterials(root) {
+    if (!this.csm) return;
+    root.traverse((o) => {
+      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of mats) {
+        if (m.userData.csm || !(m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial)) continue;
+        const before = m.onBeforeCompile;
+        this.csm.setupMaterial(m);
+        const csmHook = m.onBeforeCompile;
+        m.onBeforeCompile = (shader, renderer) => { before.call(m, shader, renderer); csmHook.call(m, shader, renderer); };
+        m.userData.csm = true;
+        m.needsUpdate = true;
+      }
+    });
+  }
+
+  resize() { if (this.csm) this.csm.updateFrustums(); }
 
   weatherState() {
     const mode = this.weatherMode;
@@ -255,7 +319,8 @@ export class Env {
     // sky colours, greyed by cloud
     const U = this.uniforms;
     skyAt(altDeg, U.top.value, U.horizon.value);
-    const grey = THREE.MathUtils.clamp(this.cloud * 0.85 + this.rain * 0.15, 0, 1);
+    // the cloud layer shows broken cloud itself; the whole sky only turns grey as it becomes overcast
+    const grey = THREE.MathUtils.clamp(THREE.MathUtils.smoothstep(this.cloud, 0.4, 0.95) * 0.92 + this.rain * 0.2, 0, 1);
     const dayGrey = ca.set('#8e98a4').lerp(cb.set('#141a26'), night);
     U.top.value.lerp(dayGrey, grey * 0.85);
     const horGrey = ca.set('#c9ced3').lerp(cb.set('#2a3040'), night);
@@ -265,6 +330,17 @@ export class Env {
     U.sunDir.value.copy(this.sunDir);
     U.sunAmt.value = (1 - grey * 0.9) * THREE.MathUtils.smoothstep(altDeg, -3, 2);
     U.sunCol.value.set(altDeg < 8 ? '#ffb27a' : '#fff1d6');
+    // sunrise and sunset glow, strongest with the sun just below or on the horizon
+    const lowSun = THREE.MathUtils.smoothstep(altDeg, -9, -2) * (1 - THREE.MathUtils.smoothstep(altDeg, 6, 16));
+    U.glowAmt.value = lowSun * 0.55 * (1 - grey * 0.8);
+    U.glowCol.value.set(altDeg < 1 ? '#ff7a4d' : '#ffa765');
+    // clouds: live cover, lit white by day, warm at sunset, dark at night
+    U.cloud.value = THREE.MathUtils.clamp(this.cloud * 0.95 + this.rain * 0.1, 0, 1);
+    U.time.value = performance.now() / 1000;
+    const dayLit = ca.set('#ffffff').lerp(cb.set('#ffc49a'), lowSun * 0.8);
+    U.cloudLit.value.copy(dayLit).lerp(cb.set('#2a3142'), night);
+    U.cloudLit.value.lerp(ca.set('#b9bfc7').lerp(cb.set('#232833'), night), grey * 0.7);
+    U.cloudDark.value.copy(U.cloudLit.value).multiplyScalar(0.68).lerp(U.horizon.value, 0.25);
 
     // lights
     const day = 1 - night;
@@ -272,7 +348,7 @@ export class Env {
     this.sun.color.set(altDeg < 10 ? '#ffc08a' : '#fff3dc');
     this.sun.intensity = (2.5 * (1 - grey * 0.72)) * sunUp + 0.14 * night;
     if (sunUp < 0.05) { this.sun.color.set('#9fb3d9'); }
-    this.hemi.intensity = 0.25 + day * (1.2 + grey * 0.5);
+    this.hemi.intensity = 0.4 + day * (1.05 + grey * 0.5); // London streets are never fully dark
     this.hemi.color.copy(U.top.value).lerp(ca.set('#ffffff'), 0.45);
     this.hemi.groundColor.set(night > 0.5 ? '#2a2a33' : '#8a8272');
 
@@ -281,6 +357,12 @@ export class Env {
     const fy = Math.round((focus.y || 0) / 2) * 2;
     this.sun.position.set(fx + dir.x * 320, fy + Math.max(40, dir.y * 320), fz + dir.z * 320);
     this.sun.target.position.set(fx, fy, fz);
+    if (this.csm) {
+      this.csm.lightDirection.set(-dir.x, -Math.max(0.08, dir.y), -dir.z).normalize();
+      for (const l of this.csm.lights) { l.color.copy(this.sun.color); l.intensity = this.sun.intensity; }
+      camera.updateMatrixWorld();
+      this.csm.update();
+    }
 
     // fog
     const f = this.scene.fog;

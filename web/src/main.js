@@ -81,12 +81,13 @@ async function main() {
     note('This browser has no WebGL 2, which the game needs.');
     return;
   }
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.quality === 'high', powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, settings.quality === 'high' ? 1.75 : 1));
+  if (!['high', 'medium', 'low'].includes(settings.quality)) settings.quality = 'high';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.quality !== 'low', powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, { high: 1.75, medium: 1.25, low: 1 }[settings.quality]));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = settings.quality === 'high';
+  renderer.shadowMap.enabled = settings.quality !== 'low';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.3, 3000);
@@ -94,7 +95,9 @@ async function main() {
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    if (env) env.resize();
   });
+  let env = null;
 
   const data = await loadWorld();
   const terrain = await loadTerrain(data);
@@ -107,13 +110,18 @@ async function main() {
   setBar(0.9);
   await nextFrame();
 
-  const env = new Env(scene, renderer, { quality: settings.quality });
+  env = new Env(scene, renderer, { quality: settings.quality });
   env.timeMode = settings.time;
   env.customMinutes = settings.timeMinutes;
   env.weatherMode = settings.weather;
   let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
   const player = new Player(world, look);
   scene.add(player.object);
+  if (settings.quality === 'high') {
+    env.useCascades(camera); // shadows across the whole view
+    env.setupMaterials(scene);
+    world.farShadowCamera = env.csm.lights[2].shadow.camera;
+  }
   const rig = new CameraRig(camera, world);
   const input = new Input(canvas);
   const mapImg = new MapImage(world);
@@ -450,6 +458,9 @@ async function main() {
 
   // ------------------------------------------------------------ loop
   let last = performance.now();
+  let matTimer = 2;
+  // if the game runs slowly at this quality, suggest a lighter setting once
+  let perfT = 0, perfN = 0, perfPrev = 0, slowTipDone = !!store.get('slowTip', 0) || settings.quality === 'low';
   let hudTimer = 0, fpsTimer = 0, frames = 0, seasonTimer = 0;
   let orbit = 0.6;
   let first = true;
@@ -494,6 +505,8 @@ async function main() {
 
     env.update(dt, focus, camera);
     world.setNight(env.night);
+    world.setSky(env.uniforms);
+    if ((matTimer -= dt) <= 0) { matTimer = 2; env.setupMaterials(scene); } // e.g. other students joining
 
     hudTimer -= dt;
     if (hudTimer <= 0) {
@@ -521,6 +534,19 @@ async function main() {
 
     renderer.render(scene, camera);
     if (snapRequested) { snapRequested = false; savePhoto(); }
+    if (!slowTipDone && state === 'play' && !document.hidden) {
+      const raw = (now - perfPrev) / 1000;
+      if (raw > 0 && raw < 1) { perfT += raw; perfN++; }
+      if (perfT > 12) {
+        slowTipDone = true;
+        if (perfN / perfT < 35) {
+          store.set('slowTip', 1);
+          const lighter = settings.quality === 'high' ? 'Medium' : 'Low';
+          toast(`<b>Running slowly?</b><small>Esc → Display → Quality → ${lighter} makes it smoother.</small>`, 7);
+        }
+      }
+    }
+    perfPrev = now;
     frames++;
     fpsTimer += dt;
     if (fpsTimer >= 0.5) {

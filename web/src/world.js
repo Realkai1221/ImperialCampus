@@ -118,6 +118,27 @@ const PROPS = {
   ]),
 };
 
+// a flat disc lying on the ground, for pools of lamplight
+const LAMP_POOL_GEO = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+const _poolScale = new THREE.Vector3(6.5, 1, 6.5);
+
+/** A round, soft white spot (for glows), fading from the middle (or from `core` of the radius) to the edge. */
+function glowTexture(size, core) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(Math.max(0.01, core), 'rgba(255,255,255,0.75)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.22)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 const CELL = 16;
 const ckey = (ix, iz) => (ix + 4096) * 8192 + (iz + 4096);
 const EMPTY = [];
@@ -234,8 +255,28 @@ export class World {
     this.drapeMat = new THREE.MeshLambertMaterial({
       vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
     });
+    // soft darkening of the ground next to buildings, walls and under trees, painted once into a map (see paintShade)
+    this.shadeUniforms = { shadeMap: { value: null }, shadeBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
+    this.drapeMat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.shadeUniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform vec4 shadeBox;\nvarying vec2 vShadeUv;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vShadeUv = ((modelMatrix * vec4(transformed, 1.0)).xz - shadeBox.xy) / shadeBox.zw;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D shadeMap;\nvarying vec2 vShadeUv;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= texture2D(shadeMap, clamp(vShadeUv, 0.0, 1.0)).r;');
+    };
+    this.drapeMat.customProgramCacheKey = () => 'imperial-drape-shade-v1';
     this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.lampHeadMat = new THREE.MeshLambertMaterial({ color: '#f6edd6', emissive: '#ffcf86', emissiveIntensity: 0 });
+    this.lampGlowMat = new THREE.PointsMaterial({
+      size: 3.4, map: glowTexture(64, 0.0), color: '#ffcf8a', transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.lampPoolMat = new THREE.MeshBasicMaterial({
+      map: glowTexture(64, 0.15), color: '#ffb35c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    });
     this.buildingMat = makeBuildingMaterial();
     this.buildGround();
     this.buildBuildings();
@@ -382,6 +423,15 @@ export class World {
       }
       ctx.fill('evenodd');
     }
+    const shade = this.paintShade(x0, z0, W, D);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(shade, 0, 0, cv.width, cv.height);
+    ctx.globalCompositeOperation = 'source-over';
+    const shadeTex = new THREE.CanvasTexture(shade);
+    shadeTex.flipY = false;
+    shadeTex.colorSpace = THREE.NoColorSpace;
+    this.shadeUniforms.shadeMap.value = shadeTex;
+    this.shadeUniforms.shadeBox.value.set(x0, z0, W, D);
     const tex = new THREE.CanvasTexture(cv);
     tex.flipY = false;
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -393,6 +443,78 @@ export class World {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     return mesh;
+  }
+
+  /** A greyscale map of ambient shading on the ground: dark next to walls, under trees and along garden walls. */
+  paintShade(x0, z0, W, D) {
+    const sc = Math.min(1.25, 2048 / Math.max(W, D)); // pixels per metre
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(W * sc);
+    cv.height = Math.round(D * sc);
+    const g = cv.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, cv.width, cv.height);
+    // draw each shape far off the canvas and let only its blurred shadow land in place
+    const OFF = cv.width + 4000;
+    g.shadowOffsetX = OFF;
+    g.shadowOffsetY = 0;
+    const path = (flat, close = true) => {
+      for (let i = 0; i < flat.length; i += 2) {
+        const px = (flat[i] - x0) * sc - OFF, pz = (flat[i + 1] - z0) * sc;
+        if (i === 0) g.moveTo(px, pz); else g.lineTo(px, pz);
+      }
+      if (close) g.closePath();
+    };
+    g.fillStyle = '#000';
+    g.strokeStyle = '#000';
+    g.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    g.shadowBlur = 3.2 * sc;
+    for (const b of this.data.buildings) {
+      if ((b.m || 0) > 2) continue; // raised parts don't touch the ground
+      g.beginPath();
+      path(b.r[0]);
+      g.fill();
+    }
+    const L = this.data.landmarks || {};
+    if (L.albertHall) {
+      const a = L.albertHall;
+      g.beginPath();
+      g.ellipse((a.x - x0) * sc - OFF, (a.z - z0) * sc, a.rx * 0.86 * sc, a.rz * 0.86 * sc, a.a, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (const k of ['queensTower', 'albertMemorial']) {
+      const q = L[k];
+      if (!q) continue;
+      const half = k === 'queensTower' ? 8 : 0.31 * (q.l || 69);
+      g.save();
+      g.translate((q.x - x0) * sc - OFF, (q.z - z0) * sc);
+      g.rotate(q.a);
+      g.fillRect(-half * sc, -half * sc, 2 * half * sc, 2 * half * sc);
+      g.restore();
+    }
+    g.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    g.shadowBlur = 1.6 * sc;
+    g.lineWidth = 0.6 * sc;
+    for (const b of this.data.barriers) {
+      if (b.k === 1) continue; // see-through railings cast little shade
+      g.beginPath();
+      path(b.p, false);
+      g.stroke();
+    }
+    // tree shade: soft round pools under the crowns
+    g.shadowColor = 'transparent';
+    g.shadowOffsetX = 0;
+    const T = this.data.trees;
+    for (let i = 0; i < T.length; i += 4) {
+      const x = (T[i] - x0) * sc, z = (T[i + 1] - z0) * sc, r = T[i + 3] * 1.05 * sc;
+      if (x < -r || z < -r || x > cv.width + r || z > cv.height + r) continue;
+      const grad = g.createRadialGradient(x, z, 0, x, z, r);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.26)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = grad;
+      g.fillRect(x - r, z - r, 2 * r, 2 * r);
+    }
+    return cv;
   }
 
   // ---------------------------------------------------------------- buildings
@@ -442,7 +564,7 @@ export class World {
       }
     }
     const mesh = this.addBuilt(bb, false);
-    if (mesh) mesh.castShadow = this.quality === 'high';
+    if (mesh) mesh.castShadow = this.quality !== 'low';
   }
 
   // ---------------------------------------------------------------- trees
@@ -453,7 +575,7 @@ export class World {
     for (let i = 0; i < n; i++) this.treeBase[i] = this.heightAt(T[i * 4], T[i * 4 + 1]) - 0.1;
     const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
     trunkGeo.translate(0, 0.5, 0);
-    const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'high' ? 1 : 0);
+    const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'low' ? 0 : 1);
     const blobGeo = new THREE.IcosahedronGeometry(1, 0);
     const trunkMat = new THREE.MeshLambertMaterial({ color: '#6e5646' });
     const crownMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
@@ -461,11 +583,22 @@ export class World {
     this.crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
     this.blobs = new THREE.InstancedMesh(blobGeo, crownMat, n);
     for (const m of [this.trunks, this.crowns, this.blobs]) {
-      m.castShadow = this.quality === 'high';
+      m.castShadow = this.quality !== 'low';
       m.receiveShadow = true;
+      this.skipFarShadow(m);
       this.group.add(m);
     }
     this.setSeason(season);
+  }
+
+  /** Leave an object out of the farthest shadow map (set by Env.useCascades), where its shadow would be a few pixels. */
+  skipFarShadow(mesh) {
+    mesh.onBeforeShadow = (r, obj, cam, shadowCam) => {
+      if (shadowCam === this.farShadowCamera) { obj.userData.n = obj.count; obj.count = 0; }
+    };
+    mesh.onAfterShadow = (r, obj, cam, shadowCam) => {
+      if (shadowCam === this.farShadowCamera) obj.count = obj.userData.n;
+    };
   }
 
   setSeason(name) {
@@ -510,25 +643,41 @@ export class World {
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
     const Y = new THREE.Vector3(0, 1, 0);
-    const high = this.quality === 'high';
+    const high = this.quality !== 'low';
     for (const [kind, list] of byKind) {
       const make = PROPS[kind];
       if (!make) continue;
       const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
       list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.heightAt(x, z), z), q.setFromAxisAngle(Y, a), s)));
       mesh.castShadow = high && kind !== 'lamp' && kind !== 'bikerack';
+      this.skipFarShadow(mesh);
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.group.add(mesh);
       if (kind === 'lamp') {
         const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.22, 0.34), this.lampHeadMat, list.length);
         const off = new THREE.Vector3();
+        const glowPos = new Float32Array(list.length * 3);
+        const pools = new THREE.InstancedMesh(LAMP_POOL_GEO, this.lampPoolMat, list.length);
         list.forEach(([x, z, a], j) => {
           off.set(0, 4.94, 0.5).applyAxisAngle(Y, a);
-          heads.setMatrixAt(j, m.compose(p.set(x + off.x, this.heightAt(x, z) + off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
+          const g0 = this.heightAt(x, z);
+          heads.setMatrixAt(j, m.compose(p.set(x + off.x, g0 + off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
+          glowPos.set([x + off.x, g0 + off.y - 0.15, z + off.z], j * 3);
+          const px = x + off.x, pz = z + off.z;
+          pools.setMatrixAt(j, m.compose(p.set(px, this.heightAt(px, pz) + 0.14, pz), q.identity(), _poolScale));
         });
         heads.computeBoundingSphere();
         this.group.add(heads);
+        // at night: a soft glow round each lamp and a pool of light on the pavement under it
+        const gg = new THREE.BufferGeometry();
+        gg.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
+        this.lampGlow = new THREE.Points(gg, this.lampGlowMat);
+        this.lampGlow.visible = false;
+        pools.computeBoundingSphere();
+        pools.visible = false;
+        this.lampPools = pools;
+        this.group.add(this.lampGlow, pools);
       }
     }
   }
@@ -563,7 +712,8 @@ export class World {
     }
     pots.count = np;
     for (const mesh of [stacks, pots]) {
-      mesh.castShadow = this.quality === 'high';
+      mesh.castShadow = this.quality !== 'low';
+      this.skipFarShadow(mesh);
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.group.add(mesh);
@@ -688,5 +838,18 @@ export class World {
   setNight(n) {
     buildingUniforms.uNight.value = n;
     this.lampHeadMat.emissiveIntensity = n * 2.2;
+    this.lampGlowMat.opacity = n * 0.85;
+    this.lampPoolMat.opacity = n * 0.6;
+    if (this.lampGlow) this.lampGlow.visible = this.lampPools.visible = n > 0.02;
+  }
+
+  /** Windows reflect the sky: copy its colours and the sun from the sky shader. */
+  setSky(U) {
+    const B = buildingUniforms;
+    B.uSkyTop.value.copy(U.top.value);
+    B.uSkyHorizon.value.copy(U.horizon.value);
+    B.uSunDir.value.copy(U.sunDir.value).normalize();
+    B.uSunCol.value.copy(U.sunCol.value);
+    B.uSunAmt.value = U.sunAmt.value;
   }
 }

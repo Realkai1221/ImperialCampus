@@ -85,6 +85,12 @@ export const buildingUniforms = {
   uNight: { value: 0 },
   uWinColor: { value: new THREE.Color('#3a4352') },
   uLitColor: { value: new THREE.Color('#ffc677') },
+  // the sky, for reflections in the glass (copied from the sky every frame)
+  uSkyTop: { value: new THREE.Color('#4f86c6') },
+  uSkyHorizon: { value: new THREE.Color('#c8dcef') },
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uSunCol: { value: new THREE.Color('#fff1d6') },
+  uSunAmt: { value: 1 },
 };
 
 export function makeBuildingMaterial() {
@@ -99,11 +105,18 @@ export function makeBuildingMaterial() {
 uniform float uNight;
 uniform vec3 uWinColor;
 uniform vec3 uLitColor;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyHorizon;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform float uSunAmt;
 varying vec4 vWin;
 varying float vTop;
 float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   float winLit = 0.0;
+  float winMask = 0.0;
+  float winGlass = 0.0;
   if (vWin.w > 0.5) {
     float glass = step(1.5, vWin.w);
     float fh = max(vWin.z, 2.0);
@@ -128,11 +141,24 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     m = mix(m, mix(0.28, 0.62, glass) * band, far);
     diffuseColor.rgb = mix(diffuseColor.rgb, uWinColor, m * mix(0.85, 0.72, glass));
     winLit = step(winHash(vec3(level, col, floor(vTop * 7.0) + vWin.z * 3.0)), 0.34) * m;
+    winMask = m;
+    winGlass = glass;
   }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance += uLitColor * winLit * uNight * 1.5;`);
+  totalEmissiveRadiance += uLitColor * winLit * uNight * 1.5;
+  if (winMask > 0.001) {
+    // glass reflects the sky (more at grazing angles) and catches the sun
+    vec3 V = normalize(vViewPosition);
+    vec3 N = normalize(normal);
+    vec3 R = normalize((vec4(reflect(-V, N), 0.0) * viewMatrix).xyz);
+    float fres = 0.06 + 0.94 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
+    vec3 sky = R.y > 0.0 ? mix(uSkyHorizon, uSkyTop, pow(R.y, 0.55)) : uSkyHorizon * 0.45;
+    float glint = pow(max(dot(R, normalize(uSunDir)), 0.0), 350.0) * uSunAmt;
+    vec3 refl = sky * mix(0.22, 0.85, fres) + uSunCol * glint * 5.0;
+    totalEmissiveRadiance += refl * winMask * mix(0.6, 0.9, winGlass) * (1.0 - winLit * uNight);
+  }`);
   };
-  m.customProgramCacheKey = () => 'imperial-buildings-v1';
+  m.customProgramCacheKey = () => 'imperial-buildings-v2';
   return m;
 }
 
