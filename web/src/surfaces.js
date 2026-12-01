@@ -25,6 +25,27 @@ float gJoint(vec2 f, vec2 size, float w, float fade) {
 }
 `;
 
+// Wet ground after rain: darker, with the sky reflected more strongly the lower you look across it (Fresnel).
+// uWet goes from 0 (dry) to 1 (soaked); the sky colours are copied from the sky every frame (see World.setSky).
+const WET = `
+uniform float uWet;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyHorizon;
+vec3 wetLight(vec3 light, vec3 nrm, vec3 toEye, float amount) {
+  float c = clamp(dot(normalize(nrm), normalize(toEye)), 0.0, 1.0);
+  float f = 0.03 + 0.97 * pow(1.0 - c, 5.0);
+  vec3 sky = mix(uSkyHorizon, uSkyTop, sqrt(c));
+  return mix(light, sky * 0.7, clamp(f * amount, 0.0, 0.5));
+}
+`;
+
+/** The shared uniforms the wet ground needs; World keeps them up to date. */
+export const wetUniforms = {
+  uWet: { value: 0 },
+  uSkyTop: { value: null },
+  uSkyHorizon: { value: null },
+};
+
 const DRAPE_DETAIL = `
 vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
   float fade = gFade(w);
@@ -71,23 +92,41 @@ vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
  *  and across its street (`ruv`). Call from the material's onBeforeCompile. */
 export function drapeSurfaces(shader, low) {
   if (low) shader.defines = { ...(shader.defines || {}), GROUND_LOW: '' };
+  Object.assign(shader.uniforms, wetUniforms);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float surf;\nattribute vec2 ruv;\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf;\n  vRuv = ruv;\n  vWxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;\n${NOISE}\n${DRAPE_DETAIL}`)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = groundDetail(diffuseColor.rgb, vSurf, vRuv, vWxz);');
+    .replace('#include <common>', `#include <common>\nvarying float vSurf;\nvarying vec2 vRuv;\nvarying vec2 vWxz;\n${NOISE}\n${DRAPE_DETAIL}\n${WET}`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor.rgb = groundDetail(diffuseColor.rgb, vSurf, vRuv, vWxz);
+  // wet: each surface darkens by its own amount; shallow puddles collect on asphalt and paving
+  float wetRefl = 0.0;
+  if (uWet > 0.001) {
+    int sid = int(vSurf + 0.5);
+    float dark = sid == 1 ? 0.52 : sid == 2 ? 0.62 : sid == 3 ? 0.6 : sid == 4 ? 0.78 : sid == 5 ? 0.85 : sid == 6 ? 0.58 : 0.7;
+    wetRefl = sid == 1 ? 0.5 : sid == 2 ? 0.32 : sid == 3 ? 0.38 : sid == 4 ? 0.08 : sid == 5 ? 0.28 : sid == 6 ? 0.32 : 0.22;
+    float puddle = (sid == 1 || sid == 2) ? smoothstep(0.7, 0.76, gNoise(vWxz * 0.21 + 3.7)) * smoothstep(0.4, 0.9, uWet) : 0.0;
+    diffuseColor.rgb *= mix(1.0, mix(dark, 0.42, puddle), uWet);
+    wetRefl = mix(wetRefl, 0.9, puddle) * uWet;
+  }`)
+    .replace('#include <opaque_fragment>', `if (wetRefl > 0.0) outgoingLight = wetLight(outgoingLight, normal, vViewPosition, wetRefl);
+  #include <opaque_fragment>`);
 }
 
 /** The ground itself: grass gets patches and blades, everything else a little weathering. */
 export function terrainSurfaces(shader, low) {
   if (low) shader.defines = { ...(shader.defines || {}), GROUND_LOW: '' };
+  Object.assign(shader.uniforms, wetUniforms);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying vec2 vWxz;\n${NOISE}`)
+    .replace('#include <common>', `#include <common>\nvarying vec2 vWxz;\n${NOISE}\n${WET}`)
+    .replace('#include <opaque_fragment>', `if (wetRefl > 0.0) outgoingLight = wetLight(outgoingLight, normal, vViewPosition, wetRefl);
+  #include <opaque_fragment>`)
     .replace('#include <map_fragment>', `#include <map_fragment>
+  float wetRefl = 0.0;
   {
     vec3 c = diffuseColor.rgb;
     vec2 w = vWxz;
@@ -100,6 +139,10 @@ export function terrainSurfaces(shader, low) {
     grass *= mix(vec3(1.0), vec3(1.06, 1.02, 0.86), smoothstep(0.6, 0.85, gNoise(w * 0.045 + 5.0)) * 0.7); // drier patches
     vec3 hard = c * (0.94 + 0.1 * gNoise(w * 0.7) + (gHash(floor(w * 20.0)) - 0.5) * 0.07 * fade);
     diffuseColor.rgb = mix(hard, grass, green);
+    }
+    if (uWet > 0.001) {
+      diffuseColor.rgb *= mix(1.0, mix(0.66, 0.88, green), uWet);
+      wetRefl = 0.25 * (1.0 - green) * uWet;
     }
   }`);
 }

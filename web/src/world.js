@@ -6,7 +6,7 @@ import {
   BOX, CYL, centroidOf, pointInRing, obb, SURF,
 } from './geom.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { drapeSurfaces, terrainSurfaces } from './surfaces.js';
+import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns } from './streets.js';
 
 const AREA_KINDS = ['park', 'grass', 'garden', 'pitch', 'water', 'paved', 'parking', 'wood', 'construction', 'playground', 'track'];
@@ -169,6 +169,9 @@ function limbGeometry(sides) {
   return geo;
 }
 export const STEP_UP = 1.45;
+// wet ground reflects the same sky as the windows
+wetUniforms.uSkyTop = buildingUniforms.uSkyTop;
+wetUniforms.uSkyHorizon = buildingUniforms.uSkyHorizon;
 
 const TORUS = new THREE.TorusGeometry(0.33, 0.03, 5, 14);
 const HEMI = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1058,6 +1061,9 @@ export class World {
   animate(t, night) {
     if (this.streets) this.streets.animate(t, night);
   }
+
+  /** How wet the ground is, 0 (dry) to 1 (soaked). */
+  setWet(w) { wetUniforms.uWet.value = w; }
 
   /** Windows reflect the sky: copy its colours and the sun from the sky shader. */
   setSky(U) {

@@ -134,6 +134,7 @@ export class Env {
     this.night = 0;
     this.cloud = 0.6;
     this.rain = 0;
+    this.wet = -1; // how wet the ground is: rises over a minute of rain, dries over several minutes
 
     this.uniforms = {
       top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, bottom: { value: new THREE.Color('#2c2a2a') },
@@ -311,6 +312,9 @@ export class Env {
     const w = this.weatherState();
     this.cloud += (w.cloud - this.cloud) * Math.min(1, dt * 0.5);
     this.rain += (w.rain - this.rain) * Math.min(1, dt * 0.5);
+    const wetGoal = Math.min(1, w.rain * 1.6);
+    if (this.wet < 0) this.wet = wetGoal; // start as the weather already is
+    else this.wet += (wetGoal - this.wet) * Math.min(1, dt * (wetGoal > this.wet ? 0.02 : 0.003));
 
     this.sunDir.set(Math.cos(sp.alt) * Math.sin(sp.az), Math.sin(sp.alt), -Math.cos(sp.alt) * Math.cos(sp.az));
     const night = THREE.MathUtils.smoothstep(-altDeg, -4, 6);
