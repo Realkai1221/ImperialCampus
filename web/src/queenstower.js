@@ -333,6 +333,7 @@ export function buildQueensTower(L, world) {
   }
   L.base = D;
   L.galleryY = H(65.9);
+  L.faceAngle = th; // the world angle (atan2(x, z)) of the south face's outward normal; the others are 90 degrees apart
   return group;
 }
 

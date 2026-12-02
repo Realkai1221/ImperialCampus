@@ -315,8 +315,10 @@ async function main() {
     if (a === 'act' || a === 'bike') {
       if (a === 'act' && nearTowerBase()) {
         player.setRiding(false);
-        const ang = Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z);
-        player.place(qt.x + Math.sin(ang) * 6.8, qt.z + Math.cos(ang) * 6.8, qtBase + 66, ang);
+        // land in the middle of the gallery's nearest side, clear of the corner turrets
+        const face = qt.faceAngle || 0, q = Math.PI / 2;
+        const ang = face + Math.round((Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z) - face) / q) * q;
+        player.place(qt.x + Math.sin(ang) * 6.0, qt.z + Math.cos(ang) * 6.0, (qt.galleryY ?? qtBase + 66) + 0.3, ang);
         rig.yaw = ang;
         rig.pitch = 0.35;
         toast("<b>Top of Queen's Tower</b><small>66 m up. Walk off the edge if you dare, or press E to ride back down.</small>", 4.5);
