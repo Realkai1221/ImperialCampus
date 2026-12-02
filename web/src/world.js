@@ -168,6 +168,147 @@ function limbGeometry(sides) {
   for (const g of parts) g.dispose();
   return geo;
 }
+
+function mulberry(seed) {
+  let t = seed >>> 0;
+  return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+}
+
+// Leafy crowns: each crown is a few overlapping clumps filled with cards that always turn to face the viewer, every
+// card showing a cluster of drawn leaves with gaps between them. The outline breaks up, sky shows through, and the
+// shadows on the ground are dappled. Like the bare twigs, every mipmap level is drawn on its own, so far-off crowns
+// stay full instead of thinning out.
+const LEAF_VARIANTS = 4;
+
+function leafAtlas() {
+  const S = 1024, cells = 2;
+  const clusters = [];
+  for (let c = 0; c < cells * cells; c++) {
+    const rnd = mulberry(4021 + c * 733);
+    const subs = [];
+    for (let k = 0; k < 5; k++) { const a = rnd() * Math.PI * 2, d = 0.06 + 0.16 * rnd(); subs.push([0.5 + Math.cos(a) * d, 0.5 + Math.sin(a) * d]); }
+    const leaves = [];
+    while (leaves.length < 190) {
+      const [sx, sy] = subs[Math.floor(rnd() * subs.length)];
+      const gx = (rnd() + rnd() + rnd() - 1.5) * 0.24, gy = (rnd() + rnd() + rnd() - 1.5) * 0.24;
+      const x = sx + gx, y = sy + gy;
+      const r = Math.hypot(x - 0.5, y - 0.5);
+      if (r > 0.44) continue;
+      // [x, y, angle, length, brightness, tint]: leaves at the rim of a cluster catch more light
+      leaves.push([x, y, rnd() * Math.PI * 2, 0.062 + 0.03 * rnd(), 0.6 + 0.3 * rnd() + 0.12 * (r / 0.44), rnd()]);
+    }
+    clusters.push(leaves);
+  }
+  const bg = [150, 158, 128];
+  const levels = [];
+  for (let L = 0; (S >> L) >= 1; L++) {
+    const w = S >> L, cw = w / cells;
+    const c = document.createElement('canvas');
+    c.width = c.height = w;
+    const g = c.getContext('2d');
+    clusters.forEach((leaves, ci) => {
+      const ox = (ci % cells) * cw, oy = Math.floor(ci / cells) * cw;
+      for (const [x, y, a, len, b, t] of leaves) {
+        const l = Math.max(len * cw, 1.6), wd = Math.max(len * cw * 0.42, 1.1);
+        const v = Math.min(1, b);
+        g.fillStyle = `rgb(${Math.round(255 * v * (0.9 + 0.1 * t))}, ${Math.round(255 * v)}, ${Math.round(255 * v * (0.78 + 0.1 * (1 - t)))})`;
+        g.setTransform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), ox + x * cw, oy + y * cw);
+        g.beginPath();
+        g.moveTo(-l / 2, 0);
+        g.quadraticCurveTo(0, wd, l / 2, 0);
+        g.quadraticCurveTo(0, -wd, -l / 2, 0);
+        g.fill();
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+    });
+    const img = g.getImageData(0, 0, w, w).data;
+    // fully clear texels take the leaves' average colour, so filtering never darkens the edges of a leaf
+    for (let i = 0; i < img.length; i += 4) if (img[i + 3] === 0) { img[i] = bg[0]; img[i + 1] = bg[1]; img[i + 2] = bg[2]; }
+    levels.push({ data: new Uint8Array(img.buffer), width: w, height: w });
+  }
+  const tex = new THREE.DataTexture(levels[0].data, S, S);
+  tex.mipmaps = levels;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** One crown shape: `cards` leaf cards in a few clumps inside a unit sphere. Each card stores its centre as the
+ *  position and its corner as `corner`; the shader turns the corner towards the viewer. */
+function leafCrownGeometry(v, cards, half) {
+  const rnd = mulberry(7717 + v * 1301);
+  const lobes = [[0, -0.05, 0, 0.74]];
+  const nl = 3 + Math.floor(rnd() * 3);
+  for (let k = 0; k < nl; k++) {
+    const a = (k / nl) * Math.PI * 2 + rnd() * 0.9, y = -0.15 + 0.75 * rnd(), c = Math.sqrt(1 - y * y), off = 0.36 + 0.14 * rnd();
+    lobes.push([Math.cos(a) * c * off, y * off, Math.sin(a) * c * off, 0.42 + 0.16 * rnd()]);
+  }
+  const wsum = lobes.reduce((s, l) => s + l[3] * l[3], 0);
+  const pos = new Float32Array(cards * 12), nrm = new Float32Array(cards * 12), col = new Float32Array(cards * 12);
+  const uv = new Float32Array(cards * 8), corner = new Float32Array(cards * 8), idx = [];
+  const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (let i = 0; i < cards; i++) {
+    let pick = rnd() * wsum, lobe = lobes[0];
+    for (const l of lobes) { pick -= l[3] * l[3]; if (pick <= 0) { lobe = l; break; } }
+    // a random direction, then a point near the clump's surface (a fifth of the cards fill the inside)
+    const dy = rnd() * 2 - 1, da = rnd() * Math.PI * 2, dc = Math.sqrt(1 - dy * dy);
+    const dx = Math.cos(da) * dc, dz = Math.sin(da) * dc;
+    const inner = i % 5 === 0;
+    const rad = lobe[3] * (inner ? 0.2 + 0.45 * rnd() : 0.7 + 0.3 * rnd());
+    let px = lobe[0] + dx * rad, py = lobe[1] + dy * rad, pz = lobe[2] + dz * rad;
+    const pl = Math.hypot(px, py, pz);
+    if (pl > 0.92) { px *= 0.92 / pl; py *= 0.92 / pl; pz *= 0.92 / pl; }
+    // lit as part of a rounded crown, with a little of the clump's own roundness
+    let nx = px * 0.8 + dx * 0.4, ny = py * 0.8 + dy * 0.4 + 0.18, nz = pz * 0.8 + dz * 0.4;
+    const nn = Math.hypot(nx, ny, nz) || 1;
+    nx /= nn; ny /= nn; nz /= nn;
+    // darker inside the crown and towards its underside
+    const depth = Math.min(1, Math.hypot(px, py, pz) / 0.85);
+    const ao = (inner ? 0.5 : 0.62 + 0.38 * depth) * (0.78 + 0.22 * Math.min(1, Math.max(0, (py + 0.7) / 1.3)));
+    const ang = rnd() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), sz = half * (0.85 + 0.3 * rnd());
+    const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5;
+    for (let k = 0; k < 4; k++) {
+      const j = i * 4 + k, [cx, cy] = C[k];
+      pos.set([px, py, pz], j * 3);
+      nrm.set([nx, ny, nz], j * 3);
+      col.set([ao, ao, ao], j * 3);
+      corner[j * 2] = (cx * ca - cy * sa) * sz;
+      corner[j * 2 + 1] = (cx * sa + cy * ca) * sz;
+      uv[j * 2] = u0 + ((cx + 1) / 2) * 0.5;
+      uv[j * 2 + 1] = v0 + ((cy + 1) / 2) * 0.5;
+    }
+    const b = i * 4;
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
+  geo.setIndex(idx);
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.9 + half * 1.6);
+  return geo;
+}
+
+/** Turn each card towards the viewer (or, in a shadow map, towards the sun), sized by the crown's scale. */
+function leafCardShader(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec2 corner;')
+    .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
+  float cardScale = 1.0;
+  #ifdef USE_INSTANCING
+    mvPosition = instanceMatrix * mvPosition;
+    cardScale = length(instanceMatrix[0].xyz);
+  #endif
+  mvPosition = modelViewMatrix * mvPosition;
+  mvPosition.xy += corner * cardScale;
+  gl_Position = projectionMatrix * mvPosition;`);
+}
 export const STEP_UP = 1.45;
 // wet ground reflects the same sky as the windows
 wetUniforms.uSkyTop = buildingUniforms.uSkyTop;
@@ -765,13 +906,26 @@ export class World {
     for (let i = 0; i < n; i++) this.treeBase[i] = this.heightAt(T[i * 4], T[i * 4 + 1]) - 0.1;
     const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
     trunkGeo.translate(0, 0.5, 0);
-    const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'low' ? 0 : 1);
-    const blobGeo = new THREE.IcosahedronGeometry(1, 0);
     const trunkMat = new THREE.MeshLambertMaterial({ color: '#74675a' });
-    const crownMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
     this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
-    this.crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
-    this.blobs = new THREE.InstancedMesh(blobGeo, crownMat, n);
+    // spring to autumn: leaf cards in clumps
+    const low = this.quality === 'low';
+    const leaves = leafAtlas();
+    const leafMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
+    leafMat.onBeforeCompile = leafCardShader;
+    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v1';
+    const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaves, alphaTest: 0.5, side: THREE.DoubleSide });
+    leafDepth.onBeforeCompile = leafCardShader;
+    leafDepth.customProgramCacheKey = () => 'imperial-leaf-cards-depth-v1';
+    this.leafVariant = new Uint8Array(n);
+    const leafCounts = new Array(LEAF_VARIANTS).fill(0);
+    for (let i = 0; i < n; i++) leafCounts[(this.leafVariant[i] = Math.floor(hash(i, 5) * LEAF_VARIANTS))]++;
+    this.leafCrowns = leafCounts.map((c, v) => {
+      const mesh = new THREE.InstancedMesh(leafCrownGeometry(v, low ? 24 : 50, low ? 0.42 : 0.34), leafMat, Math.max(1, c));
+      mesh.customDepthMaterial = leafDepth;
+      mesh.setColorAt(0, new THREE.Color());
+      return mesh;
+    });
     // winter: the limbs, and the twigs drawn on crossed planes
     this.limbs = new THREE.InstancedMesh(limbGeometry(this.quality === 'low' ? 3 : 5), trunkMat, n);
     const atlas = bareAtlas();
@@ -785,7 +939,7 @@ export class World {
       mesh.customDepthMaterial = bareDepth;
       return mesh;
     });
-    for (const m of [this.trunks, this.crowns, this.blobs, this.limbs, ...this.bareCrowns]) {
+    for (const m of [this.trunks, this.limbs, ...this.leafCrowns, ...this.bareCrowns]) {
       m.castShadow = this.quality !== 'low';
       m.receiveShadow = true;
       this.skipFarShadow(m);
@@ -813,7 +967,7 @@ export class World {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
     const col = new THREE.Color();
     const Y = new THREE.Vector3(0, 1, 0);
-    const bareN = new Array(BARE_VARIANTS).fill(0);
+    const bareN = new Array(BARE_VARIANTS).fill(0), leafN = new Array(LEAF_VARIANTS).fill(0);
     for (let i = 0; i < n; i++) {
       const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale, y0 = this.treeBase[i];
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
@@ -821,28 +975,25 @@ export class World {
       const th = S.bare ? Math.max(1.6, h - cr * 1.75) : Math.max(1.5, h - cr * 1.2);
       this.trunks.setMatrixAt(i, m.compose(p.set(x, y0, z), q, s.set(1 + cr * 0.05, th, 1 + cr * 0.05)));
       q.setFromAxisAngle(Y, r1 * Math.PI * 2);
-      this.limbs.setMatrixAt(i, m.compose(p.set(x, y0 + th - 0.15, z), q, s.set(cr, cr, cr)));
+      const ls = S.bare ? cr : cr * 0.68; // under leaves the limbs stay inside the crown
+      this.limbs.setMatrixAt(i, m.compose(p.set(x, y0 + th - 0.15, z), q, s.set(ls, ls, ls)));
       // the twigs: from just below the top of the trunk to the top of the tree, as wide as the drawing's proportions
       const bh = h - th + cr * 0.1 + 0.25, bw = (2 * bh) / BARE_H;
       const v = this.bareVariant[i];
       this.bareCrowns[v].setMatrixAt(bareN[v]++, m.compose(p.set(x, y0 + th - 0.25, z), q, s.set(bw, bh, bw)));
-      this.crowns.setMatrixAt(i, m.compose(p.set(x, y0 + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
-      col.set(S.crowns[Math.floor(r2 * S.crowns.length)]);
-      this.crowns.setColorAt(i, col);
-      const a = r3 * Math.PI * 2, d = cr * 0.55;
-      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, y0 + h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
-      col.multiplyScalar(0.88);
-      this.blobs.setColorAt(i, col);
+      const lv = this.leafVariant[i], li = leafN[lv]++;
+      this.leafCrowns[lv].setMatrixAt(li, m.compose(p.set(x, y0 + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
+      col.set(S.crowns[Math.floor(r2 * S.crowns.length)]).multiplyScalar(1.2 + 0.2 * r3); // the drawn leaves and their shading darken it again
+      this.leafCrowns[lv].setColorAt(li, col);
     }
-    for (const mesh of [this.trunks, this.crowns, this.blobs, this.limbs, ...this.bareCrowns]) {
+    for (const mesh of [this.trunks, this.limbs, ...this.leafCrowns, ...this.bareCrowns]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
     const bare = !!S.bare;
-    this.limbs.visible = bare;
     for (const mesh of this.bareCrowns) mesh.visible = bare;
-    this.crowns.visible = this.blobs.visible = !bare;
+    for (const mesh of this.leafCrowns) mesh.visible = !bare;
   }
 
   // ---------------------------------------------------------------- furniture
