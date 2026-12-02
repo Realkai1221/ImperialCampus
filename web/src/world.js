@@ -524,6 +524,7 @@ export class World {
   constructor(data, { quality = 'high', season = 'summer', terrain = null } = {}) {
     this.data = data;
     this.quality = quality;
+    this.nightHooks = []; // features that light up after dark, called from setNight
     this.group = new THREE.Group();
     this.bounds = data.bounds;
     this.platforms = [];
@@ -1208,6 +1209,7 @@ export class World {
     this.lampPoolMat.opacity = n * 0.6;
     if (this.lampGlow) this.lampGlow.visible = this.lampPools.visible = n > 0.02;
     wetUniforms.uLampOn.value = n;
+    for (const f of this.nightHooks) f(n);
   }
 
   /** The street lamps nearest the camera, for their glints on wet ground (a few times a second, at night). */

@@ -968,6 +968,7 @@ export function part(geo, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.userData.hex = hex; // lets a feature pick out its glass afterwards
   return g;
 }
 

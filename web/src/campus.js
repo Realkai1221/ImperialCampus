@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { part, mergeParts, BOX, CYL, ringOf } from './geom.js';
 
 const IMPERIAL_BLUE = '#003e74';
+// entrance glass and glass doors, lit from inside after dark (Blackett's bay, the standard doors, the Library)
+const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33']);
 const SKIP = new Set(["Queen's Tower"]); // hand-built landmark, no door sign
 // entrance canopies in their real colours (from photos); the rest are pale grey
 const CANOPY = {
@@ -110,18 +112,28 @@ export function campusEntrances(world, data) {
   addBusinessColumns(world, data, parts);
   addTotems(world, data, parts, group);
   addPlanters(world, data, parts);
-  const doors = new THREE.Mesh(mergeParts(parts), world.propMat);
+  const glass = parts.filter((g) => LOBBY_GLASS.has(g.userData.hex));
+  const doors = new THREE.Mesh(mergeParts(parts.filter((g) => !LOBBY_GLASS.has(g.userData.hex))), world.propMat);
   doors.castShadow = world.quality !== 'low';
   doors.receiveShadow = true;
+  const lobbyMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffd49a', emissiveIntensity: 0 });
+  const lobbies = new THREE.Mesh(mergeParts(glass), lobbyMat);
+  lobbies.receiveShadow = true;
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
   sg.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2));
   sg.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3));
   sg.setIndex(group.userData.signIdx);
   sg.computeBoundingSphere();
-  const signs = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: atlas.tex, emissive: '#0b1c33', emissiveIntensity: 0.25, side: THREE.DoubleSide }));
+  const signMat = new THREE.MeshLambertMaterial({ map: atlas.tex, emissive: '#ffffff', emissiveMap: atlas.tex, emissiveIntensity: 0.08, side: THREE.DoubleSide });
+  const signs = new THREE.Mesh(sg, signMat);
   signs.receiveShadow = true;
-  group.add(doors, signs);
+  group.add(doors, lobbies, signs);
+  // after dark the lobbies glow warm behind their glass and the name signs are lit
+  world.nightHooks.push((n) => {
+    lobbyMat.emissiveIntensity = n * 0.42;
+    signMat.emissiveIntensity = 0.08 + 0.6 * n;
+  });
   return group;
 }
 
