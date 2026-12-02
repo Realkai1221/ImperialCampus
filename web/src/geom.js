@@ -180,6 +180,8 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     float gMode = vFac2.y, tMode = vFac2.z, pMode = vFac2.w;
     float campTop = camp * tMode * step(floor((vTop - 0.3) / fh) - 0.5, level); // the top storey, when it differs
     float campGround = camp * gMode * (1.0 - step(fh * 1.15, vWin.y - vGnd)); // the floor at street level here
+    // tm 3: a curtain wall from the second floor up (Sherfield), over a first floor of ribbon windows
+    float campCW = camp * step(2.5, tMode) * step(1.95, (vWin.y - vGnd) / fh);
     if (camp > 0.5) {
       x0 = vFac.y >= 0.98 ? -1.0 : 0.5 - vFac.y * 0.5;
       x1 = vFac.y >= 0.98 ? 2.0 : 0.5 + vFac.y * 0.5;
@@ -189,6 +191,7 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       if (campGround > 2.5) { x0 = 0.3; x1 = 0.7; y0 = 0.22; y1 = 0.9; } // rusticated stone ground floor, round-headed windows
       if (campTop > 0.5 && tMode < 1.5) { x0 = 0.32; x1 = 0.68; y0 = 0.28; y1 = 0.82; } // a brick top storey with punched windows
       if (campTop > 0.5 && tMode > 1.5) { x0 = -1.0; x1 = 2.0; y0 = 0.06; y1 = 0.96; } // a fully glazed top storey
+      if (campCW > 0.5) { x0 = -1.0; x1 = 2.0; y0 = 0.035; y1 = 0.975; }
     }
     float wx = smoothstep(x0 - ax, x0 + ax, fx) * (1.0 - smoothstep(x1 - ax, x1 + ax, fx));
     float wy = smoothstep(y0 - ay, y0 + ay, fy) * (1.0 - smoothstep(y1 - ay, y1 + ay, fy));
@@ -393,7 +396,7 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     totalEmissiveRadiance += refl * winMask * mix(0.6, 0.9, winGlass) * (1.0 - winLit * uNight);
   }`);
   };
-  m.customProgramCacheKey = () => `imperial-buildings-v3-${low ? 'low' : 'full'}`;
+  m.customProgramCacheKey = () => `imperial-buildings-v4-${low ? 'low' : 'full'}`;
   return m;
 }
 

@@ -50,7 +50,8 @@ WALLS = {
 #   head as a share of the floor height  mul: mullions per window  pm: 0 spandrel bands, 1 cladding panel grid, 2 fins
 #   gm: ground floor 1 glazed, 2 dark solid  tm: 1 top storey in the second colour  f: floor height (m)
 #   recess: ground floor set back this far behind columns (m)  gh: its height  cs: column spacing  soffit, cc: colours
-#   blank: walls shorter than this (m) are left blank, in colour ec  fc: window frame colour  tm 2: glazed top storey
+#   blank: walls shorter than this (m) are left blank, in colour ec  fc: window frame colour  tm 2: glazed top storey,
+#   tm 3: a curtain wall from the second floor up
 #   stacks: ventilation stacks along the longest wall (sw wide, rising sh above the highest roof)
 FACADE_SPECS = {
     # precast grid of tall windows over a dark granite-clad ground floor set back behind piers (180 Queen's Gate)
@@ -64,7 +65,7 @@ FACADE_SPECS = {
     "Chemistry Building": {"c": "#8f8b85", "c2": "#98938c", "bay": 1.6, "ww": 0.8, "y0": 0.36, "y1": 0.9, "mul": 1, "pm": 0,
                            "fc": "#e4e8e8", "f": 3.8, "stacks": 6, "sw": 2.6, "sh": 5},
     # long glass curtain walls with white floor bands, buff ribbed end blocks, glazed ground floor
-    "Sherfield Building": {"c": "#e4e4e0", "c2": "#e1e2de", "bay": 1.5, "ww": 1.0, "y0": 0.3, "y1": 0.95, "mul": 2, "pm": 0,
+    "Sherfield Building": {"c": "#e4e4e0", "c2": "#e1e2de", "bay": 1.5, "ww": 1.0, "y0": 0.3, "y1": 0.95, "mul": 2, "pm": 0, "tm": 3,
                            "fc": "#5a6066", "gm": 1, "f": 3.9, "blank": 22, "ec": "#cdbfa5",
                            # the ground floor stands back behind white columns (photos from Queen's Lawn)
                            "recess": 2.2, "gh": 4.3, "cs": 7.4, "cc": "#e9e9e5", "soffit": "#deded9"},
