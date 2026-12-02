@@ -249,7 +249,7 @@ function leafCrownGeometry(v, cards, half) {
   }
   const wsum = lobes.reduce((s, l) => s + l[3] * l[3], 0);
   const pos = new Float32Array(cards * 12), nrm = new Float32Array(cards * 12), col = new Float32Array(cards * 12);
-  const uv = new Float32Array(cards * 8), corner = new Float32Array(cards * 8), idx = [];
+  const uv = new Float32Array(cards * 8), corner = new Float32Array(cards * 8), tint = new Float32Array(cards * 4), idx = [];
   const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   for (let i = 0; i < cards; i++) {
     let pick = rnd() * wsum, lobe = lobes[0];
@@ -271,11 +271,13 @@ function leafCrownGeometry(v, cards, half) {
     const ao = (inner ? 0.5 : 0.62 + 0.38 * depth) * (0.78 + 0.22 * Math.min(1, Math.max(0, (py + 0.7) / 1.3)));
     const ang = rnd() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), sz = half * (0.85 + 0.3 * rnd());
     const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5;
+    const ti = rnd() * 2 - 1; // each card's leaves lean a little warmer or cooler than the crown's colour
     for (let k = 0; k < 4; k++) {
       const j = i * 4 + k, [cx, cy] = C[k];
       pos.set([px, py, pz], j * 3);
       nrm.set([nx, ny, nz], j * 3);
       col.set([ao, ao, ao], j * 3);
+      tint[j] = ti;
       corner[j * 2] = (cx * ca - cy * sa) * sz;
       corner[j * 2 + 1] = (cx * sa + cy * ca) * sz;
       uv[j * 2] = u0 + ((cx + 1) / 2) * 0.5;
@@ -290,8 +292,75 @@ function leafCrownGeometry(v, cards, half) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
+  geo.setAttribute('tint', new THREE.BufferAttribute(tint, 1));
   geo.setIndex(idx);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.9 + half * 1.6);
+  return geo;
+}
+
+// how far a card's tint moves its colour, per season (autumn crowns mix reds, oranges and yellows)
+const leafVariation = { value: new THREE.Vector3(0.06, 0.05, -0.04) };
+const LEAF_VARIATION = {
+  spring: [0.05, 0.06, -0.02], summer: [0.06, 0.05, -0.04], autumn: [0.3, 0.16, -0.3], winter: [0, 0, 0],
+};
+
+const leafColourShader = (variation) => (shader) => {
+  leafCardShader(shader);
+  shader.uniforms.uLeafVar = variation;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float tint;\nvarying float vTint;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTint = tint;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 uLeafVar;\nvarying float vTint;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= max(vec3(0.2), 1.0 + vTint * uLeafVar);');
+};
+
+/** Leaf cards over the faces of a unit box (x and z -0.5..0.5, y 0..1), for hedges round a dark core. */
+function leafBoxGeometry(cards, half) {
+  const rnd = mulberry(9133);
+  // faces weighted for a typical 2 m piece of hedge 1.35 m tall and 0.9 m thick: top, the two long sides, the ends
+  const faces = [[0, 1, 0, 1.8], [0, 0, 1, 2.7], [0, 0, -1, 2.7], [1, 0, 0, 0.6], [-1, 0, 0, 0.6]];
+  const wsum = faces.reduce((a, f) => a + f[3], 0);
+  const pos = new Float32Array(cards * 12), nrm = new Float32Array(cards * 12), col = new Float32Array(cards * 12);
+  const uv = new Float32Array(cards * 8), corner = new Float32Array(cards * 8), tint = new Float32Array(cards * 4), idx = [];
+  const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (let i = 0; i < cards; i++) {
+    let pick = rnd() * wsum, f = faces[0];
+    for (const g of faces) { pick -= g[3]; if (pick <= 0) { f = g; break; } }
+    const [fx, fy, fz] = f, off = 0.02 + 0.08 * rnd();
+    let px = (rnd() - 0.5) * 0.96, py = 0.08 + 0.88 * rnd(), pz = (rnd() - 0.5) * 0.9;
+    if (fx) px = fx * (0.5 + off);
+    if (fy) py = 1 + off;
+    if (fz) pz = fz * (0.5 + off);
+    let nx = fx * 0.75, ny = fy * 0.75 + 0.35, nz = fz * 0.75;
+    const nn = Math.hypot(nx, ny, nz);
+    nx /= nn; ny /= nn; nz /= nn;
+    const ao = 0.55 + 0.45 * Math.min(1, py);
+    const ang = rnd() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), sz = half * (0.85 + 0.3 * rnd());
+    const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5, ti = rnd() * 2 - 1;
+    for (let k = 0; k < 4; k++) {
+      const j = i * 4 + k, [cx, cy] = C[k];
+      pos.set([px, py, pz], j * 3);
+      nrm.set([nx, ny, nz], j * 3);
+      col.set([ao, ao, ao], j * 3);
+      tint[j] = ti;
+      corner[j * 2] = (cx * ca - cy * sa) * sz;
+      corner[j * 2 + 1] = (cx * sa + cy * ca) * sz;
+      uv[j * 2] = u0 + ((cx + 1) / 2) * 0.5;
+      uv[j * 2 + 1] = v0 + ((cy + 1) / 2) * 0.5;
+    }
+    const b0 = i * 4;
+    idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
+  geo.setAttribute('tint', new THREE.BufferAttribute(tint, 1));
+  geo.setIndex(idx);
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2 + half * 1.6);
   return geo;
 }
 
@@ -303,7 +372,7 @@ function leafCardShader(shader) {
   float cardScale = 1.0;
   #ifdef USE_INSTANCING
     mvPosition = instanceMatrix * mvPosition;
-    cardScale = length(instanceMatrix[0].xyz);
+    cardScale = min(length(instanceMatrix[0].xyz), min(length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)));
   #endif
   mvPosition = modelViewMatrix * mvPosition;
   mvPosition.xy += corner * cardScale;
@@ -872,9 +941,10 @@ export class World {
 
   buildBarriers() {
     const bb = new BuildingBuilder();
-    for (const b of this.data.barriers) {
-      const st = BARRIER_STYLE[b.k] || BARRIER_STYLE[0];
-      const pts = ringOf(b.p);
+    const hedges = [];
+    for (const b0 of this.data.barriers) {
+      const st = BARRIER_STYLE[b0.k] || BARRIER_STYLE[0];
+      const pts = ringOf(b0.p);
       for (let i = 0; i < pts.length - 1; i++) {
         const [px, pz] = pts[i];
         const [qx, qz] = pts[i + 1];
@@ -891,12 +961,78 @@ export class World {
           if (ringArea(ring) < 0) ring = ring.reverse();
           const ha = this.heightAt(ax, az), hc = this.heightAt(cx, cz);
           const b = Math.min(ha, hc) - 0.1;
+          if (b0.k === 2) {
+            // a hedge: a dark leafy core, with leaf cards round it in pieces of about 2 m
+            const t = st.t - 0.2, mx = -(cz - az) / len * t * 0.5, mz = (cx - ax) / len * t * 0.5;
+            let core = [[ax + mx, az + mz], [cx + mx, cz + mz], [cx - mx, cz - mz], [ax - mx, az - mz]];
+            if (ringArea(core) < 0) core = core.reverse();
+            bb.addBuilding({ r: [core.flat()], b, h: st.h - 0.05 + Math.abs(ha - hc), c: '#3b5c2e', rc: '#40632f', w: 0 });
+            const m = Math.max(1, Math.round(len / 2));
+            for (let q = 0; q < m; q++) {
+              const f = (q + 0.5) / m, hx = ax + (cx - ax) * f, hz = az + (cz - az) * f;
+              hedges.push([hx, this.heightAt(hx, hz) - 0.05, hz, Math.atan2(-(cz - az), cx - ax), len / m + 0.25, st.h, st.t]);
+            }
+            continue;
+          }
           bb.addBuilding({ r: [ring.flat()], b, h: st.h + 0.1 + Math.abs(ha - hc), c: st.c, rc: st.c, w: 0 });
         }
       }
     }
     const mesh = this.addBuilt(bb, false);
     if (mesh) mesh.castShadow = this.quality !== 'low';
+    if (hedges.length) {
+      const low = this.quality === 'low';
+      const { shrubMat, leafDepth } = this.leafMaterials();
+      const hm = new THREE.InstancedMesh(leafBoxGeometry(low ? 14 : 30, 0.55), shrubMat, hedges.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+      const Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), greens = ['#4f7a3a', '#55803e', '#4a7336', '#5a8443'];
+      hedges.forEach(([x, y, z, a, l, h, t], i) => {
+        hm.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromAxisAngle(Y, a), sc.set(l, h, t)));
+        hm.setColorAt(i, col.set(greens[Math.floor(hash(i, 7) * greens.length)]).multiplyScalar(1.25));
+      });
+      hm.customDepthMaterial = leafDepth;
+      hm.castShadow = !low;
+      hm.receiveShadow = true;
+      hm.computeBoundingSphere();
+      this.group.add(hm);
+    }
+  }
+
+  /** The leaf texture and materials shared by tree crowns, hedges and shrubs (made once). */
+  leafMaterials() {
+    if (this._leaf) return this._leaf;
+    const leaves = leafAtlas();
+    const leafMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
+    leafMat.onBeforeCompile = leafColourShader(leafVariation);
+    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v2';
+    // hedges and shrubs are evergreen: the same leaves all year, with a little variation
+    const shrubMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
+    shrubMat.onBeforeCompile = leafColourShader({ value: new THREE.Vector3(0.07, 0.06, -0.03) });
+    shrubMat.customProgramCacheKey = () => 'imperial-leaf-shrubs-v1';
+    const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaves, alphaTest: 0.5, side: THREE.DoubleSide });
+    leafDepth.onBeforeCompile = leafCardShader;
+    leafDepth.customProgramCacheKey = () => 'imperial-leaf-cards-depth-v1';
+    return (this._leaf = { leafMat, shrubMat, leafDepth });
+  }
+
+  /** Small leafy bushes (in planters and the like): `balls` holds [x, y, z, radius, colour] for each. */
+  addShrubs(balls) {
+    if (!balls.length) return null;
+    const low = this.quality === 'low';
+    const { shrubMat, leafDepth } = this.leafMaterials();
+    const mesh = new THREE.InstancedMesh(leafCrownGeometry(2, low ? 14 : 28, 0.4), shrubMat, balls.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    balls.forEach(([x, y, z, r, hex], i) => {
+      mesh.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromAxisAngle(Y, hash(i, 8) * 6.28), sc.set(r, r * 0.85, r)));
+      mesh.setColorAt(i, col.set(hex).multiplyScalar(1.25));
+    });
+    mesh.customDepthMaterial = leafDepth;
+    mesh.castShadow = !low;
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    this.group.add(mesh);
+    return mesh;
   }
 
   // ---------------------------------------------------------------- trees
@@ -911,13 +1047,7 @@ export class World {
     this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
     // spring to autumn: leaf cards in clumps
     const low = this.quality === 'low';
-    const leaves = leafAtlas();
-    const leafMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
-    leafMat.onBeforeCompile = leafCardShader;
-    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v1';
-    const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaves, alphaTest: 0.5, side: THREE.DoubleSide });
-    leafDepth.onBeforeCompile = leafCardShader;
-    leafDepth.customProgramCacheKey = () => 'imperial-leaf-cards-depth-v1';
+    const { leafMat, leafDepth } = this.leafMaterials();
     this.leafVariant = new Uint8Array(n);
     const leafCounts = new Array(LEAF_VARIANTS).fill(0);
     for (let i = 0; i < n; i++) leafCounts[(this.leafVariant[i] = Math.floor(hash(i, 5) * LEAF_VARIANTS))]++;
@@ -963,6 +1093,7 @@ export class World {
     const S = SEASONS[name] || SEASONS.summer;
     if (this.season === name) return;
     this.season = name;
+    leafVariation.value.fromArray(LEAF_VARIATION[name] || LEAF_VARIATION.summer);
     const T = this.data.trees;
     const n = T.length / 4;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();

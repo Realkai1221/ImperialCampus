@@ -265,7 +265,7 @@ function addTotems(world, data, parts, group) {
 
 /** Stone planters with greenery: a ring of them in Dalby Court and a line along the edge of Queen's Lawn. */
 function addPlanters(world, data, parts) {
-  const spots = [];
+  const spots = [], shrubs = [];
   const court = (data.labels || []).find((l) => l.n === 'Courtyard');
   if (court) for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; spots.push([court.x + Math.cos(a) * 9, court.z + Math.sin(a) * 9, a + Math.PI / 2]); }
   const lawnLabel = (data.labels || []).find((l) => l.n === "Queen's Lawn");
@@ -291,11 +291,14 @@ function addPlanters(world, data, parts) {
     const g = world.heightAt(x, z);
     parts.push(part(BOX, '#cfc7b6', { x, y: g + 0.3, z, ry: a, sx: 2.4, sy: 0.6, sz: 0.9 }));
     parts.push(part(BOX, '#e1dbcd', { x, y: g + 0.62, z, ry: a, sx: 2.5, sy: 0.06, sz: 1.0 }));
-    parts.push(part(BOX, '#4f7a3a', { x, y: g + 0.78, z, ry: a, sx: 2.1, sy: 0.3, sz: 0.62 }));
+    parts.push(part(BOX, '#4a3d30', { x, y: g + 0.64, z, ry: a, sx: 2.1, sy: 0.06, sz: 0.62 })); // the soil
+    // a low clipped shrub filling the planter, with three rounder ones rising out of it
+    for (const o of [-0.75, -0.25, 0.25, 0.75]) shrubs.push([x + Math.sin(a + Math.PI / 2) * o, g + 0.6, z + Math.cos(a + Math.PI / 2) * o, 0.42, '#4f7a3a']);
     for (const o of [-0.6, 0.15, 0.75]) {
-      parts.push(part(BOX, o > 0.5 ? '#6b9a4c' : '#5c8a42', { x: x + Math.sin(a + Math.PI / 2) * o, y: g + 1.0, z: z + Math.cos(a + Math.PI / 2) * o, ry: a + o, sx: 0.5, sy: 0.4, sz: 0.5 }));
+      shrubs.push([x + Math.sin(a + Math.PI / 2) * o, g + 0.95, z + Math.cos(a + Math.PI / 2) * o, 0.34, o > 0.5 ? '#6b9a4c' : '#5c8a42']);
     }
   }
+  world.addShrubs(shrubs);
 }
 
 /** Bessemer Building's bright pink box on the roof above its Dalby Court entrance. */
