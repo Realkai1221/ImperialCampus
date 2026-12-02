@@ -513,6 +513,7 @@ async function main() {
     world.setSky(env.uniforms);
     world.setWet(Math.max(0, env.wet));
     world.updateLamps(camera.position, dt);
+    world.updateLeaves(dt, env.sun);
     world.animate(now / 1000, env.night);
     if ((matTimer -= dt) <= 0) { matTimer = 2; env.setupMaterials(scene); } // e.g. other students joining
 

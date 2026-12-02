@@ -298,6 +298,11 @@ function leafCrownGeometry(v, cards, half) {
   return geo;
 }
 
+// wind and sun for the leaves, set every frame by World.updateLeaves
+const leafUniforms = {
+  uWindTime: { value: 0 }, uSunDirW: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(0, 0, 0) },
+};
+
 // how far a card's tint moves its colour, per season (autumn crowns mix reds, oranges and yellows)
 const leafVariation = { value: new THREE.Vector3(0.06, 0.05, -0.04) };
 const LEAF_VARIATION = {
@@ -307,12 +312,20 @@ const LEAF_VARIATION = {
 const leafColourShader = (variation) => (shader) => {
   leafCardShader(shader);
   shader.uniforms.uLeafVar = variation;
+  shader.uniforms.uSunDirW = leafUniforms.uSunDirW;
+  shader.uniforms.uSunCol = leafUniforms.uSunCol;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float tint;\nvarying float vTint;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTint = tint;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform vec3 uLeafVar;\nvarying float vTint;')
-    .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= max(vec3(0.2), 1.0 + vTint * uLeafVar);');
+    .replace('#include <common>', '#include <common>\nuniform vec3 uLeafVar, uSunDirW, uSunCol;\nvarying float vTint;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= max(vec3(0.2), 1.0 + vTint * uLeafVar);')
+    // sunlight through the leaves when you look towards the sun past them
+    .replace('#include <opaque_fragment>', `{
+    float through = max(dot(normalize(-vViewPosition), normalize((viewMatrix * vec4(uSunDirW, 0.0)).xyz)), 0.0);
+    outgoingLight += diffuseColor.rgb * uSunCol * (pow(through, 4.0) * 0.3);
+  }
+  #include <opaque_fragment>`);
 };
 
 /** Leaf cards over the faces of a unit box (x and z -0.5..0.5, y 0..1), for hedges round a dark core. */
@@ -366,14 +379,23 @@ function leafBoxGeometry(cards, half) {
 
 /** Turn each card towards the viewer (or, in a shadow map, towards the sun), sized by the crown's scale. */
 function leafCardShader(shader) {
+  shader.uniforms.uWindTime = leafUniforms.uWindTime;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute vec2 corner;')
+    .replace('#include <common>', '#include <common>\nattribute vec2 corner;\nuniform float uWindTime;')
     .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
   float cardScale = 1.0;
   #ifdef USE_INSTANCING
     mvPosition = instanceMatrix * mvPosition;
     cardScale = min(length(instanceMatrix[0].xyz), min(length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)));
   #endif
+  // a gentle sway, more towards the top of a crown, and a quicker flutter card by card (the shadows move with them)
+  {
+    vec3 p = mvPosition.xyz;
+    float up = clamp(transformed.y * 0.5 + 0.5, 0.0, 1.0), t = uWindTime;
+    vec2 sway = vec2(sin(t * 1.1 + p.x * 0.21 + p.z * 0.17), cos(t * 0.9 + p.z * 0.23 + p.x * 0.13)) * (0.018 * cardScale * up);
+    sway += vec2(sin(t * 3.7 + p.y * 3.1 + p.x * 1.3), cos(t * 4.3 + p.z * 2.7)) * (0.006 * cardScale);
+    mvPosition.xz += sway;
+  }
   mvPosition = modelViewMatrix * mvPosition;
   mvPosition.xy += corner * cardScale;
   gl_Position = projectionMatrix * mvPosition;`);
@@ -1004,15 +1026,22 @@ export class World {
     const leaves = leafAtlas();
     const leafMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
     leafMat.onBeforeCompile = leafColourShader(leafVariation);
-    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v2';
+    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v3';
     // hedges and shrubs are evergreen: the same leaves all year, with a little variation
     const shrubMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
     shrubMat.onBeforeCompile = leafColourShader({ value: new THREE.Vector3(0.07, 0.06, -0.03) });
-    shrubMat.customProgramCacheKey = () => 'imperial-leaf-shrubs-v1';
+    shrubMat.customProgramCacheKey = () => 'imperial-leaf-shrubs-v2';
     const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaves, alphaTest: 0.5, side: THREE.DoubleSide });
     leafDepth.onBeforeCompile = leafCardShader;
-    leafDepth.customProgramCacheKey = () => 'imperial-leaf-cards-depth-v1';
+    leafDepth.customProgramCacheKey = () => 'imperial-leaf-cards-depth-v2';
     return (this._leaf = { leafMat, shrubMat, leafDepth });
+  }
+
+  /** Wind time and the sun (direction towards it, and its colour times intensity) for the leaves, every frame. */
+  updateLeaves(dt, sun) {
+    leafUniforms.uWindTime.value = (leafUniforms.uWindTime.value + dt) % 3600;
+    leafUniforms.uSunDirW.value.subVectors(sun.position, sun.target.position).normalize();
+    leafUniforms.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);
   }
 
   /** Small leafy bushes (in planters and the like): `balls` holds [x, y, z, radius, colour] for each. */
