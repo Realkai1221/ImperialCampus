@@ -5,7 +5,7 @@ import { part, mergeParts, BOX, CYL, ringOf } from './geom.js';
 
 const IMPERIAL_BLUE = '#003e74';
 // entrance glass and glass doors, lit from inside after dark (Blackett's bay, the standard doors, the Library)
-const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33']);
+const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33', '#eae6dc']);
 const SKIP = new Set(["Queen's Tower"]); // hand-built landmark, no door sign
 // entrance canopies in their real colours (from photos); the rest are pale grey
 const CANOPY = {
@@ -48,6 +48,7 @@ function nameAtlas(names) {
 const ENTRANCE_STYLE = {
   'Blackett Laboratory': { shift: -4.5, kind: 'bay', doorU: 2.4, signY: 2.8 },
   'Abdus Salam Library': { kind: 'own' },
+  'Huxley Building': { kind: 'own' },
 };
 
 export function campusEntrances(world, data) {
@@ -107,6 +108,7 @@ export function campusEntrances(world, data) {
   addMainEntrance(world, data, parts, group);
   addBessemerBox(world, data, parts);
   addLibraryFins(world, data, parts, group);
+  addHuxleyEntrance(world, data, parts, group);
   addWalkways(world, data, parts);
   addEthosCanopy(world, data, parts);
   addBusinessColumns(world, data, parts);
@@ -116,7 +118,7 @@ export function campusEntrances(world, data) {
   const doors = new THREE.Mesh(mergeParts(parts.filter((g) => !LOBBY_GLASS.has(g.userData.hex))), world.propMat);
   doors.castShadow = world.quality !== 'low';
   doors.receiveShadow = true;
-  const lobbyMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffd49a', emissiveIntensity: 0 });
+  const lobbyMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffd49a', emissiveIntensity: 0.05 });
   const lobbies = new THREE.Mesh(mergeParts(glass), lobbyMat);
   lobbies.receiveShadow = true;
   const sg = new THREE.BufferGeometry();
@@ -131,7 +133,7 @@ export function campusEntrances(world, data) {
   group.add(doors, lobbies, signs);
   // after dark the lobbies glow warm behind their glass and the name signs are lit
   world.nightHooks.push((n) => {
-    lobbyMat.emissiveIntensity = n * 0.42;
+    lobbyMat.emissiveIntensity = 0.05 + n * 0.37; // lit inside by day too, faintly
     signMat.emissiveIntensity = 0.08 + 0.6 * n;
   });
   return group;
@@ -355,13 +357,109 @@ function textPlane(text, w, h, bg, fg) {
   const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `600 ${Math.round(c.height * 0.5)}px "Helvetica Neue", Arial, sans-serif`;
+  let size = Math.round(c.height * 0.5);
+  g.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`;
   if ('letterSpacing' in g) g.letterSpacing = `${Math.round(c.height * 0.1)}px`;
+  while (g.measureText(text).width > c.width * 0.88 && size > 12) { // shrink a long name to fit
+    size -= 4;
+    g.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`;
+    if ('letterSpacing' in g) g.letterSpacing = `${Math.round(size * 0.12)}px`;
+  }
   g.fillText(text, c.width / 2, c.height * 0.54);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t }));
+}
+
+// ------------------------------------------------------------------ Huxley Building: No. 180 Queen's Gate
+// From photos (Wikimedia Commons): the ground floor is set back under the concrete upper floors. North to south: a dark
+// mosaic-tiled pier, the reception window, a pier with a concrete honeycomb screen, three steps up to two blue revolving
+// doors and a glass door, and a pier carrying "180" and the blue name sign. Lights are set into the soffit.
+function addHuxleyEntrance(world, data, parts, group) {
+  const e = (data.entrances || []).find((x) => x.n === 'Huxley Building');
+  if (!e) return;
+  const c = Math.cos(e.a), s = Math.sin(e.a);
+  const base = world.heightAt(e.x + s * 2, e.z + c * 2);
+  // u along the wall (+u to the right as you face the doors, here south), v out from the wall's face
+  const at = (u, y, v) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
+  const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: e.a, sx, sy, sz }));
+  // the building's ground floor is set back 1.4 m behind columns every L/n metres (see recessedGround in geom.js, and
+  // Huxley's facade spec in build_world.py): the entrance's piers are those columns, so find them on this wall
+  let wall = null, wd = Infinity;
+  for (const w of wallsOf(data, 'Huxley Building')) {
+    if (w.L < 20 || w.ox * s + w.oz * c < 0.95) continue;
+    const t = Math.max(0, Math.min(w.L, (e.x - w.ax) * w.ux + (e.z - w.az) * w.uz));
+    const d = Math.hypot(w.ax + w.ux * t - e.x, w.az + w.uz * t - e.z);
+    if (d < wd) { wd = d; wall = w; }
+  }
+  if (!wall || wd > 3) return;
+  const n = Math.max(1, Math.round(wall.L / 6.2));
+  const cols = [];
+  for (let k = 0; k <= n; k++) {
+    const t = (wall.L * k) / n;
+    cols.push((wall.ax + wall.ux * t - e.x) * c - (wall.az + wall.uz * t - e.z) * s);
+  }
+  cols.sort((p, q) => p - q);
+  const south = cols.find((u) => u > 0.4), north = cols.filter((u) => u < south - 0.5).pop();
+  const north2 = cols.filter((u) => u < north - 0.5).pop();
+  if (south === undefined || north === undefined) return;
+  const PIER = '#33373b', BLUE = '#2456a8', GLASS = '#3b4a55', CONCRETE = '#c4c0b8', STEP = '#a19d95';
+  const FLOOR = 0.45, TOP = 4.2, R = -1.4; // floor inside, soffit height, the set-back wall
+  // piers and glass run on up behind the soffit, which is higher where the pavement slopes (and the piers stop just
+  // short of the face above, so the two never fight)
+  const HI = TOP + 1.6;
+  const pier = (u, w) => box(PIER, u, HI / 2, (R - 0.03) / 2, w, HI, -R - 0.03);
+  // piers: the honeycomb pier and the "180" pier either side of the doors, a plain one beyond the reception window
+  const sw = 1.5, hw = 2.4;
+  pier(south, sw);
+  pier(north, hw);
+  if (north2 !== undefined) pier(north2, 1.2);
+  // the doors: steps up to a landing, glass in blue frames, two revolving doors and a swing door
+  const d0 = north + hw / 2, d1 = south - sw / 2, dm = (d0 + d1) / 2, dw = d1 - d0;
+  box(STEP, dm, FLOOR / 2, (R - 0.35) / 2, dw, FLOOR, -R - 0.35);
+  box(STEP, dm, 0.15, -0.175, dw, 0.3, 0.35);
+  box(STEP, dm, 0.075, 0.175, dw, 0.15, 0.35);
+  box(GLASS, dm, (FLOOR + HI) / 2, R + 0.04, dw, HI - FLOOR, 0.06);
+  box(BLUE, dm, FLOOR + 2.55, R + 0.1, dw, 0.12, 0.08);
+  const swing = d1 - 0.6, revs = [d0 + 0.95, d0 + 2.5];
+  for (const u of [d0 + 0.05, (revs[1] + 0.72 + swing - 0.5) / 2, d1 - 0.05]) box(BLUE, u, (FLOOR + TOP) / 2, R + 0.1, 0.1, TOP - FLOOR, 0.08);
+  for (const u of revs) {
+    parts.push(part(CYL(0.72, 0.72, 2.35, 16, true), GLASS, { ...at(u, FLOOR + 1.175, R + 0.1), ry: e.a }));
+    parts.push(part(CYL(0.78, 0.78, 0.2, 16), BLUE, { ...at(u, FLOOR + 2.45, R + 0.1), ry: e.a }));
+    box('#9aa3ab', u, FLOOR + 1.1, R + 0.1, 0.04, 2.2, 1.4); // a door wing, seen through the drum
+    for (const du of [-0.7, 0.7]) box(BLUE, u + du, FLOOR + 1.2, R + 0.18, 0.08, 2.4, 0.08); // the drum's blue edges
+  }
+  box('#9aa3ab', swing - 0.3, FLOOR + 1.1, R + 0.12, 0.04, 0.5, 0.04);
+  // the steel handrail down the middle of the steps
+  const hr = (revs[1] + swing) / 2;
+  for (const v of [-0.6, 0.3]) { const y0 = v < -0.35 ? FLOOR : 0.15, y1 = FLOOR + 0.94; box('#b9bec2', hr, (y0 + y1) / 2, v, 0.05, y1 - y0, 0.05); }
+  box('#b9bec2', hr, FLOOR + 0.92, -0.15, 0.05, 0.05, 0.95);
+  // the honeycomb screen: a grid of concrete ribs on the face of its pier, a stone ledge in front
+  const hy0 = 0.6, hh = 2.6, hsw = 1.7;
+  for (let k = 0; k <= 6; k++) box(CONCRETE, north - hsw / 2 + (hsw * k) / 6, hy0 + hh / 2, 0.05, 0.07, hh, 0.12);
+  for (let k = 0; k <= 9; k++) box(CONCRETE, north, hy0 + (hh * k) / 9, 0.05, hsw, 0.07, 0.12);
+  box('#a7a39b', north - 0.6, 0.22, 0.45, hw + 1.6, 0.44, 0.9);
+  // the reception window to the north, on a dark plinth
+  if (north2 !== undefined) {
+    const r0 = north2 + 0.6, r1 = north - hw / 2, rm = (r0 + r1) / 2, rw = r1 - r0;
+    box(PIER, rm, FLOOR / 2, R + 0.1, rw, FLOOR, 0.2);
+    box(GLASS, rm, (FLOOR + HI) / 2, R + 0.04, rw, HI - FLOOR, 0.06);
+    for (const u of [r0 + 0.05, rm, r1 - 0.05]) box(BLUE, u, (FLOOR + TOP) / 2, R + 0.1, 0.1, TOP - FLOOR, 0.08);
+    box(BLUE, rm, FLOOR + 2.3, R + 0.1, rw, 0.1, 0.08);
+  }
+  // round lights in the soffit
+  for (const u of [d0 + 1, dm, d1 - 1, north - 3.4, north - 5.4]) parts.push(part(CYL(0.16, 0.16, 0.05, 12), '#eae6dc', { ...at(u, TOP - 0.03, R / 2), ry: e.a }));
+  // "180" and the name sign on the south pier
+  const sign = textPlane('Huxley Building', 1.3, 0.42, IMPERIAL_BLUE, '#ffffff');
+  const num = textPlane('180', 0.7, 0.32, PIER, '#ffffff');
+  for (const [m, y] of [[sign, 1.8], [num, 2.7]]) {
+    const p = at(south, y, 0.012);
+    m.position.set(p.x, p.y, p.z);
+    m.rotation.y = e.a;
+    m.receiveShadow = true;
+    group.add(m);
+  }
 }
 
 // ------------------------------------------------------------------ Central Library: the teal fin tower over the entrance

@@ -178,6 +178,12 @@ DEFAULT_LEVELS = {
     "bandstand": 1, "roof": 1, "construction": 3,
 }
 NO_WINDOWS = {"garage", "garages", "shed", "roof", "kiosk", "hut", "service", "bandstand", "toilets", "carport"}
+# Main entrances that OpenStreetMap does not mark, in the local frame (metres from Queen's Tower, +x east, +z south),
+# placed from photos on Wikimedia Commons. Without one, a building's door goes on the side nearest Queen's Lawn.
+ENTRANCE_AT = {
+    "Huxley Building": (-180.2, -42.7),  # No. 180 Queen's Gate, about 43 m south of the building's north corner
+}
+
 # Lecture-dash targets are named buildings on campus, minus these (halls of residence are also left out).
 NOT_DASH = {"Goethe Institute", "Pepperdine University", "Rector's Residence", "Imperial Innovations", "Ethos Gym",
             "Imperial College Early Years Education Centre"}
@@ -786,6 +792,8 @@ def main():
                             score = 0 if kind == "main" else 1
                             if best is None or score < best[0]:
                                 best = (score, ex, ez)
+                    if name in ENTRANCE_AT:
+                        best = (-1, *ENTRANCE_AT[name])
                     if best is None:
                         bd = None
                         for i in range(len(outer)):
