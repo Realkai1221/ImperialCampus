@@ -170,8 +170,19 @@ export function terrainSurfaces(shader, low) {
     float green = smoothstep(0.012, 0.05, c.g - max(c.r, c.b));
     if (fade < 0.01) { diffuseColor.rgb = c * (0.9 + 0.2 * gNoise(w * 0.16 + green * 3.0)); } else {
     float n = gNoise(w * 0.16) * 0.5 + gNoise(w * 0.85) * 0.32 + gNoise(w * 5.0) * 0.18 * fade;
-    float blades = (gHash(floor(w * 16.0)) - 0.5) * fade;
-    vec3 grass = c * (0.8 + 0.36 * n + blades * 0.12);
+    // blades: thin streaks about 1.5 cm wide and 7 cm long, leaning a different way in each clump, shown only where a
+    // blade still covers a few pixels (so they never shimmer); further off, the clumps themselves
+    vec2 cl = floor(w * 3.0 + gNoise(w * 1.3) * 0.8);
+    float ba = gHash(cl) * 6.2832;
+    vec2 rw = mat2(cos(ba), sin(ba), -sin(ba), cos(ba)) * w;
+    float pxw = max(length(fwidth(w)), 1e-4);
+    float near = 1.0 - smoothstep(0.006, 0.02, pxw);
+    float blade = gHash(floor(rw * vec2(66.0, 14.0)) + cl * 7.0) - 0.5;
+    float clump = gNoise(w * 2.4 + 31.0) - 0.5;
+    float blades = (blade * 1.6 * near + clump * 0.8) * fade;
+    vec3 grass = c * (0.8 + 0.36 * n + blades * 0.14);
+    // clover and darker, lusher patches
+    grass *= mix(vec3(1.0), vec3(0.86, 0.95, 0.82), smoothstep(0.62, 0.8, gNoise(w * 0.55 + 11.0)) * fade);
     grass *= mix(vec3(1.0), vec3(1.06, 1.02, 0.86), smoothstep(0.6, 0.85, gNoise(w * 0.045 + 5.0)) * 0.7); // drier patches
     vec3 hard = c * (0.94 + 0.1 * gNoise(w * 0.7) + (gHash(floor(w * 20.0)) - 0.5) * 0.07 * fade);
     diffuseColor.rgb = mix(hard, grass, green);

@@ -838,7 +838,7 @@ export class World {
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     const mat = new THREE.MeshLambertMaterial({ map: tex });
     mat.onBeforeCompile = (shader) => terrainSurfaces(shader, this.quality === 'low');
-    mat.customProgramCacheKey = () => `imperial-terrain-v1-${this.quality === 'low' ? 'low' : 'full'}`;
+    mat.customProgramCacheKey = () => `imperial-terrain-v2-${this.quality === 'low' ? 'low' : 'full'}`;
     const mesh = new THREE.Mesh(g, mat);
     mesh.renderOrder = -100;
     mesh.receiveShadow = true;
