@@ -114,6 +114,7 @@ export function campusEntrances(world, data) {
   addBusinessColumns(world, data, parts);
   addTotems(world, data, parts, group);
   addPlanters(world, data, parts);
+  addSherfieldFront(world, data, parts);
   const glass = parts.filter((g) => LOBBY_GLASS.has(g.userData.hex));
   const doors = new THREE.Mesh(mergeParts(parts.filter((g) => !LOBBY_GLASS.has(g.userData.hex))), world.propMat);
   doors.castShadow = world.quality !== 'low';
@@ -374,6 +375,54 @@ function textPlane(text, w, h, bg, fg) {
   t.anisotropy = 8;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t }));
 }
+
+// ------------------------------------------------------------------ Sherfield's front on Dangoor Plaza and Queen's Lawn
+// From photos (Commons): raised beds of shrubs and flowers in granite kerbs along the colonnade, a concrete
+// table-tennis table out on the paving, and the café's blue parasols at the Library end.
+function addSherfieldFront(world, data, parts) {
+  const w = wallsOf(data, 'Sherfield Building').filter((x) => x.L > 60 && x.oz > 0.9).sort((p, q) => q.L - p.L)[0];
+  if (!w) return;
+  const a = Math.atan2(w.ox, w.oz);
+  // t along the wall from its east end, v out from it; heights from the paving there
+  const at = (t, y, v) => { const x = w.ax + w.ux * t + w.ox * v, z = w.az + w.uz * t + w.oz * v; return { x, y: world.heightAt(x, z) + y, z }; };
+  const box = (hex, t, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(t, y, v), ry: a, sx, sy, sz }));
+  const tOfX = (x) => (x - w.ax) / w.ux;
+  const t0 = Math.max(2, tOfX(22)), tCafe = tOfX(-44), t1 = tOfX(-62);
+  const shrubs = [];
+  const greens = ['#4f7a3a', '#5c8a42', '#6b9a4c', '#55803e', '#7a8f3a'];
+  const flowers = ['#8f86b8', '#c8b14a', '#b9667a', '#e3e0d6'];
+  let n = 0;
+  for (let s0 = t0; s0 + 6 < tCafe; s0 += 14.5) {
+    const len = Math.min(11.5, tCafe - s0), tm = s0 + len / 2;
+    box('#8e8c87', tm, 0.22, 1.25, len, 0.44, 1.8);          // granite kerb
+    box('#4a3d30', tm, 0.45, 1.25, len - 0.3, 0.03, 1.5);    // soil
+    for (let t = s0 + 0.6; t < s0 + len - 0.4; t += 0.95) {
+      for (const [v, r] of [[0.75, 0.55], [1.65, 0.42]]) {
+        const p = at(t + (n % 3) * 0.12, 0.62, v), k = n++;
+        shrubs.push([p.x, p.y, p.z, r * (0.85 + 0.3 * ((k * 37) % 10) / 10), k % 7 === 3 ? flowers[k % 4] : greens[k % 5]]);
+      }
+    }
+  }
+  world.addShrubs(shrubs);
+  // the table-tennis table, out on the paving opposite Queen's Tower's lions
+  const tt = tOfX(-13);
+  box('#9b978f', tt - 0.9, 0.36, 3.9, 0.3, 0.72, 1.2);
+  box('#9b978f', tt + 0.9, 0.36, 3.9, 0.3, 0.72, 1.2);
+  box('#2f5d48', tt, 0.75, 3.9, 2.74, 0.06, 1.525);
+  box('#e8e8e4', tt, 0.785, 3.9, 2.74, 0.005, 0.04);
+  box('#d6d6d2', tt, 0.86, 3.9, 0.03, 0.15, 1.68);
+  // café tables under blue parasols at the Library end
+  for (const t of [tCafe + 2.5, tCafe + 6.5, tCafe + 10.5, tCafe + 14.5]) {
+    if (t > t1) break;
+    const p = at(t, 0, 3.4);
+    parts.push(part(CYL(0.03, 0.03, 2.4, 6), '#d9d9d6', { ...p, y: p.y + 1.2 }));
+    parts.push(part(PARASOL, '#2c6db5', { ...p, y: p.y + 2.45, ry: a + Math.PI / 4 }));
+    parts.push(part(CYL(0.4, 0.4, 0.04, 14), '#c9c9c4', { ...p, y: p.y + 0.74 }));
+    parts.push(part(CYL(0.04, 0.04, 0.72, 6), '#8a8a86', { ...p, y: p.y + 0.36 }));
+    for (const sd of [-1, 1]) box('#7c7f84', t + sd * 0.75, 0.45, 3.4, 0.42, 0.04, 0.42);
+  }
+}
+const PARASOL = new THREE.ConeGeometry(1.45, 0.55, 4, 1);
 
 // ------------------------------------------------------------------ Huxley Building: No. 180 Queen's Gate
 // From photos (Wikimedia Commons): the ground floor is set back under the concrete upper floors. North to south: a dark

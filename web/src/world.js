@@ -457,6 +457,15 @@ const PROPS = {
     part(BOX, '#585b60', { x: 0.33, y: 0.39, sx: 0.05, sy: 0.78, sz: 0.05 }),
     part(BOX, '#585b60', { y: 0.78, sx: 0.71, sy: 0.05, sz: 0.05 }),
   ]),
+  // round Queen's Lawn and Dangoor Plaza: black heritage posts with a globe lantern (from photos)
+  lampH: () => mergeParts([
+    part(CYL(0.15, 0.2, 0.85, 10), '#1e2023', { y: 0.425 }),
+    part(CYL(0.19, 0.19, 0.08, 10), '#1e2023', { y: 0.9 }),
+    part(CYL(0.055, 0.075, 2.75, 8), '#1e2023', { y: 2.3 }),
+    part(CYL(0.13, 0.07, 0.22, 10), '#1e2023', { y: 3.72 }),
+    part(CYL(0.06, 0.2, 0.16, 10), '#1e2023', { y: 4.33 }),
+    part(CYL(0.015, 0.04, 0.3, 6), '#1e2023', { y: 4.55 }),
+  ]),
   lamp: () => mergeParts([
     part(CYL(0.05, 0.08, 5.2, 6), '#2b2e34', { y: 2.6 }),
     part(CYL(0.13, 0.15, 0.5, 8), '#2b2e34', { y: 0.25 }),
@@ -490,6 +499,12 @@ const PROPS = {
     part(CYL(1.45, 1.45, 0.05, 16), '#6b9cc1', { y: 0.53 }),
     part(CYL(0.16, 0.22, 1.3, 8), '#cfc7b6', { y: 0.9 }),
   ]),
+};
+
+// the part of each kind of lamp that lights up: where it sits on the post, and its shape
+const LAMP_HEADS = {
+  lamp: { off: [0, 4.94, 0.5], geo: new THREE.BoxGeometry(0.34, 0.22, 0.34) },
+  lampH: { off: [0, 4.02, 0], geo: new THREE.SphereGeometry(0.23, 12, 8) },
 };
 
 // a flat disc lying on the ground, for pools of lamplight
@@ -745,10 +760,12 @@ export class World {
         }
       }
     }
-    const order = ['base', 'area1', 'area2', 'area3', 'area4', 'pave', 'road', 'mark', 'path'];
+    const order = ['base', 'area1', 'area2', 'area3', 'area4', 'pave', 'road', 'mark', 'path', 'plaza'];
     order.forEach((name, i) => {
       if (layers[name]) this.group.add(layers[name].mesh(this.flatMat, -120 + i));
     });
+    // squares laid in their own material (Dangoor Plaza's charcoal blocks), over the paths that cross them
+    if (T) for (const a of d.areas) if (a.u) { R('plaza').surface = a.u; R('plaza').poly(a.r.map(ringOf), 0.1, rgb(a.c)); }
     if (!T) return;
     this.group.add(this.buildTerrainMesh());
     // kerbs, yellow lines and crossings (painted into the markings layer)
@@ -1162,50 +1179,57 @@ export class World {
     const F = this.data.furniture;
     const kinds = this.data.furnitureKinds;
     const byKind = new Map();
+    const qt = this.data.landmarks.queensTower;
     for (let i = 0; i < F.length; i += 4) {
-      const kind = kinds[F[i]];
+      let kind = kinds[F[i]];
+      if (kind === 'lamp' && qt && Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z) < 75) kind = 'lampH';
+      // the stone lions by Queen's Tower are drawn with the tower (queenstower.js)
+      if (kind === 'statue' && qt && Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z) < 30) continue;
       if (!byKind.has(kind)) byKind.set(kind, []);
       byKind.get(kind).push([F[i + 1], F[i + 2], F[i + 3]]);
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
     const Y = new THREE.Vector3(0, 1, 0);
     const high = this.quality !== 'low';
+    const lampAt = [];
     for (const [kind, list] of byKind) {
       const make = PROPS[kind];
       if (!make) continue;
       const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
       list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.heightAt(x, z), z), q.setFromAxisAngle(Y, a), s)));
-      mesh.castShadow = high && kind !== 'lamp' && kind !== 'bikerack';
+      mesh.castShadow = high && kind !== 'lamp' && kind !== 'lampH' && kind !== 'bikerack';
       this.skipFarShadow(mesh);
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.group.add(mesh);
-      if (kind === 'lamp') {
-        const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.22, 0.34), this.lampHeadMat, list.length);
+      if (LAMP_HEADS[kind]) {
+        const { off: o, geo } = LAMP_HEADS[kind];
+        const heads = new THREE.InstancedMesh(geo, this.lampHeadMat, list.length);
         const off = new THREE.Vector3();
-        const glowPos = new Float32Array(list.length * 3);
-        const pools = new THREE.InstancedMesh(LAMP_POOL_GEO, this.lampPoolMat, list.length);
         list.forEach(([x, z, a], j) => {
-          off.set(0, 4.94, 0.5).applyAxisAngle(Y, a);
+          off.set(...o).applyAxisAngle(Y, a);
           const g0 = this.heightAt(x, z);
           heads.setMatrixAt(j, m.compose(p.set(x + off.x, g0 + off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
-          glowPos.set([x + off.x, g0 + off.y - 0.15, z + off.z], j * 3);
-          const px = x + off.x, pz = z + off.z;
-          pools.setMatrixAt(j, m.compose(p.set(px, this.heightAt(px, pz) + 0.14, pz), q.identity(), _poolScale));
+          lampAt.push([x + off.x, g0 + off.y - 0.15, z + off.z]);
         });
         heads.computeBoundingSphere();
         this.group.add(heads);
-        // at night: a soft glow round each lamp and a pool of light on the pavement under it
-        const gg = new THREE.BufferGeometry();
-        gg.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
-        this.lampGlow = new THREE.Points(gg, this.lampGlowMat);
-        this.lampHeads = glowPos; // for the glints on wet ground
-        this.lampGlow.visible = false;
-        pools.computeBoundingSphere();
-        pools.visible = false;
-        this.lampPools = pools;
-        this.group.add(this.lampGlow, pools);
       }
+    }
+    if (lampAt.length) {
+      // at night: a soft glow round each lamp and a pool of light on the pavement under it
+      const glowPos = new Float32Array(lampAt.flat());
+      const pools = new THREE.InstancedMesh(LAMP_POOL_GEO, this.lampPoolMat, lampAt.length);
+      lampAt.forEach(([px, , pz], j) => pools.setMatrixAt(j, m.compose(p.set(px, this.heightAt(px, pz) + 0.14, pz), q.identity(), _poolScale)));
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
+      this.lampGlow = new THREE.Points(gg, this.lampGlowMat);
+      this.lampHeads = glowPos; // for the glints on wet ground
+      this.lampGlow.visible = false;
+      pools.computeBoundingSphere();
+      pools.visible = false;
+      this.lampPools = pools;
+      this.group.add(this.lampGlow, pools);
     }
   }
 
@@ -1273,9 +1297,10 @@ export class World {
     if (best) this.col.remove(best.p);
   }
 
-  /** A square walkable surface at height y (rotated by `a`), optionally with a hole of radius coreR. */
-  addPlatform({ x, z, a = 0, half, y, minY = -Infinity, coreR = 0 }) {
-    this.platforms.push({ x, z, c: Math.cos(a), s: Math.sin(a), half, y, minY, coreR });
+  /** A walkable surface at height y (rotated by `a`): a square of `half`, or a rectangle of hu by hv, optionally with
+   *  a hole of radius coreR. */
+  addPlatform({ x, z, a = 0, half, hu = half, hv = half, y, minY = -Infinity, coreR = 0 }) {
+    this.platforms.push({ x, z, c: Math.cos(a), s: Math.sin(a), hu, hv, y, minY, coreR });
   }
 
   groundAt(x, z, y) {
@@ -1284,7 +1309,7 @@ export class World {
       if (y < p.minY || p.y > y + STEP_UP) continue;
       const dx = x - p.x, dz = z - p.z;
       const u = dx * p.c + dz * p.s, v = -dx * p.s + dz * p.c;
-      if (Math.abs(u) > p.half || Math.abs(v) > p.half) continue;
+      if (Math.abs(u) > p.hu || Math.abs(v) > p.hv) continue;
       if (p.coreR && dx * dx + dz * dz < p.coreR * p.coreR) continue;
       if (p.y > g) g = p.y;
     }

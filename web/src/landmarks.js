@@ -1,8 +1,9 @@
-// Hand-built landmarks: Queen's Tower, the Royal Albert Hall and the Albert Memorial.
+// Hand-built landmarks: Queen's Tower (queenstower.js), the Royal Albert Hall and the Albert Memorial.
 // Stylised, roughly to scale. Positions and footprints come from OpenStreetMap (world.json "landmarks").
 import * as THREE from 'three';
 import { BuildingBuilder, part, mergeParts, BOX, CYL, rgb, ringArea } from './geom.js';
 import { campusEntrances } from './campus.js';
+import { buildQueensTower } from './queenstower.js';
 // (rgb is used for the Albert Hall's brick, frieze and dome colours)
 
 const STONE = '#e3dac7';
@@ -10,7 +11,6 @@ const STONE_LIGHT = '#ece5d6';
 const STONE_DARK = '#cfc5af';
 const COPPER = '#6fa68f';
 const GOLD = '#c9a54a';
-const SLOT = '#34333a';
 const HEMI = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
 const SPHERE = new THREE.SphereGeometry(1, 14, 10);
 const CONE4 = new THREE.ConeGeometry(1, 1, 4, 1);
@@ -27,56 +27,6 @@ function squareRing(x, z, a, half) {
   const c = Math.cos(a), s = Math.sin(a);
   const pts = [[-half, -half], [half, -half], [half, half], [-half, half]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]);
   return ringArea(pts) < 0 ? pts.reverse() : pts;
-}
-
-function circleRing(x, z, r, n = 16) {
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const t = (i / n) * Math.PI * 2;
-    pts.push([x + Math.cos(t) * r, z + Math.sin(t) * r]);
-  }
-  return ringArea(pts) < 0 ? pts.reverse() : pts;
-}
-
-// ------------------------------------------------------------------ Queen's Tower (87.5 m, Portland stone, copper dome)
-function queensTower(L, world) {
-  const p = [];
-  p.push(part(BOX, STONE_DARK, { y: 2, sx: 16, sy: 4, sz: 16 }));
-  p.push(part(BOX, STONE, { y: 29, sx: 14, sy: 50, sz: 14 }));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    p.push(part(BOX, STONE_LIGHT, { x: sx * 6.6, y: 31, z: sz * 6.6, sx: 2.2, sy: 62, sz: 2.2 }));
-    p.push(part(BOX, STONE_LIGHT, { x: sx * 7.1, y: 68, z: sz * 7.1, sx: 1.8, sy: 4, sz: 1.8 }));
-    p.push(part(CONE8, COPPER, { x: sx * 7.1, y: 71.6, z: sz * 7.1, sx: 1.1, sy: 3.2, sz: 1.1 }));
-  }
-  for (let k = 0; k < 4; k++) {
-    const a = (k * Math.PI) / 2;
-    const fx = Math.sin(a), fz = Math.cos(a);
-    for (const y of [17, 31, 44]) {
-      for (const off of [-2.8, 2.8]) {
-        p.push(part(BOX, SLOT, { x: fx * 7.02 + fz * off, z: fz * 7.02 - fx * off, y, ry: a, sx: 1.1, sy: 6.5, sz: 0.2 }));
-      }
-    }
-    for (const off of [-2.9, 2.9]) {
-      p.push(part(BOX, SLOT, { x: fx * 6.33 + fz * off, z: fz * 6.33 - fx * off, y: 59.5, ry: a, sx: 2.5, sy: 8, sz: 0.2 }));
-    }
-    p.push(part(BOX, STONE_LIGHT, { x: fx * 7.75, z: fz * 7.75, y: 66.5, ry: a, sx: 16, sy: 1.0, sz: 0.3 }));
-  }
-  p.push(part(BOX, STONE_LIGHT, { y: 60, sx: 12.6, sy: 12, sz: 12.6 }));
-  p.push(part(BOX, STONE_DARK, { y: 65.6, sx: 16, sy: 0.8, sz: 16 }));
-  p.push(part(CYL(5.4, 5.6, 4, 16), STONE_LIGHT, { y: 68 }));
-  p.push(part(HEMI, COPPER, { y: 70, sx: 5.4, sy: 7.3, sz: 5.4 }));
-  p.push(part(CYL(1.5, 1.7, 4, 12), COPPER, { y: 79.3 }));
-  p.push(part(HEMI, COPPER, { y: 81.3, sx: 1.6, sy: 1.9, sz: 1.6 }));
-  p.push(part(CYL(0.12, 0.2, 4.3, 6), GOLD, { y: 85.35 }));
-  const mesh = meshOf(mergeParts(p));
-  const base = world.groundUnder(squareRing(L.x, L.z, L.a, 8)).min;
-  L.base = base;
-  mesh.position.set(L.x, base, L.z);
-  mesh.rotation.y = -L.a;
-  // gallery at the top of the belfry: walkable, with the dome as an obstacle
-  world.addPlatform({ x: L.x, z: L.z, a: L.a, half: 7.6, y: base + 66, minY: base + 58, coreR: 0 });
-  world.addCollider(circleRing(L.x, L.z, 5.9, 16), base + 60, base + 100);
-  return mesh;
 }
 
 // ------------------------------------------------------------------ Royal Albert Hall (brick drum, frieze, glass-and-iron dome)
@@ -260,7 +210,7 @@ function beitGate(L, world) {
 export function buildLandmarks(world, data) {
   const group = new THREE.Group();
   const L = data.landmarks || {};
-  if (L.queensTower) group.add(queensTower(L.queensTower, world));
+  if (L.queensTower) group.add(buildQueensTower(L.queensTower, world));
   if (L.albertHall) albertHall(L.albertHall, world);
   if (L.albertMemorial) group.add(albertMemorial(L.albertMemorial, world));
   if (L.rsmEntrance) group.add(rsmEntrance(L.rsmEntrance, world));

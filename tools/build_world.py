@@ -65,7 +65,9 @@ FACADE_SPECS = {
                            "fc": "#e4e8e8", "f": 3.8, "stacks": 6, "sw": 2.6, "sh": 5},
     # long glass curtain walls with white floor bands, buff ribbed end blocks, glazed ground floor
     "Sherfield Building": {"c": "#e4e4e0", "c2": "#e1e2de", "bay": 1.5, "ww": 1.0, "y0": 0.3, "y1": 0.95, "mul": 2, "pm": 0,
-                           "fc": "#5a6066", "gm": 1, "f": 3.9, "blank": 22, "ec": "#cdbfa5"},
+                           "fc": "#5a6066", "gm": 1, "f": 3.9, "blank": 22, "ec": "#cdbfa5",
+                           # the ground floor stands back behind white columns (photos from Queen's Lawn)
+                           "recess": 2.2, "gh": 4.3, "cs": 7.4, "cc": "#e9e9e5", "soffit": "#deded9"},
     # buff ribbed concrete with narrow full-height slit windows, a glazed top storey
     "Abdus Salam Library": {"c": "#cbc4b6", "c2": "#c3bcae", "bay": 1.25, "ww": 0.16, "y0": 0.06, "y1": 0.96, "mul": 0,
                             "pm": 2, "fc": "#3d4246", "gm": 1, "tm": 2, "f": 4.2},
@@ -182,6 +184,12 @@ NO_WINDOWS = {"garage", "garages", "shed", "roof", "kiosk", "hut", "service", "b
 # placed from photos on Wikimedia Commons. Without one, a building's door goes on the side nearest Queen's Lawn.
 ENTRANCE_AT = {
     "Huxley Building": (-180.2, -42.7),  # No. 180 Queen's Gate, about 43 m south of the building's north corner
+}
+
+# Paved squares laid in something other than plain paving: name -> (surface code, colour). From photos (Commons):
+# Dangoor Plaza, north of Queen's Tower, is small charcoal concrete blocks in a running bond.
+AREA_SURFACE = {
+    "Dangoor Plaza": (6, "#7b7a77"),
 }
 
 # Lecture-dash targets are named buildings on campus, minus these (halls of residence are also left out).
@@ -1047,8 +1055,12 @@ def main():
             kind = "track"
         if not kind:
             continue
+        special = AREA_SURFACE.get(t.get("name")) if kind == "paved" else None
         for p in polys_of(e):
-            areas.append({"k": AREA_KIND.index(kind), "r": [flat(r) for r in p]})
+            rec = {"k": AREA_KIND.index(kind), "r": [flat(r) for r in p]}
+            if special:
+                rec["u"], rec["c"] = special  # laid in its own material, over the paths that cross it
+            areas.append(rec)
             area_polys[kind].append(p)
             if t.get("name") and kind in ("park", "grass", "paved", "garden", "water"):
                 cx, cz = centroid(p[0])
