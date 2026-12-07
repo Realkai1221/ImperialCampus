@@ -276,15 +276,26 @@ function addPlanters(world, data, parts) {
     if (lawn) {
       const ring = ringOf(lawn.r[0]);
       let carry = 8;
+      const hedge = [];
       for (let i = 0; i < ring.length; i++) {
         const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
         const L = Math.hypot(bx - ax, bz - az);
         if (L < 0.5) continue;
         const ux = (bx - ax) / L, uz = (bz - az) / L;
+        if (-ux > 0.9) {
+          // the south edge, on Imperial College Road: a low clipped hedge all along it (Street View), not planters
+          const n = Math.max(1, Math.round(L / 2));
+          for (let k = 0; k < n; k++) {
+            const t = (L * (k + 0.5)) / n, x = ax + ux * t + uz * 0.7, z = az + uz * t - ux * 0.7;
+            hedge.push([x, world.surfaceAt(x, z) - 0.05, z, Math.atan2(-uz, ux), L / n + 0.2, 0.95, 0.8]);
+          }
+          continue;
+        }
         let d = carry;
         for (; d < L; d += 16) spots.push([ax + ux * d + uz * 1.5, az + uz * d - ux * 1.5, Math.atan2(ux, uz)]);
         carry = d - L;
       }
+      world.addHedgePieces(hedge);
     }
   }
   for (const [x, z, a] of spots) {

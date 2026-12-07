@@ -1110,6 +1110,30 @@ export class World {
     leafUniforms.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);
   }
 
+  /** Clipped hedges added by campus details: pieces [x, y, z, angle, length, height, thickness], leaf cards round a
+   *  dark core like the mapped hedges (buildBarriers). */
+  addHedgePieces(pieces) {
+    if (!pieces.length) return;
+    const low = this.quality === 'low';
+    const { shrubMat, leafDepth } = this.leafMaterials();
+    const core = [];
+    const hm = new THREE.InstancedMesh(leafBoxGeometry(low ? 14 : 30, 0.55), shrubMat, pieces.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), greens = ['#4f7a3a', '#55803e', '#4a7336', '#5a8443'];
+    pieces.forEach(([x, y, z, a, l, h, t], i) => {
+      hm.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromAxisAngle(Y, a), sc.set(l, h, t)));
+      hm.setColorAt(i, col.set(greens[Math.floor(hash(i, 9) * greens.length)]).multiplyScalar(1.25));
+      core.push(part(BOX, '#3b5c2e', { x, y: y + (h - 0.1) / 2, z, ry: a, sx: l, sy: h - 0.1, sz: Math.max(0.2, t - 0.2) }));
+    });
+    hm.customDepthMaterial = leafDepth;
+    hm.castShadow = !low;
+    hm.receiveShadow = true;
+    hm.computeBoundingSphere();
+    const cm = new THREE.Mesh(mergeParts(core), this.propMat);
+    cm.receiveShadow = true;
+    this.group.add(hm, cm);
+  }
+
   /** Small leafy bushes (in planters and the like): `balls` holds [x, y, z, radius, colour] for each. */
   addShrubs(balls) {
     if (!balls.length) return null;
