@@ -391,6 +391,28 @@ function dalbyCourt(world, data, d) {
       if (t < -0.05 || t > 1.05) return false;
       return Math.abs(((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L) < W + 2.5;
     }));
+    // the walkway's name over its door into EEE from the court, white on Imperial blue like the building signs
+    {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = '#003e74'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 84px "Helvetica Neue", Arial, sans-serif';
+      if ('letterSpacing' in g) g.letterSpacing = '6px';
+      g.fillText('Sherfield Walkway', c.width / 2, c.height / 2 + 4);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.45),
+        new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.08 }));
+      const signMat = sign.material;
+      world.nightHooks.push((n) => { signMat.emissiveIntensity = 0.08 + 0.6 * n; });
+      sign.position.set(47.12 + 0.99 * 0.22, Y + 3.2, -59.51 - 0.12 * 0.22);
+      sign.rotation.y = Math.atan2(0.99, -0.12);
+      sign.receiveShadow = true;
+      group.add(sign);
+    }
     // doors where it leaves a building: dark glass seen from outside (a plane facing out), in a light frame
     for (const [x, z, nx, nz, y] of [[47.12, -59.51, 0.99, -0.12, Y], [-122.1, -38.74, -0.99, 0.11, Y], [-146.4, -37.6, 0.13, 0.99, Y]]) {
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 2.6), new THREE.MeshBasicMaterial({ color: '#1c2229' }));
