@@ -533,7 +533,20 @@ const ckey = (ix, iz) => (ix + 4096) * 8192 + (iz + 4096);
 const EMPTY = [];
 
 class Colliders {
-  constructor() { this.polys = []; this.cells = new Map(); }
+  constructor() { this.polys = []; this.cells = new Map(); this.passages = []; }
+
+  /** Inside a passage through a building (below its ceiling), the building does not block you; this returns the
+   *  passage and how far along (t) and how far off its line (d) the point is, or null. */
+  passageAt(x, z, y) {
+    for (const ps of this.passages) {
+      if (y >= ps.y1) continue;
+      const t = ((x - ps.ax) * ps.ux + (z - ps.az) * ps.uz) / ps.L;
+      if (t < 0 || t > 1) continue;
+      const d = (x - ps.ax) * -ps.uz + (z - ps.az) * ps.ux;
+      if (Math.abs(d) < ps.hw) return { ps, t, d };
+    }
+    return null;
+  }
 
   add(ring, y0, y1, tag) {
     if (ringArea(ring) < 0) ring = ring.slice().reverse();
@@ -564,6 +577,7 @@ class Colliders {
   }
 
   inside(x, z, y) {
+    if (this.passages.length && this.passageAt(x, z, y)) return null;
     for (const p of this.cells.get(ckey(Math.floor(x / CELL), Math.floor(z / CELL))) || EMPTY) {
       if (y >= p.y0 - 0.05 && y < p.y1 && x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && pointInRing(x, z, p.ring)) return p;
     }
@@ -571,6 +585,19 @@ class Colliders {
   }
 
   resolve(pos, r) {
+    if (this.passages.length) {
+      const hit = this.passageAt(pos.x, pos.z, pos.y);
+      if (hit) {
+        // keep clear of the passage's side walls, and ignore the building it goes through
+        const { ps, d } = hit, lim = ps.hw - r;
+        if (Math.abs(d) > lim) {
+          const k = (Math.sign(d) * lim - d);
+          pos.x += -ps.uz * k;
+          pos.z += ps.ux * k;
+        }
+        return;
+      }
+    }
     const seen = new Set();
     for (let ix = Math.floor((pos.x - r) / CELL); ix <= Math.floor((pos.x + r) / CELL); ix++) {
       for (let iz = Math.floor((pos.z - r) / CELL); iz <= Math.floor((pos.z + r) / CELL); iz++) {
@@ -631,6 +658,8 @@ export class World {
     this.data = data;
     this.quality = quality;
     this.nightHooks = []; // features that light up after dark, called from setNight
+    // raised decks (Dalby Court): things inside them stand on the deck, not on the ground under it (see surfaceAt)
+    this.decks = (data.decks || []).map((d) => ({ n: d.n, y: d.y, solid: d.s.map(ringOf), bridge: d.b.map(ringOf) }));
     this.group = new THREE.Group();
     this.bounds = data.bounds;
     this.platforms = [];
@@ -676,6 +705,7 @@ export class World {
     this.buildFurniture();
     this.buildChimneys();
     this.buildColliders();
+    this.buildDecks();
     this.buildPlaces();
   }
 
@@ -1086,7 +1116,13 @@ export class World {
     const T = this.data.trees;
     const n = T.length / 4;
     this.treeBase = new Float32Array(n);
-    for (let i = 0; i < n; i++) this.treeBase[i] = this.heightAt(T[i * 4], T[i * 4 + 1]) - 0.1;
+    // a tree on a deck grows from a planter on it, and is that much shorter than its height above the ground
+    this.treeH = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = T[i * 4], z = T[i * 4 + 1], g = this.heightAt(x, z), s = this.surfaceAt(x, z);
+      this.treeBase[i] = s > g + 0.5 ? s + 0.5 : g - 0.1;
+      this.treeH[i] = Math.max(3, T[i * 4 + 2] - (s - g));
+    }
     const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
     trunkGeo.translate(0, 0.5, 0);
     const trunkMat = new THREE.MeshLambertMaterial({ color: '#74675a' });
@@ -1147,7 +1183,7 @@ export class World {
     const Y = new THREE.Vector3(0, 1, 0);
     const bareN = new Array(BARE_VARIANTS).fill(0), leafN = new Array(LEAF_VARIANTS).fill(0);
     for (let i = 0; i < n; i++) {
-      const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale, y0 = this.treeBase[i];
+      const x = T[i * 4], z = T[i * 4 + 1], h = this.treeH[i], cr = T[i * 4 + 3] * S.scale, y0 = this.treeBase[i];
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
       q.identity();
       const th = S.bare ? Math.max(1.6, h - cr * 1.75) : Math.max(1.5, h - cr * 1.2);
@@ -1196,7 +1232,7 @@ export class World {
       const make = PROPS[kind];
       if (!make) continue;
       const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
-      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.heightAt(x, z), z), q.setFromAxisAngle(Y, a), s)));
+      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.surfaceAt(x, z), z), q.setFromAxisAngle(Y, a), s)));
       mesh.castShadow = high && kind !== 'lamp' && kind !== 'lampH' && kind !== 'bikerack';
       this.skipFarShadow(mesh);
       mesh.receiveShadow = true;
@@ -1208,7 +1244,7 @@ export class World {
         const off = new THREE.Vector3();
         list.forEach(([x, z, a], j) => {
           off.set(...o).applyAxisAngle(Y, a);
-          const g0 = this.heightAt(x, z);
+          const g0 = this.surfaceAt(x, z);
           heads.setMatrixAt(j, m.compose(p.set(x + off.x, g0 + off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
           lampAt.push([x + off.x, g0 + off.y - 0.15, z + off.z]);
         });
@@ -1220,7 +1256,7 @@ export class World {
       // at night: a soft glow round each lamp and a pool of light on the pavement under it
       const glowPos = new Float32Array(lampAt.flat());
       const pools = new THREE.InstancedMesh(LAMP_POOL_GEO, this.lampPoolMat, lampAt.length);
-      lampAt.forEach(([px, , pz], j) => pools.setMatrixAt(j, m.compose(p.set(px, this.heightAt(px, pz) + 0.14, pz), q.identity(), _poolScale)));
+      lampAt.forEach(([px, , pz], j) => pools.setMatrixAt(j, m.compose(p.set(px, this.surfaceAt(px, pz) + 0.14, pz), q.identity(), _poolScale)));
       const gg = new THREE.BufferGeometry();
       gg.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
       this.lampGlow = new THREE.Points(gg, this.lampGlowMat);
@@ -1287,6 +1323,12 @@ export class World {
 
   addCollider(ring, y0, y1) { return this.col.add(ring, y0, y1); }
 
+  /** A straight passage through a building from a to b, hw wide each side of its line, open below height y1. */
+  addPassage([ax, az], [bx, bz], hw, y1) {
+    const L = Math.hypot(bx - ax, bz - az);
+    this.col.passages.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw, y1 });
+  }
+
   removeColliderNear(x, z, maxDist) {
     let best = null;
     for (const p of this.col.polys) {
@@ -1295,6 +1337,41 @@ export class World {
       if (d < maxDist && (!best || d < best.d)) best = { d, p };
     }
     if (best) this.col.remove(best.p);
+  }
+
+  /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
+  surfaceAt(x, z) {
+    const g = this.heightAt(x, z);
+    for (const d of this.decks) {
+      for (const r of d.solid) if (pointInRing(x, z, r)) return Math.max(g, d.y);
+      for (const r of d.bridge) if (pointInRing(x, z, r)) return Math.max(g, d.y);
+    }
+    return g;
+  }
+
+  /** Decks are walkable on top (strips of platform, a metre deep); the solid parts block you at ground level. */
+  buildDecks() {
+    for (const d of this.decks) {
+      for (const ring of [...d.solid, ...d.bridge]) {
+        const zs = ring.map((p) => p[1]);
+        for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z += 1) {
+          const zc = z + 0.5, xs = [];
+          for (let i = 0; i < ring.length; i++) {
+            const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+            if ((az <= zc) !== (bz <= zc)) xs.push(ax + ((zc - az) / (bz - az)) * (bx - ax));
+          }
+          xs.sort((a, b) => a - b);
+          for (let k = 0; k + 1 < xs.length; k += 2) {
+            this.addPlatform({ x: (xs[k] + xs[k + 1]) / 2, z: zc, a: 0, hu: (xs[k + 1] - xs[k]) / 2, hv: 0.5, y: d.y });
+          }
+        }
+      }
+      for (const ring of d.solid) {
+        const r = ringArea(ring) < 0 ? [...ring].reverse() : ring;
+        const low = Math.min(...r.map(([x, z]) => this.heightAt(x, z))) - 2;
+        this.addCollider(r, low, d.y - 0.02);
+      }
+    }
   }
 
   /** A walkable surface at height y (rotated by `a`): a square of `half`, or a rectangle of hu by hv, optionally with

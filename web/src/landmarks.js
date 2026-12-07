@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BuildingBuilder, part, mergeParts, BOX, CYL, rgb, ringArea } from './geom.js';
 import { campusEntrances } from './campus.js';
 import { buildQueensTower } from './queenstower.js';
+import { buildDecks } from './dalby.js';
 // (rgb is used for the Albert Hall's brick, frieze and dome colours)
 
 const STONE = '#e3dac7';
@@ -216,5 +217,6 @@ export function buildLandmarks(world, data) {
   if (L.rsmEntrance) group.add(rsmEntrance(L.rsmEntrance, world));
   if (L.beitGate) group.add(beitGate(L.beitGate, world));
   group.add(campusEntrances(world, data));
+  group.add(buildDecks(world, data));
   return group;
 }

@@ -187,6 +187,26 @@ ENTRANCE_AT = {
     "Huxley Building": (-180.2, -42.7),  # No. 180 Queen's Gate, about 43 m south of the building's north corner
 }
 
+# Raised decks that the LiDAR shows but OpenStreetMap only hints at with bridge footways: name -> outlines in the local
+# frame. "solid" outlines are built down to the ground; "bridge" outlines are open underneath (a road runs below).
+# Traced from the LiDAR surface (last return), flat at about +4 m over the whole of Dalby Court: from the EEE building
+# east to the main entrance, between the Faculty Building and Bessemer, with a wing south along EEE ending in the
+# 32 steps down to the passage towards Queen's Tower, and a bridge over Unwin Road, which runs open to the sky north of it.
+DECKS = {
+    "Dalby Court": {
+        "solid": [
+            [(45.5, -103.0), (98.5, -103.0), (98.5, -71.0), (85.5, -61.5), (74.0, -58.8), (61.5, -57.3), (61.5, -45.5),
+             (51.5, -45.5), (51.5, -60.0), (48.5, -60.0), (48.5, -79.5), (45.5, -80.0)],
+            [(108.5, -108.0), (121.0, -108.0), (121.0, -92.0), (122.5, -92.0), (122.5, -85.5), (113.0, -84.5),
+             (111.0, -80.0), (109.5, -79.0), (108.5, -78.3)],
+        ],
+        "bridge": [[(98.5, -91.5), (108.5, -91.5), (108.5, -78.3), (98.5, -71.0)]],
+    },
+}
+# OpenStreetMap ways the decks replace: the court's footpaths, its 32 steps, and a timber ramp through the Faculty
+# Building's corner that the LiDAR no longer shows
+DECK_WAYS = {165484894, 713315218, 713315217, 698340191, 713315215, 165484895}
+
 # Paved squares laid in something other than plain paving: name -> (surface code, colour). From photos (Commons):
 # Dangoor Plaza, north of Queen's Tower, is small charcoal concrete blocks in a running bond.
 AREA_SURFACE = {
@@ -925,7 +945,7 @@ def main():
     for w in ways.values():
         t = w.get("tags", {})
         hw = t.get("highway")
-        if hw not in ROAD_W or t.get("area") == "yes":
+        if hw not in ROAD_W or t.get("area") == "yes" or w["id"] in DECK_WAYS:
             continue
         layer = t.get("layer", "0")
         if t.get("tunnel") in ("yes", "culvert") or layer.startswith("-") or t.get("indoor") or t.get("level", "0") not in ("0", ""):
@@ -1290,6 +1310,27 @@ def main():
                 f["stTop"] = rnd(max(tops) + f.get("sh", 6), 1)
     world["facades"] = facade_list
     world["walkways"] = walkways
+    # raised decks, at the level the LiDAR surface shows inside them
+    decks = []
+    for name, spec in DECKS.items():
+        y = 4.0
+        if lw:
+            ring = spec["solid"][0]
+            xs = [p[0] for p in ring]
+            zs = [p[1] for p in ring]
+            px, pz = [], []
+            for gx in range(int(min(xs)), int(max(xs)) + 1):
+                for gz in range(int(min(zs)), int(max(zs)) + 1):
+                    if inside((gx + 0.5, gz + 0.5), ring):
+                        px.append(gx + 0.5)
+                        pz.append(gz + 0.5)
+            import numpy as np
+            v = lw.lid.sample("lz", np.array(px), np.array(pz)) - lw.datum
+            v = v[np.isfinite(v)]
+            y = float(np.median(v[np.abs(v - np.median(v)) < 1.0]))
+        decks.append({"n": name, "y": rnd(y, 2), "s": [flat(r, 2) for r in spec["solid"]], "b": [flat(r, 2) for r in spec["bridge"]]})
+        print(f"  deck {name}: {y:.2f} m")
+    world["decks"] = decks
     # An entrance is placed on the building's outline, but some buildings are drawn from their parts instead, and
     # their walls can stand a few metres behind it (Blackett's north front is 4 m behind its outline). Move each
     # entrance onto the nearest drawn wall that runs the same way, so the door sits on the building.

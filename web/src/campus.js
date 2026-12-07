@@ -66,7 +66,7 @@ export function campusEntrances(world, data) {
   list.forEach((e, i) => {
     const c = Math.cos(e.a), s = Math.sin(e.a);
     const nx = s, nz = c; // outward
-    const base = world.heightAt(e.x + nx * 1.5, e.z + nz * 1.5);
+    const base = world.surfaceAt(e.x + nx * 1.5, e.z + nz * 1.5);
     // local (u along the wall, y up, v out from the wall) to world
     const at = (u, y, v) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
     const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: e.a, sx, sy, sz }));
@@ -148,7 +148,7 @@ function addMainEntrance(world, data, parts, group) {
   const at = (u, y, v, base) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
   for (let u = -6; u <= 6.01; u += 1.5) {
     const p0 = at(u, 0, 8, 0);
-    const g = world.heightAt(p0.x, p0.z);
+    const g = world.surfaceAt(p0.x, p0.z);
     parts.push(part(CYL(0.11, 0.12, 0.95, 10), '#1e2124', { ...at(u, 0.475, 8, g) }));
     parts.push(part(CYL(0.115, 0.115, 0.06, 10), '#c9ccd0', { ...at(u, 0.82, 8, g) }));
   }
@@ -164,7 +164,7 @@ function addMainEntrance(world, data, parts, group) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const base = world.heightAt(e.x + s * 1.5, e.z + c * 1.5);
+  const base = world.surfaceAt(e.x + s * 1.5, e.z + c * 1.5);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 0.86),
     new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#ffffff', emissiveIntensity: 0.15 }));
   const p = at(0, 6.4, 0.12, base);
@@ -237,7 +237,7 @@ function addTotems(world, data, parts, group) {
   tex.anisotropy = 8;
   const pos = [], uv = [], nrm = [], idx = [];
   sites.forEach((site, i) => {
-    const base = world.heightAt(site.x, site.z);
+    const base = world.surfaceAt(site.x, site.z);
     const a = Math.atan2(-site.x, -site.z); // face towards the middle of campus (Queen's Tower)
     const c = Math.cos(a), s = Math.sin(a);
     const at = (u, y, v) => ({ x: site.x + u * c + v * s, y: base + y, z: site.z - u * s + v * c });
@@ -288,8 +288,8 @@ function addPlanters(world, data, parts) {
     }
   }
   for (const [x, z, a] of spots) {
-    if (world.solidAt(x, z, world.heightAt(x, z) + 0.5)) continue; // not inside a building
-    const g = world.heightAt(x, z);
+    if (world.solidAt(x, z, world.surfaceAt(x, z) + 0.5)) continue; // not inside a building
+    const g = world.surfaceAt(x, z);
     parts.push(part(BOX, '#cfc7b6', { x, y: g + 0.3, z, ry: a, sx: 2.4, sy: 0.6, sz: 0.9 }));
     parts.push(part(BOX, '#e1dbcd', { x, y: g + 0.62, z, ry: a, sx: 2.5, sy: 0.06, sz: 1.0 }));
     parts.push(part(BOX, '#4a3d30', { x, y: g + 0.64, z, ry: a, sx: 2.1, sy: 0.06, sz: 0.62 })); // the soil
@@ -351,7 +351,7 @@ function wallsOf(data, name) {
 function frameOn(wall, world) {
   const a = Math.atan2(wall.ox, wall.oz);
   const c = Math.cos(a), s = Math.sin(a);
-  const g = world.heightAt(wall.mx + wall.ox * 2, wall.mz + wall.oz * 2);
+  const g = world.surfaceAt(wall.mx + wall.ox * 2, wall.mz + wall.oz * 2);
   return { a, at: (u, y, v) => ({ x: wall.mx + u * c + v * s, y: g + y, z: wall.mz - u * s + v * c }) };
 }
 
@@ -384,7 +384,7 @@ function addSherfieldFront(world, data, parts) {
   if (!w) return;
   const a = Math.atan2(w.ox, w.oz);
   // t along the wall from its east end, v out from it; heights from the paving there
-  const at = (t, y, v) => { const x = w.ax + w.ux * t + w.ox * v, z = w.az + w.uz * t + w.oz * v; return { x, y: world.heightAt(x, z) + y, z }; };
+  const at = (t, y, v) => { const x = w.ax + w.ux * t + w.ox * v, z = w.az + w.uz * t + w.oz * v; return { x, y: world.surfaceAt(x, z) + y, z }; };
   const box = (hex, t, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(t, y, v), ry: a, sx, sy, sz }));
   const tOfX = (x) => (x - w.ax) / w.ux;
   const t0 = Math.max(2, tOfX(22)), tCafe = tOfX(-44), t1 = tOfX(-62);
@@ -432,7 +432,7 @@ function addHuxleyEntrance(world, data, parts, group) {
   const e = (data.entrances || []).find((x) => x.n === 'Huxley Building');
   if (!e) return;
   const c = Math.cos(e.a), s = Math.sin(e.a);
-  const base = world.heightAt(e.x + s * 2, e.z + c * 2);
+  const base = world.surfaceAt(e.x + s * 2, e.z + c * 2);
   // u along the wall (+u to the right as you face the doors, here south), v out from the wall's face
   const at = (u, y, v) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
   const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: e.a, sx, sy, sz }));
@@ -617,7 +617,7 @@ function addBusinessColumns(world, data, parts) {
     for (const w of wallsOf(data, name)) {
       if (w.ox < 0.7 || w.L < 6) continue; // the walls facing east, onto Exhibition Road
       const { a, at } = frameOn(w, world);
-      const g0 = world.heightAt(w.mx + w.ox * 2, w.mz + w.oz * 2);
+      const g0 = world.surfaceAt(w.mx + w.ox * 2, w.mz + w.oz * 2);
       const H = w.top - g0 + 1.5;
       const n = Math.max(1, Math.round(w.L / 4.5));
       for (let k = 0; k <= n; k++) {

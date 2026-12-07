@@ -1,0 +1,277 @@
+// Raised decks (world.json "decks", traced from the LiDAR in build_world.py): Dalby Court, about 4 m up between the
+// EEE building, the Faculty Building and Bessemer. From Street View (2016), the satellite view and the LiDAR: pale
+// slabs crossed by darker bands, black parapets on its open edges, café tables along the Faculty Building, palms in
+// coloured planters and trees in raised planters to the north, banners by EEE, a bridge over Unwin Road, Ayrton
+// Road running into a tunnel underneath, and a wing south along EEE ending in 32 steps down towards Queen's Tower.
+import * as THREE from 'three';
+import { FlatBuilder, part, mergeParts, BOX, CYL, ringArea, pointInRing, SURF, rgb } from './geom.js';
+import { drapeSurfaces } from './surfaces.js';
+
+const SLAB = '#d9d5cb';
+const BAND = '#8e8c87';
+const WALL = '#b5b1a8';
+const FASCIA = '#cfcbc2';
+const PARAPET = '#25272a';
+const RAIL = '#9ba1a7';
+const STEP = '#b9b5ac';
+
+/** Every deck: its paving, walls, parapets, stairs and furniture. Returns a group to add to the scene. */
+export function buildDecks(world, data) {
+  const group = new THREE.Group();
+  for (const d of world.decks) {
+    if (d.n === 'Dalby Court') group.add(dalbyCourt(world, data, d));
+  }
+  return group;
+}
+
+/** Horizontal runs of a ring along z = zc (pairs of x). */
+function runs(ring, zc) {
+  const xs = [];
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+    if ((az <= zc) !== (bz <= zc)) xs.push(ax + ((zc - az) / (bz - az)) * (bx - ax));
+  }
+  xs.sort((a, b) => a - b);
+  const out = [];
+  for (let k = 0; k + 1 < xs.length; k += 2) out.push([xs[k], xs[k + 1]]);
+  return out;
+}
+
+function dalbyCourt(world, data, d) {
+  const low = world.quality === 'low';
+  const group = new THREE.Group();
+  const Y = d.y;
+  const rings = [...d.solid, ...d.bridge];
+  const onDeck = (x, z) => rings.some((r) => pointInRing(x, z, r));
+  const parts = [], dark = [];
+  const box = (arr, hex, x, y, z, sx, sy, sz, ry = 0) => arr.push(part(BOX, hex, { x, y, z, sx, sy, sz, ry }));
+  /** A box along the segment a-b (centred on it, `off` out to one side), from y0 to y1. */
+  const along = (arr, hex, a, b, y0, y1, t, off = 0) => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.05) return;
+    const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+    arr.push(part(BOX, hex, { x: (a[0] + b[0]) / 2 - uz * off, y: (y0 + y1) / 2, z: (a[1] + b[1]) / 2 + ux * off, ry: Math.atan2(-uz, ux), sx: L, sy: y1 - y0, sz: t }));
+  };
+
+  // ---------------------------------------------- the paving: big pale slabs, a darker band every 8 m across it
+  const fb = new FlatBuilder(() => Y, 6);
+  fb.surface = SURF.stone;
+  for (const r of rings) fb.poly([r], 0.0, rgb(SLAB));
+  const xs = rings.flat().map((p) => p[0]), zs = rings.flat().map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  for (let bx = x0 + 6; bx < x1; bx += 8) {
+    for (let z = Math.floor(z0); z < z1; z += 1) {
+      for (const r of rings) {
+        for (const [ra, rb] of runs(r, z + 0.5)) {
+          if (bx - 0.3 < ra || bx + 0.3 > rb) continue;
+          fb.quad([bx - 0.3, z], [bx + 0.3, z], [bx + 0.3, z + 1], [bx - 0.3, z + 1], 0.004, rgb(BAND));
+        }
+      }
+    }
+  }
+  const deckMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  deckMat.onBeforeCompile = (shader) => drapeSurfaces(shader, low);
+  deckMat.customProgramCacheKey = () => `imperial-deck-v1-${low ? 'low' : 'full'}`;
+  const top = fb.mesh(deckMat, 0);
+  top.frustumCulled = true;
+  group.add(top);
+
+  // ---------------------------------------------- the edges: retaining walls, a fascia, parapets where it is open
+  // An edge is open when the ground beyond it is neither another part of the deck nor a building.
+  const stairTop = { z: -45.5, x0: 51.5, x1: 56.5 };
+  const edges = [];
+  for (const [kind, list] of [['solid', d.solid], ['bridge', d.bridge]]) {
+    for (const ring of list) {
+      const r = ringArea(ring) < 0 ? [...ring].reverse() : ring;
+      for (let i = 0; i < r.length; i++) edges.push({ kind, a: r[i], b: r[(i + 1) % r.length] });
+    }
+  }
+  for (const e of edges) {
+    const [ax, az] = e.a, [bx, bz] = e.b;
+    const L = Math.hypot(bx - ax, bz - az);
+    if (L < 0.3) continue;
+    const ux = (bx - ax) / L, uz = (bz - az) / L, ox = uz, oz = -ux; // outwards, for a ring turning anticlockwise
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const outside = (t, o) => [ax + ux * t + ox * o, az + uz * t + oz * o];
+    // decide per 2 m piece, so the parapet stops where a building or another part of the deck begins
+    const n = Math.max(1, Math.round(L / 2));
+    let ground = Infinity;
+    for (let k = 0; k <= n; k++) { const [px, pz] = outside((L * k) / n, 1.2); ground = Math.min(ground, world.heightAt(px, pz)); }
+    const shared = onDeck(...outside(L / 2, 0.6));
+    if (e.kind === 'solid' && !shared) {
+      along(parts, WALL, e.a, e.b, ground - 0.3, Y - 0.85, 0.3, 0.15);    // the retaining wall
+    }
+    if (!shared) along(parts, FASCIA, e.a, e.b, Y - 0.85, Y + 0.02, 0.36, 0.17); // the slab edge
+    for (let k = 0; k < n; k++) {
+      const t0 = (L * k) / n, t1 = (L * (k + 1)) / n, tm = (t0 + t1) / 2;
+      const [px, pz] = outside(tm, 1.0);
+      if (onDeck(px, pz)) continue;
+      if (world.solidAt(px, pz, Y + 0.6)) continue; // a building wall comes up to the deck here
+      // the parapet stands on the deck just inside its edge, and leaves the top of the stairs open
+      let pieces = [[t0, t1]];
+      if (Math.abs(uz) < 0.05 && Math.abs(az - stairTop.z) < 0.3) {
+        const tA = (stairTop.x0 - ax) / ux, tB = (stairTop.x1 - ax) / ux, lo = Math.min(tA, tB), hi = Math.max(tA, tB);
+        pieces = [[t0, Math.min(t1, lo)], [Math.max(t0, hi), t1]].filter(([p, q]) => q - p > 0.2);
+      }
+      for (const [p, q] of pieces) {
+        const pa = [ax + ux * p, az + uz * p], pb = [ax + ux * q, az + uz * q];
+        along(parts, PARAPET, pa, pb, Y, Y + 1.05, 0.24, 0.12);
+        along(parts, RAIL, pa, pb, Y + 1.08, Y + 1.13, 0.08, 0.12);
+      }
+    }
+  }
+
+  // ---------------------------------------------- under the bridge over Unwin Road: its soffit and columns
+  for (const ring of d.bridge) {
+    const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, z)));
+    const g = new THREE.ShapeGeometry(shape);
+    g.rotateX(Math.PI / 2); // lie flat facing down: (x, z) -> (x, 0, z) seen from below
+    g.translate(0, Y - 0.85, 0);
+    g.deleteAttribute('uv');
+    const col = new Float32Array(g.attributes.position.count * 3).fill(0.55);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    parts.push(g.toNonIndexed());
+    for (const [x, z] of ring) {
+      const gy = world.heightAt(x, z);
+      box(parts, WALL, x, (gy - 0.2 + Y - 0.85) / 2, z, 0.6, Y - 0.85 - gy + 0.2, 0.6);
+    }
+  }
+  // Ayrton Road runs into a tunnel under the court, on the east face of its main block beside the bridge
+  {
+    const gx = 98.5, gz = -74.5, gy = world.heightAt(gx + 2, gz);
+    const h = Math.min(3.8, Y - gy - 0.9);
+    box(dark, '#18191c', gx + 0.04, gy + h / 2, gz, 0.08, h, 6.2);
+    box(parts, FASCIA, gx + 0.12, gy + h + 0.2, gz, 0.24, 0.4, 6.8);
+  }
+
+  // ---------------------------------------------- the 32 steps down from the south end of the wing, in two flights
+  const walk = [];
+  {
+    const sx0 = stairTop.x0, sx1 = stairTop.x1, cx = (sx0 + sx1) / 2, w = sx1 - sx0;
+    const tread = 0.28, landing = 1.2;
+    const footZ = stairTop.z + 16 * tread * 2 + landing;
+    const foot = world.heightAt(cx, footZ + 0.5);
+    const rise = (Y - foot) / 32;
+    let z = stairTop.z, y = Y;
+    const lowY = foot - 0.3;
+    for (let k = 0; k < 32; k++) {
+      if (k === 16) { // the half landing
+        box(parts, STEP, cx, (lowY + y) / 2, z + landing / 2, w, y - lowY, landing);
+        walk.push({ x: cx, z: z + landing / 2, hu: w / 2, hv: landing / 2, y });
+        z += landing;
+      }
+      y -= rise;
+      box(parts, STEP, cx, (lowY + y) / 2, z + tread / 2, w, y - lowY, tread);
+      box(parts, '#cbc7be', cx, y - 0.015, z + 0.03, w, 0.03, 0.06); // nosing
+      walk.push({ x: cx, z: z + tread / 2, hu: w / 2, hv: tread / 2, y });
+      z += tread;
+    }
+    // side walls stepping down with the flights, and steel handrails
+    for (const s of walk) {
+      const hv = s.hv * 2;
+      for (const sx of [sx0 - 0.15, sx1 + 0.15]) box(parts, WALL, sx, (lowY + s.y + 0.9) / 2, s.z, 0.3, s.y + 0.9 - lowY, hv + 0.01);
+    }
+    for (const sx of [sx0 + 0.15, cx, sx1 - 0.15]) {
+      for (const [za, zb, ya, yb] of [[stairTop.z, stairTop.z + 16 * tread, Y, Y - 16 * rise], [stairTop.z + 16 * tread + landing, footZ, Y - 16 * rise, foot]]) {
+        const L = Math.hypot(zb - za, ya - yb);
+        const g = new THREE.BoxGeometry(0.05, 0.05, L);
+        g.rotateX(Math.atan2(ya - yb, zb - za));
+        parts.push(part(g, RAIL, { x: sx, y: (ya + yb) / 2 + 0.95, z: (za + zb) / 2 }));
+        g.dispose();
+        for (const t of [0.15, 0.85]) box(parts, RAIL, sx, ya + (yb - ya) * t + 0.47, za + (zb - za) * t, 0.05, 0.95, 0.05);
+      }
+    }
+  }
+  for (const s of walk) world.addPlatform({ x: s.x, z: s.z, a: 0, hu: s.hu, hv: s.hv, y: s.y });
+
+  // ---------------------------------------------- the passage from the foot of the steps to Dangoor Plaza
+  // OpenStreetMap: a covered way through the corner where EEE meets Skempton. Its faces are where the game draws the
+  // building's walls across it (x 34.6 and 50.3 along z -29); the passage is 4.6 m wide and 3.2 m high.
+  const glow = [];
+  {
+    const pz = -29.0, hw = 2.3, H = 3.2, xa = 34.62, xb = 50.28;
+    const g = Math.min(world.heightAt(xa, pz), world.heightAt(xb, pz)) - 0.05;
+    const L = xb - xa, mx = (xa + xb) / 2;
+    for (const sd of [-1, 1]) box(parts, '#cfcac0', mx, g + H / 2, pz + sd * (hw + 0.15), L - 0.1, H + 0.2, 0.3);
+    box(parts, '#e2dfd8', mx, g + H + 0.12, pz, L - 0.1, 0.24, hw * 2 + 0.6);
+    for (let x = xa + 2; x < xb - 1; x += 3.5) box(glow, '#fff6e0', x, g + H - 0.02, pz, 1.2, 0.04, 0.5);
+    // the mouths: dark from outside (a plane facing out, so from inside you see out), in a concrete surround
+    for (const [fx, nx, nz] of [[xa, -0.99, 0.14], [xb, 0.99, -0.11]]) {
+      const ry = Math.atan2(nx, nz);
+      const plane = new THREE.PlaneGeometry(hw * 2, H);
+      const mouth = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#17181b' }));
+      mouth.position.set(fx + nx * 0.06, g + H / 2, pz + nz * 0.06);
+      mouth.rotation.y = ry;
+      group.add(mouth);
+      const at = (u, o) => ({ x: fx + nx * o + Math.cos(ry) * u, z: pz + nz * o - Math.sin(ry) * u });
+      for (const sd of [-1, 1]) parts.push(part(BOX, FASCIA, { ...at(sd * (hw + 0.2), 0.12), y: g + H / 2, ry, sx: 0.4, sy: H, sz: 0.24 }));
+      parts.push(part(BOX, FASCIA, { ...at(0, 0.12), y: g + H + 0.25, ry, sx: hw * 2 + 0.8, sy: 0.5, sz: 0.24 }));
+    }
+    world.addPassage([xa - 1.2, pz], [xb + 1.2, pz], hw, g + H - 1.0);
+  }
+
+  // ---------------------------------------------- furniture
+  const shrubs = [];
+  // raised planters round the trees that grow on the court
+  const T = data.trees;
+  for (let i = 0; i < T.length; i += 4) {
+    const x = T[i], z = T[i + 1];
+    if (!onDeck(x, z)) continue;
+    box(parts, '#9a968e', x, Y + 0.25, z, 1.8, 0.5, 1.8);
+    box(parts, '#4a3d30', x, Y + 0.51, z, 1.5, 0.03, 1.5);
+    shrubs.push([x + 0.45, Y + 0.65, z - 0.3, 0.32, '#5c8a42'], [x - 0.4, Y + 0.65, z + 0.35, 0.3, '#4f7a3a']);
+  }
+  // café tables along the Faculty Building
+  const chairs = (cx, cz) => {
+    box(parts, '#9c7650', cx, Y + 0.73, cz, 0.8, 0.04, 0.8);
+    box(parts, '#6f5136', cx, Y + 0.36, cz, 0.08, 0.72, 0.08);
+    for (const [dx, dz, ry] of [[0, -0.75, 0], [0, 0.75, Math.PI], [-0.75, 0, Math.PI / 2], [0.75, 0, -Math.PI / 2]]) {
+      const x = cx + dx, z = cz + dz;
+      box(parts, '#a07a52', x, Y + 0.45, z, 0.45, 0.04, 0.45, ry);
+      parts.push(part(BOX, '#a07a52', { x: x - Math.sin(ry) * 0.21, y: Y + 0.68, z: z - Math.cos(ry) * 0.21, ry, sx: 0.45, sy: 0.42, sz: 0.04 }));
+      for (const [lx, lz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) box(parts, '#6f5136', x + lx, Y + 0.22, z + lz, 0.04, 0.44, 0.04);
+    }
+  };
+  for (let x = 64; x <= 84; x += 3.6) {
+    const z = x < 74 ? -61.6 : -61.6 - (x - 74) * 0.25 - 1.0;
+    if (onDeck(x, z)) chairs(x, z);
+  }
+  // palms in square coloured planters and a black one, with timber benches round them, towards the main entrance
+  for (const [x, z, hex, palm] of [[88, -97, '#2c5ea8', true], [92.5, -96, '#3f9a4c', true], [95.5, -90, '#25272a', false], [84.5, -94.5, '#2c5ea8', true]]) {
+    if (!onDeck(x, z)) continue;
+    box(parts, hex, x, Y + 0.45, z, 1.6, 0.9, 1.6);
+    box(parts, '#4a3d30', x, Y + 0.91, z, 1.4, 0.03, 1.4);
+    if (palm) {
+      parts.push(part(CYL(0.12, 0.17, 2.4, 7), '#7b6449', { x, y: Y + 2.1, z }));
+      for (let j = 0; j < 8; j++) {
+        const a = (j / 8) * Math.PI * 2;
+        const g = new THREE.BoxGeometry(0.22, 0.03, 1.5);
+        g.translate(0, 0, 0.75);
+        g.rotateX(0.45);
+        g.rotateY(a);
+        parts.push(part(g, '#4f7d35', { x, y: Y + 3.3, z }));
+        g.dispose();
+      }
+    } else {
+      shrubs.push([x, Y + 1.2, z, 0.6, '#55803e']);
+    }
+  }
+  // banners on tall poles by the EEE building
+  [['#1f3f8f', -84.5], ['#d2325c', -88.5], ['#1f3f8f', -92.5]].forEach(([hex, z]) => {
+    const x = 52.5;
+    if (!onDeck(x, z)) return;
+    parts.push(part(CYL(0.05, 0.06, 6.0, 8), '#c9ccd0', { x, y: Y + 3.0, z }));
+    box(parts, hex, x + 0.05, Y + 4.6, z + 0.45, 0.02, 2.4, 0.8);
+  });
+  world.addShrubs(shrubs);
+
+  const mesh = new THREE.Mesh(mergeParts(parts), world.propMat);
+  mesh.castShadow = !low;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  if (dark.length) group.add(new THREE.Mesh(mergeParts(dark), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  const glowMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff1d6', emissiveIntensity: 0.25 });
+  world.nightHooks.push((n) => { glowMat.emissiveIntensity = 0.25 + n * 1.2; });
+  group.add(new THREE.Mesh(mergeParts(glow), glowMat));
+  return group;
+}
