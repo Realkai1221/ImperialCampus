@@ -216,6 +216,11 @@ EXTRA_PARTS = {
                            (-76.0, -47.0), (-64.0, -48.0), (-58.0, -48.8), (-58.0, -41.0), (-90.0, -37.5)],
 }
 
+# Street trees seen in Street View that the LiDAR merges into fewer crowns: (start, end, spacing m, height m, crown m)
+TREE_ROWS = [
+    ((-180.3, -14.4), (-188.9, -85.0), 9.0, 17.0, 4.2),  # Queen's Gate, the plane trees in front of Huxley
+]
+
 # OpenStreetMap ways the decks replace: the court's footpaths, its 32 steps, and a timber ramp through the Faculty
 # Building's corner that the LiDAR no longer shows
 DECK_WAYS = {165484894, 713315218, 713315217, 698340191, 713315215, 165484895}
@@ -1285,6 +1290,14 @@ def main():
                 side = -side if r["k"] in (0, 1, 8) else side
                 d += spacing
             carry = d - L
+
+    # street tree rows (TREE_ROWS), skipping places the LiDAR already has a tree
+    for (ax, az), (bx, bz), step, th, cr in TREE_ROWS:
+        n = int(math.hypot(bx - ax, bz - az) // step)
+        for k in range(n + 1):
+            x, z = ax + (bx - ax) * k / n, az + (bz - az) * k / n
+            if all(math.hypot(trees[i] - x, trees[i + 1] - z) > 4.5 for i in range(0, len(trees), 4)):
+                trees.extend([rnd(x), rnd(z), rnd(th + (k % 3) * 0.8), rnd(cr + (k % 2) * 0.4)])
 
     # parts the outlines leave out (EXTRA_PARTS): a copy of one of the building's own parts, with the new outline
     for name, ring in EXTRA_PARTS.items():
