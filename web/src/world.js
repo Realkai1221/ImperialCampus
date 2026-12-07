@@ -466,6 +466,15 @@ const PROPS = {
     part(CYL(0.06, 0.2, 0.16, 10), '#1e2023', { y: 4.33 }),
     part(CYL(0.015, 0.04, 0.3, 6), '#1e2023', { y: 4.55 }),
   ]),
+  // the streets round the campus (Street View, Prince Consort Road): a black heritage column with a square lantern
+  lampL: () => mergeParts([
+    part(CYL(0.17, 0.22, 1.0, 10), '#1e2023', { y: 0.5 }),
+    part(CYL(0.06, 0.085, 3.6, 8), '#1e2023', { y: 2.8 }),
+    part(CYL(0.12, 0.07, 0.2, 8), '#1e2023', { y: 4.62 }),
+    part(BOX, '#1e2023', { y: 4.72, sx: 0.4, sy: 0.04, sz: 0.4 }),
+    part(CYL(0.02, 0.27, 0.32, 4), '#1e2023', { y: 5.36, ry: Math.PI / 4 }),
+    part(CYL(0.015, 0.04, 0.3, 6), '#1e2023', { y: 5.66 }),
+  ]),
   lamp: () => mergeParts([
     part(CYL(0.05, 0.08, 5.2, 6), '#2b2e34', { y: 2.6 }),
     part(CYL(0.13, 0.15, 0.5, 8), '#2b2e34', { y: 0.25 }),
@@ -505,6 +514,7 @@ const PROPS = {
 const LAMP_HEADS = {
   lamp: { off: [0, 4.94, 0.5], geo: new THREE.BoxGeometry(0.34, 0.22, 0.34) },
   lampH: { off: [0, 4.02, 0], geo: new THREE.SphereGeometry(0.23, 12, 8) },
+  lampL: { off: [0, 4.98, 0], geo: new THREE.BoxGeometry(0.3, 0.46, 0.3) },
 };
 
 // a flat disc lying on the ground, for pools of lamplight
@@ -1235,7 +1245,11 @@ export class World {
     const qt = this.data.landmarks.queensTower;
     for (let i = 0; i < F.length; i += 4) {
       let kind = kinds[F[i]];
-      if (kind === 'lamp' && qt && Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z) < 75) kind = 'lampH';
+      if (kind === 'lamp' && qt) {
+        const dq = Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z), x = F[i + 1];
+        if (dq < 75) kind = 'lampH';
+        else if (dq < 230 && !(x > 150 && x < 228)) kind = 'lampL'; // not on Exhibition Road, which has masts
+      }
       // the stone lions by Queen's Tower are drawn with the tower (queenstower.js)
       if (kind === 'statue' && qt && Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z) < 30) continue;
       if (!byKind.has(kind)) byKind.set(kind, []);
@@ -1250,7 +1264,7 @@ export class World {
       if (!make) continue;
       const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
       list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.surfaceAt(x, z), z), q.setFromAxisAngle(Y, a), s)));
-      mesh.castShadow = high && kind !== 'lamp' && kind !== 'lampH' && kind !== 'bikerack';
+      mesh.castShadow = high && !kind.startsWith('lamp') && kind !== 'bikerack';
       this.skipFarShadow(mesh);
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();

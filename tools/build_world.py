@@ -83,7 +83,7 @@ FACADE_SPECS = {
                           "pm": 0, "fc": "#d5dcda", "gm": 1, "f": 3.9},
     # Portland stone fins between bays of blue-framed windows over green-grey spandrels, blank stone end walls
     "Roderic Hill Building": {"c": "#d9d3c4", "c2": "#a9b1a0", "bay": 2.4, "ww": 0.82, "y0": 0.35, "y1": 0.85, "mul": 2,
-                              "pm": 2, "fc": "#3d5c8a", "blank": 16, "ec": "#ddd7c8", "f": 3.8},
+                              "pm": 2, "fc": "#3d5c8a", "blank": 6, "ec": "#ddd7c8", "f": 3.8},
     # a glass wall behind slender white columns two bays apart, glazed ground floor
     "Sir Alexander Fleming Building": {"c": "#e5e5e2", "c2": "#c3cfd3", "bay": 3.6, "ww": 0.96, "y0": 0.04, "y1": 0.97,
                                        "mul": 3, "pm": 2, "fc": "#cfd4d6", "gm": 1, "f": 4.0},
