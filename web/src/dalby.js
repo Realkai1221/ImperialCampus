@@ -16,6 +16,11 @@ const PARAPET = '#25272a';
 const RAIL = '#9ba1a7';
 const STEP = '#b9b5ac';
 
+/** The Sherfield Walkway on the map: its door from Dalby Court, then the route to Huxley (see the walkway below). */
+export const WALKWAY_DOOR = [47.12, -59.51];
+export const WALKWAY_ROUTE = [[47.0, -59.5], [43.5, -57.7], [27.8, -55.7], [-2.4, -51.9], [-62.6, -45.5],
+  [-122.05, -38.75], [-146.2, -36.0], [-146.4, -38.4], [-147.0, -41.5], [-160.0, -42.0], [-178.6, -42.5]];
+
 /** Every deck: its paving, walls, parapets, stairs and furniture. Returns a group to add to the scene. */
 export function buildDecks(world, data) {
   const group = new THREE.Group();

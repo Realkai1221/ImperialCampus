@@ -1,5 +1,6 @@
 // A pre-drawn top-down map of the world, the round minimap and the full-screen map with teleport.
 import { ringOf, centroidOf, pointInRing } from './geom.js';
+import { WALKWAY_DOOR, WALKWAY_ROUTE } from './dalby.js';
 
 // same order as AREA_KINDS in world.js
 const AREA_FILL = ['#b5d391', '#bcd89a', '#b2d08c', '#a9cf8b', '#9cc3e0', '#ece7dd', '#d2cec6', '#a9c98a', '#dcd2bf', '#e3cfa9', '#d49a83'];
@@ -55,6 +56,11 @@ export class MapImage {
       g.lineWidth = Math.max(1.3, r.w * s);
       g.beginPath(); ring(r.p); g.stroke();
     }
+    // raised decks (Dalby Court), under the buildings round them
+    g.fillStyle = '#e6e1d6';
+    g.strokeStyle = '#9b958a';
+    g.lineWidth = 1;
+    for (const dk of d.decks || []) for (const r of [...dk.s, ...dk.b]) { g.beginPath(); ring(r); g.closePath(); g.fill(); g.stroke(); }
     const campus = world.zones.find((z) => z.campus);
     for (const b of d.buildings) {
       const outer = ringOf(b.r[0]);
@@ -92,12 +98,35 @@ export class MapImage {
       g.arc((m.x - this.x0) * s, (m.z - this.z0) * s, 7 * s, 0, Math.PI * 2);
       g.fill();
     }
+    // the Sherfield Walkway: its route through the buildings, and its door on Dalby Court
+    if ((d.decks || []).length) {
+      const P = (x, z) => [(x - this.x0) * s, (z - this.z0) * s];
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      for (const [col, w] of [['#ffffff', 3.2], ['#003e74', 1.8]]) {
+        g.strokeStyle = col;
+        g.lineWidth = Math.max(w * 0.8, w * s * 1.2);
+        g.setLineDash(col === '#003e74' ? [Math.max(3, 4 * s), Math.max(2, 3 * s)] : []);
+        g.beginPath();
+        WALKWAY_ROUTE.forEach(([x, z], i) => (i ? g.lineTo(...P(x, z)) : g.moveTo(...P(x, z))));
+        g.stroke();
+      }
+      g.setLineDash([]);
+      const [dx, dz] = P(...WALKWAY_DOOR);
+      g.fillStyle = '#003e74';
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = Math.max(1.5, 1.2 * s);
+      g.beginPath(); g.arc(dx, dz, Math.max(4, 3.5 * s), 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+    }
     this.labels = [];
     for (const name of MAP_LABELS) {
       const l = d.labels.find((x) => x.n === name);
       if (l) this.labels.push({ n: name, x: l.x, z: l.z });
     }
     if (L.albertMemorial) this.labels.splice(2, 0, { n: 'Albert Memorial', x: L.albertMemorial.x, z: L.albertMemorial.z });
+    if ((d.decks || []).length) this.labels.push({ n: 'Sherfield Walkway', x: WALKWAY_DOOR[0] + 6, z: WALKWAY_DOOR[1] + 4 });
   }
 
   toPx(x, z) { return [(x - this.x0) * this.s, (z - this.z0) * this.s]; }
