@@ -208,6 +208,14 @@ DECKS = {
         "bridge": [[(98.5, -91.5), (108.5, -91.5), (108.5, -86.0), (106.4, -86.0), (107.4, -77.6), (98.5, -71.0)]],
     },
 }
+# Building parts the drawn outlines leave out but the LiDAR shows, drawn in that building's style: name -> outline.
+# Sherfield's north face from x -122 to -58 stands 1.5-6 m further north than its mapped parts (LiDAR roofs at
+# 17-20 m), and the Sherfield Walkway runs inside it along that edge.
+EXTRA_PARTS = {
+    "Sherfield Building": [(-122.0, -36.5), (-122.0, -41.5), (-112.0, -42.5), (-100.0, -43.5), (-88.0, -45.0),
+                           (-76.0, -47.0), (-64.0, -48.0), (-58.0, -48.8), (-58.0, -41.0), (-90.0, -37.5)],
+}
+
 # OpenStreetMap ways the decks replace: the court's footpaths, its 32 steps, and a timber ramp through the Faculty
 # Building's corner that the LiDAR no longer shows
 DECK_WAYS = {165484894, 713315218, 713315217, 698340191, 713315215, 165484895}
@@ -1277,6 +1285,16 @@ def main():
                 side = -side if r["k"] in (0, 1, 8) else side
                 d += spacing
             carry = d - L
+
+    # parts the outlines leave out (EXTRA_PARTS): a copy of one of the building's own parts, with the new outline
+    for name, ring in EXTRA_PARTS.items():
+        fi = spec_index.get(name)
+        like = next((b for b in buildings if fi is not None and b.get("fs") == fi), None)
+        if like:
+            rec = {k: v for k, v in like.items() if not k.startswith("_")}
+            rec["r"] = [flat(ring)]
+            buildings.append(rec)
+            colliders.append({"p": flat(ring), "h": rec["h"], "b": rec.get("b", 0)})
 
     # ------------------------------------------------------------ write
     for b in buildings:

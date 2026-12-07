@@ -322,7 +322,7 @@ function dalbyCourt(world, data, d) {
     // [x, z, level, kind of the stretch that starts here: 'in' corridor, 'bridge', 'stair', 'out' (exit)]
     const N = [
       [47.0, -59.5, Y, 'in'], [43.5, -57.7, Y, 'in'], [27.8, -55.7, Y, 'in'], [-2.4, -51.9, Y, 'in'],
-      [-62.6, -45.5, Y, 'bridge'], [-146.2, -36.0, Y, 'in'], [-146.4, -38.4, Y, 'in'], [-147.0, -41.5, Y, 'in'],
+      [-62.6, -45.5, Y, 'in'], [-122.05, -38.75, Y, 'bridge'], [-146.2, -36.0, Y, 'in'], [-146.4, -38.4, Y, 'in'], [-147.0, -41.5, Y, 'in'],
       [-160.0, -42.0, Y, 'stair'], [-165.6, -42.2, hux, 'in'], [-178.6, -42.5, hux, 'out'], [-182.0, -42.7, hux, null],
     ];
     const ry = (ux, uz) => Math.atan2(-uz, ux);
@@ -392,7 +392,7 @@ function dalbyCourt(world, data, d) {
       return Math.abs(((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L) < W + 2.5;
     }));
     // doors where it leaves a building: dark glass seen from outside (a plane facing out), in a light frame
-    for (const [x, z, nx, nz, y] of [[47.12, -59.51, 0.99, -0.12, Y], [-62.7, -45.5, -0.99, 0.11, Y], [-146.4, -37.6, 0.13, 0.99, Y]]) {
+    for (const [x, z, nx, nz, y] of [[47.12, -59.51, 0.99, -0.12, Y], [-122.1, -38.74, -0.99, 0.11, Y], [-146.4, -37.6, 0.13, 0.99, Y]]) {
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 2.6), new THREE.MeshBasicMaterial({ color: '#1c2229' }));
       plane.position.set(x + nx * 0.07, y + 1.3, z + nz * 0.07);
       plane.rotation.y = Math.atan2(nx, nz);
