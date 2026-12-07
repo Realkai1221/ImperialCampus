@@ -24,6 +24,20 @@ export function buildDecks(world, data) {
   return group;
 }
 
+/** A box from x0 to x1 and za to zb whose bottom is flat at yBot and whose top slopes from yTopA (at za) to yTopB. */
+function prism(x0, x1, za, zb, yBot, yTopA, yTopB, hex) {
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+    p.setXYZ(i, px < 0 ? x0 : x1, py < 0 ? yBot : pz < 0 ? yTopA : yTopB, pz < 0 ? za : zb);
+  }
+  g.computeVertexNormals();
+  const out = part(g, hex, {});
+  g.dispose();
+  return out;
+}
+
 /** Horizontal runs of a ring along z = zc (pairs of x). */
 function runs(ring, zc) {
   const xs = [];
@@ -79,6 +93,8 @@ function dalbyCourt(world, data, d) {
   // ---------------------------------------------- the edges: retaining walls, a fascia, parapets where it is open
   // An edge is open when the ground beyond it is neither another part of the deck nor a building.
   const stairTop = { z: -45.5, x0: 51.5, x1: 56.5 };
+  // where the edge stays open: the top of the steps, and the top of the timber ramp
+  const openings = [stairTop, { z: -86.0, x0: 105.9, x1: 110.9 }];
   const edges = [];
   for (const [kind, list] of [['solid', d.solid], ['bridge', d.bridge]]) {
     for (const ring of list) {
@@ -109,9 +125,10 @@ function dalbyCourt(world, data, d) {
       if (world.solidAt(px, pz, Y + 0.6)) continue; // a building wall comes up to the deck here
       // the parapet stands on the deck just inside its edge, and leaves the top of the stairs open
       let pieces = [[t0, t1]];
-      if (Math.abs(uz) < 0.05 && Math.abs(az - stairTop.z) < 0.3) {
-        const tA = (stairTop.x0 - ax) / ux, tB = (stairTop.x1 - ax) / ux, lo = Math.min(tA, tB), hi = Math.max(tA, tB);
-        pieces = [[t0, Math.min(t1, lo)], [Math.max(t0, hi), t1]].filter(([p, q]) => q - p > 0.2);
+      for (const op of openings) {
+        if (Math.abs(uz) > 0.05 || Math.abs(az - op.z) > 0.3) continue;
+        const tA = (op.x0 - ax) / ux, tB = (op.x1 - ax) / ux, lo = Math.min(tA, tB), hi = Math.max(tA, tB);
+        pieces = pieces.flatMap(([p, q]) => [[p, Math.min(q, lo)], [Math.max(p, hi), q]]).filter(([p, q]) => q - p > 0.2);
       }
       for (const [p, q] of pieces) {
         const pa = [ax + ux * p, az + uz * p], pb = [ax + ux * q, az + uz * q];
@@ -183,6 +200,49 @@ function dalbyCourt(world, data, d) {
     }
   }
   for (const s of walk) world.addPlatform({ x: s.x, z: s.z, a: 0, hu: s.hu, hv: s.hv, y: s.y });
+
+  // ---------------------------------------------- the timber ramp from the east end of the court down to Unwin Road
+  // Street View (2016): grey timber decking running down to the south, a ribbed grey wall on the court side and a black
+  // parapet with a steel handrail against the brick building on the other, tactile paving at the top. At the bottom,
+  // the lane past the Faculty Building leads west to the passage and Dangoor Plaza.
+  {
+    const xw = 106.2, xe = 110.6, zt = -86.0, zf = -34.0, cxr = (xw + xe) / 2;
+    const gF = world.heightAt(cxr, zf + 0.5);
+    const yAt = (z) => Y + ((gF - Y) * (z - zt)) / (zf - zt);
+    const N = Math.ceil((zf - zt) / 2);
+    for (let i = 0; i < N; i++) {
+      const za = zt + ((zf - zt) * i) / N, zb = zt + ((zf - zt) * (i + 1)) / N, ya = yAt(za), yb = yAt(zb);
+      const gl = Math.min(world.heightAt(cxr, za), world.heightAt(cxr, zb)) - 0.3;
+      parts.push(prism(xw - 0.3, xe + 0.3, za, zb, gl, ya - 0.05, yb - 0.05, '#55575b'));
+      parts.push(prism(xw - 0.3, xw, za, zb, ya - 0.05, ya + 1.05, yb + 1.05, '#7f8389'));
+      parts.push(prism(xe, xe + 0.3, za, zb, ya - 0.05, ya + 1.05, yb + 1.05, PARAPET));
+      for (let k = 0; k < 2; k++) {
+        const zc = za + (zb - za) * (k + 0.5) / 2;
+        world.addPlatform({ x: cxr, z: zc, a: 0, hu: (xe - xw) / 2, hv: (zb - za) / 4, y: yAt(zc) });
+      }
+      const top = Math.min(ya, yb) - 0.3;
+      if (top > gl + 0.8) {
+        world.addCollider([[xw - 0.3, za], [xe + 0.3, za], [xe + 0.3, zb], [xw - 0.3, zb]], gl, top);
+      }
+    }
+    // the decking: planks running down the ramp, a hand's width apart
+    const L = Math.hypot(zf - zt, Y - gF), tilt = Math.atan2(Y - gF, zf - zt);
+    for (let x = xw + 0.08; x < xe - 0.05; x += 0.16) {
+      const g = new THREE.BoxGeometry(0.135, 0.04, L);
+      g.rotateX(tilt);
+      parts.push(part(g, x % 0.48 < 0.16 ? '#8d8e8c' : '#999a97', { x, y: (Y + gF) / 2 - 0.02, z: (zt + zf) / 2 }));
+      g.dispose();
+    }
+    // the steel handrail on the parapet side, and tactile strips at both ends
+    {
+      const g = new THREE.BoxGeometry(0.06, 0.06, L);
+      g.rotateX(tilt);
+      parts.push(part(g, RAIL, { x: xe - 0.1, y: (Y + gF) / 2 + 0.92, z: (zt + zf) / 2 }));
+      g.dispose();
+    }
+    box(parts, '#c9c4b5', cxr, Y + 0.01, zt - 0.4, xe - xw, 0.02, 0.8);
+    box(parts, '#c9c4b5', cxr, gF + 0.03, zf + 0.4, xe - xw, 0.03, 0.8);
+  }
 
   // ---------------------------------------------- the passage from the foot of the steps to Dangoor Plaza
   // OpenStreetMap: a covered way through the corner where EEE meets Skempton. Its faces are where the game draws the

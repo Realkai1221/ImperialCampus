@@ -185,6 +185,8 @@ NO_WINDOWS = {"garage", "garages", "shed", "roof", "kiosk", "hut", "service", "b
 # placed from photos on Wikimedia Commons. Without one, a building's door goes on the side nearest Queen's Lawn.
 ENTRANCE_AT = {
     "Huxley Building": (-180.2, -42.7),  # No. 180 Queen's Gate, about 43 m south of the building's north corner
+    # its main doors face down Dalby Court, on the deck (Street View)
+    "Electrical & Electronic Engineering Building": (45.4, -74.0),
 }
 
 # Raised decks that the LiDAR shows but OpenStreetMap only hints at with bridge footways: name -> outlines in the local
@@ -195,12 +197,14 @@ ENTRANCE_AT = {
 DECKS = {
     "Dalby Court": {
         "solid": [
-            [(45.5, -103.0), (98.5, -103.0), (98.5, -71.0), (85.5, -61.5), (74.0, -58.8), (61.5, -57.3), (61.5, -45.5),
-             (51.5, -45.5), (51.5, -60.0), (48.5, -60.0), (48.5, -79.5), (45.5, -80.0)],
-            [(108.5, -108.0), (121.0, -108.0), (121.0, -92.0), (122.5, -92.0), (122.5, -85.5), (113.0, -84.5),
-             (111.0, -80.0), (109.5, -79.0), (108.5, -78.3)],
+            # west edge along EEE's east face, as the game draws it
+            [(41.7, -103.0), (98.5, -103.0), (98.5, -71.0), (85.5, -61.5), (74.0, -58.8), (61.5, -57.3), (61.5, -45.5),
+             (48.7, -45.5)],
+            [(108.5, -108.0), (121.0, -108.0), (121.0, -92.0), (122.5, -92.0), (122.5, -85.5), (110.9, -86.0),
+             (108.5, -86.0)],
         ],
-        "bridge": [[(98.5, -91.5), (108.5, -91.5), (108.5, -78.3), (98.5, -71.0)]],
+        # over Unwin Road; its south side meets the top of the timber ramp (Street View, 2016: see dalby.js)
+        "bridge": [[(98.5, -91.5), (108.5, -91.5), (108.5, -86.0), (105.9, -86.0), (105.9, -76.4), (98.5, -71.0)]],
     },
 }
 # OpenStreetMap ways the decks replace: the court's footpaths, its 32 steps, and a timber ramp through the Faculty

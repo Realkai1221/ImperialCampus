@@ -10,7 +10,7 @@ const SKIP = new Set(["Queen's Tower"]); // hand-built landmark, no door sign
 // entrance canopies in their real colours (from photos); the rest are pale grey
 const CANOPY = {
   'Skempton Building': '#2f8fd8', 'Bessemer Building': '#d2325c', 'Abdus Salam Library': '#3b3f44',
-  'Huxley Building': '#3a3f45', 'Electrical & Electronic Engineering Building': '#1f3f8f', 'Ethos Gym': '#8a5a36',
+  'Huxley Building': '#3a3f45', 'Electrical & Electronic Engineering Building': '#b8322e', 'Ethos Gym': '#8a5a36',
 };
 
 /** All the names in one texture, one row each; returns the texture and a function giving a row's v range. */
