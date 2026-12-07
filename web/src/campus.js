@@ -565,6 +565,7 @@ function addWalkways(world, data, parts) {
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
       const g = Math.max(world.heightAt(ax, az), world.heightAt(bx, bz), world.heightAt(mx, mz));
       const deck = g + H;
+      if (world.solidAt(mx, mz, deck + 1)) { along += L; continue; } // a stretch inside a building: not drawn
       const side = (o) => ({ x: mx - uz * o, z: mz + ux * o });
       parts.push(part(BOX, '#d6d3cc', { x: mx, y: deck - 0.18, z: mz, ry, sx: L + 0.3, sy: 0.36, sz: 3.0 }));
       for (const o of [-1.45, 1.45]) {

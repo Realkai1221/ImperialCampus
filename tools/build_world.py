@@ -200,11 +200,12 @@ DECKS = {
             # west edge along EEE's east face, as the game draws it
             [(41.7, -103.0), (98.5, -103.0), (98.5, -71.0), (85.5, -61.5), (74.0, -58.8), (61.5, -57.3), (61.5, -45.5),
              (48.7, -45.5)],
-            [(108.5, -108.0), (121.0, -108.0), (121.0, -92.0), (122.5, -92.0), (122.5, -85.5), (110.9, -86.0),
-             (108.5, -86.0)],
+            [(108.5, -108.0), (121.0, -108.0), (121.0, -92.0), (122.5, -92.0), (122.5, -86.0), (108.5, -86.0)],
+            # in front of the brick building's glazed doors, beside the top of the ramp
+            [(111.1, -86.0), (126.0, -86.0), (126.0, -81.2), (111.7, -81.2)],
         ],
         # over Unwin Road; its south side meets the top of the timber ramp (Street View, 2016: see dalby.js)
-        "bridge": [[(98.5, -91.5), (108.5, -91.5), (108.5, -86.0), (105.9, -86.0), (105.9, -76.4), (98.5, -71.0)]],
+        "bridge": [[(98.5, -91.5), (108.5, -91.5), (108.5, -86.0), (106.4, -86.0), (107.4, -77.6), (98.5, -71.0)]],
     },
 }
 # OpenStreetMap ways the decks replace: the court's footpaths, its 32 steps, and a timber ramp through the Faculty

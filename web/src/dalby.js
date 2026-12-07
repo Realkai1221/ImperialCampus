@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { FlatBuilder, part, mergeParts, BOX, CYL, ringArea, pointInRing, SURF, rgb } from './geom.js';
 import { drapeSurfaces } from './surfaces.js';
+import { masonryMaterial } from './queenstower.js';
 
 const SLAB = '#d9d5cb';
 const BAND = '#8e8c87';
@@ -24,13 +25,15 @@ export function buildDecks(world, data) {
   return group;
 }
 
-/** A box from x0 to x1 and za to zb whose bottom is flat at yBot and whose top slopes from yTopA (at za) to yTopB. */
-function prism(x0, x1, za, zb, yBot, yTopA, yTopB, hex) {
+/** A box running from za to zb, [x0, x1] wide at za and [x0b, x1b] at zb, whose bottom is flat at yBot and whose top
+ *  slopes from yTopA (at za) to yTopB. */
+function prism([x0, x1], [x0b, x1b], za, zb, yBot, yTopA, yTopB, hex) {
   const g = new THREE.BoxGeometry(1, 1, 1);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
-    p.setXYZ(i, px < 0 ? x0 : x1, py < 0 ? yBot : pz < 0 ? yTopA : yTopB, pz < 0 ? za : zb);
+    const px = p.getX(i), py = p.getY(i), atA = p.getZ(i) < 0;
+    const x = atA ? (px < 0 ? x0 : x1) : (px < 0 ? x0b : x1b);
+    p.setXYZ(i, x, py < 0 ? yBot : atA ? yTopA : yTopB, atA ? za : zb);
   }
   g.computeVertexNormals();
   const out = part(g, hex, {});
@@ -94,7 +97,7 @@ function dalbyCourt(world, data, d) {
   // An edge is open when the ground beyond it is neither another part of the deck nor a building.
   const stairTop = { z: -45.5, x0: 51.5, x1: 56.5 };
   // where the edge stays open: the top of the steps, and the top of the timber ramp
-  const openings = [stairTop, { z: -86.0, x0: 105.9, x1: 110.9 }];
+  const openings = [stairTop, { z: -86.0, x0: 106.4, x1: 111.1 }];
   const edges = [];
   for (const [kind, list] of [['solid', d.solid], ['bridge', d.bridge]]) {
     for (const ring of list) {
@@ -203,45 +206,82 @@ function dalbyCourt(world, data, d) {
 
   // ---------------------------------------------- the timber ramp from the east end of the court down to Unwin Road
   // Street View (2016): grey timber decking running down to the south, a ribbed grey wall on the court side and a black
-  // parapet with a steel handrail against the brick building on the other, tactile paving at the top. At the bottom,
-  // the lane past the Faculty Building leads west to the passage and Dangoor Plaza.
+  // parapet with a steel handrail against the red-brick building on the other, tactile paving at the top. It follows
+  // that building's west face (as the game draws it: x 111.94 at z -80, leaning 0.12 m east per metre south). At the
+  // bottom, the lane past the Faculty Building leads west to the passage and Dangoor Plaza.
+  const faceX = (z) => 111.94 + (z + 80) * 0.1202;
   {
-    const xw = 106.2, xe = 110.6, zt = -86.0, zf = -34.0, cxr = (xw + xe) / 2;
-    const gF = world.heightAt(cxr, zf + 0.5);
+    const zt = -86.0, zf = -34.0;
+    const xe = (z) => faceX(z) - 0.45, xw = (z) => xe(z) - 4.4, xc = (z) => xe(z) - 2.2;
+    const gF = world.heightAt(xc(zf), zf + 0.5);
     const yAt = (z) => Y + ((gF - Y) * (z - zt)) / (zf - zt);
     const N = Math.ceil((zf - zt) / 2);
     for (let i = 0; i < N; i++) {
       const za = zt + ((zf - zt) * i) / N, zb = zt + ((zf - zt) * (i + 1)) / N, ya = yAt(za), yb = yAt(zb);
-      const gl = Math.min(world.heightAt(cxr, za), world.heightAt(cxr, zb)) - 0.3;
-      parts.push(prism(xw - 0.3, xe + 0.3, za, zb, gl, ya - 0.05, yb - 0.05, '#55575b'));
-      parts.push(prism(xw - 0.3, xw, za, zb, ya - 0.05, ya + 1.05, yb + 1.05, '#7f8389'));
-      parts.push(prism(xe, xe + 0.3, za, zb, ya - 0.05, ya + 1.05, yb + 1.05, PARAPET));
+      const gl = Math.min(world.heightAt(xc(za), za), world.heightAt(xc(zb), zb)) - 0.3;
+      parts.push(prism([xw(za) - 0.3, xe(za) + 0.3], [xw(zb) - 0.3, xe(zb) + 0.3], za, zb, gl, ya - 0.05, yb - 0.05, '#55575b'));
+      parts.push(prism([xw(za) - 0.3, xw(za)], [xw(zb) - 0.3, xw(zb)], za, zb, ya - 0.05, ya + 1.05, yb + 1.05, '#7f8389'));
+      parts.push(prism([xe(za), xe(za) + 0.3], [xe(zb), xe(zb) + 0.3], za, zb, ya - 0.05, ya + 1.05, yb + 1.05, PARAPET));
       for (let k = 0; k < 2; k++) {
-        const zc = za + (zb - za) * (k + 0.5) / 2;
-        world.addPlatform({ x: cxr, z: zc, a: 0, hu: (xe - xw) / 2, hv: (zb - za) / 4, y: yAt(zc) });
+        const zc = za + ((zb - za) * (k + 0.5)) / 2;
+        world.addPlatform({ x: xc(zc), z: zc, a: 0, hu: 2.2, hv: (zb - za) / 4, y: yAt(zc) });
       }
       const top = Math.min(ya, yb) - 0.3;
       if (top > gl + 0.8) {
-        world.addCollider([[xw - 0.3, za], [xe + 0.3, za], [xe + 0.3, zb], [xw - 0.3, zb]], gl, top);
+        world.addCollider([[xw(za) - 0.3, za], [xe(za) + 0.3, za], [xe(zb) + 0.3, zb], [xw(zb) - 0.3, zb]], gl, top);
       }
     }
-    // the decking: planks running down the ramp, a hand's width apart
-    const L = Math.hypot(zf - zt, Y - gF), tilt = Math.atan2(Y - gF, zf - zt);
-    for (let x = xw + 0.08; x < xe - 0.05; x += 0.16) {
-      const g = new THREE.BoxGeometry(0.135, 0.04, L);
+    // the decking: planks running down the ramp, a hand's width apart, and the handrail
+    const dz = zf - zt, dx = xc(zf) - xc(zt), run = Math.hypot(dx, dz);
+    const L = Math.hypot(run, Y - gF), tilt = Math.atan2(Y - gF, run), yaw = Math.atan2(dx, dz);
+    const rod = (hex, off, y, w, h) => {
+      const g = new THREE.BoxGeometry(w, h, L);
       g.rotateX(tilt);
-      parts.push(part(g, x % 0.48 < 0.16 ? '#8d8e8c' : '#999a97', { x, y: (Y + gF) / 2 - 0.02, z: (zt + zf) / 2 }));
+      g.rotateY(yaw);
+      const zm = (zt + zf) / 2;
+      parts.push(part(g, hex, { x: xc(zm) + off * Math.cos(yaw), y: (Y + gF) / 2 + y, z: zm - off * Math.sin(yaw) }));
       g.dispose();
+    };
+    for (let off = -2.12, k = 0; off < 2.15; off += 0.16, k++) rod(k % 3 ? '#999a97' : '#8d8e8c', off, -0.02, 0.135, 0.04);
+    rod(RAIL, 2.1, 0.92, 0.06, 0.06);
+    box(parts, '#c9c4b5', xc(zt), Y + 0.01, zt - 0.4, 4.4, 0.02, 0.8);
+    box(parts, '#c9c4b5', xc(zf), gF + 0.03, zf + 0.4, 4.4, 0.03, 0.8);
+  }
+
+  // ---------------------------------------------- the red-brick building beside the ramp (Street View, 2016)
+  // Brick on its west face along the ramp and on its north face onto the court, a stone pilaster at the corner, glazed
+  // doors in a stone frame facing the court, and the campus map on the wall at the top of the ramp.
+  const brick = [];
+  {
+    const z0 = -81.2, z1 = -34.0, top = Y + 8.5;
+    const ga = world.heightAt(faceX(z1) - 1, z1) - 0.3;
+    const a = [faceX(z0), z0], b = [faceX(z1), z1];
+    along(brick, '#9a4a38', a, b, ga, top, 0.14, 0.07);                       // west face
+    along(parts, '#d9d4c8', a, b, top, top + 0.45, 0.3, 0.15);                // stone coping
+    along(parts, '#d9d4c8', a, b, Y + 3.6, Y + 3.85, 0.2, 0.1);               // a stone band at the first floor
+    // the north face onto the court, with its doors
+    const n0 = [126.0, z0], n1 = [faceX(z0), z0];
+    along(brick, '#9a4a38', n0, n1, Y - 0.1, top, 0.14, 0.07);
+    along(parts, '#d9d4c8', n0, n1, top, top + 0.45, 0.3, 0.15);
+    box(parts, '#d9d4c8', faceX(z0) - 0.1, (Y + top) / 2, z0 - 0.1, 0.9, top - Y, 0.9);     // corner pilaster
+    const dx0 = 113.6, dx1 = 117.8;                                                         // glazed doors
+    box(parts, '#d9d4c8', (dx0 + dx1) / 2, Y + 1.65, z0 - 0.2, dx1 - dx0 + 0.6, 3.3, 0.12); // stone frame
+    box(dark, '#2b3440', (dx0 + dx1) / 2, Y + 1.45, z0 - 0.27, dx1 - dx0, 2.9, 0.04);
+    for (let x = dx0; x <= dx1 + 0.01; x += (dx1 - dx0) / 4) box(parts, '#cfd3d6', x, Y + 1.45, z0 - 0.3, 0.07, 2.9, 0.05);
+    box(parts, '#cfd3d6', (dx0 + dx1) / 2, Y + 2.35, z0 - 0.3, dx1 - dx0, 0.06, 0.05);
+    for (const x of [(dx0 + dx1) / 2 - 0.25, (dx0 + dx1) / 2 + 0.25]) box(parts, '#9aa3ab', x, Y + 1.1, z0 - 0.33, 0.04, 0.5, 0.04);
+    box(parts, '#f2f2ef', dx1 + 1.2, Y + 1.5, z0 - 0.12, 0.8, 1.1, 0.05);                  // a notice board
+    // the campus map on the west wall at the top of the ramp, and a small sign beside it
+    const mz = -76.5, rampY = Y + ((world.heightAt(faceX(-34) - 2.6, -33.5) - Y) * (mz + 86)) / 52;
+    parts.push(part(BOX, '#f4f4f1', { x: faceX(mz) - 0.16, y: rampY + 1.75, z: mz, ry: Math.atan2(-0.1202, 1) + Math.PI / 2, sx: 1.3, sy: 1.6, sz: 0.04 }));
+    parts.push(part(BOX, '#7fae6e', { x: faceX(mz) - 0.19, y: rampY + 1.75, z: mz, ry: Math.atan2(-0.1202, 1) + Math.PI / 2, sx: 1.05, sy: 1.0, sz: 0.02 }));
+    parts.push(part(BOX, '#f4f4f1', { x: faceX(mz - 3) - 0.16, y: rampY + 1.6, z: mz - 3, ry: Math.atan2(-0.1202, 1) + Math.PI / 2, sx: 0.6, sy: 0.9, sz: 0.04 }));
+    // upper windows in the brick, as in the photo
+    for (let z = z0 + 4; z < z1 - 2; z += 4.2) {
+      const p0 = [faceX(z - 0.8), z - 0.8], p1 = [faceX(z + 0.8), z + 0.8];
+      along(dark, '#26303b', p0, p1, Y + 4.6, Y + 7.6, 0.04, 0.16);
+      along(parts, '#d9d4c8', p0, p1, Y + 4.45, Y + 4.6, 0.2, 0.18);
     }
-    // the steel handrail on the parapet side, and tactile strips at both ends
-    {
-      const g = new THREE.BoxGeometry(0.06, 0.06, L);
-      g.rotateX(tilt);
-      parts.push(part(g, RAIL, { x: xe - 0.1, y: (Y + gF) / 2 + 0.92, z: (zt + zf) / 2 }));
-      g.dispose();
-    }
-    box(parts, '#c9c4b5', cxr, Y + 0.01, zt - 0.4, xe - xw, 0.02, 0.8);
-    box(parts, '#c9c4b5', cxr, gF + 0.03, zf + 0.4, xe - xw, 0.03, 0.8);
   }
 
   // ---------------------------------------------- the passage from the foot of the steps to Dangoor Plaza
@@ -330,6 +370,12 @@ function dalbyCourt(world, data, d) {
   mesh.receiveShadow = true;
   group.add(mesh);
   if (dark.length) group.add(new THREE.Mesh(mergeParts(dark), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  if (brick.length) {
+    const bm = new THREE.Mesh(mergeParts(brick), masonryMaterial(true, 'dalby-brick-v1'));
+    bm.castShadow = !low;
+    bm.receiveShadow = true;
+    group.add(bm);
+  }
   const glowMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff1d6', emissiveIntensity: 0.25 });
   world.nightHooks.push((n) => { glowMat.emissiveIntensity = 0.25 + n * 1.2; });
   group.add(new THREE.Mesh(mergeParts(glow), glowMat));

@@ -34,6 +34,14 @@ varying vec3 vLn;
 float jointLine(float d, float w, float px) { return 1.0 - smoothstep(w, w + px * 1.5, d); }
 `;
 
+/** A vertex-coloured material that draws brick courses (or, with brick false, stone blocks) in model space. */
+export function masonryMaterial(brick, key) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = stoneShader(brick);
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
 function stoneShader(brick) {
   return (shader) => {
     shader.vertexShader = shader.vertexShader
