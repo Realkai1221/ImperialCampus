@@ -296,6 +296,15 @@ function addPlanters(world, data, parts) {
         carry = d - L;
       }
       world.addHedgePieces(hedge);
+      // the parking bays on Imperial College Road in front of the hedge (Street View): white lines every 2.5 m, and a
+      // zebra crossing on the line of Queen's Tower (see EXTRA_SURFACES in build_world.py for the block paving)
+      const line = (x, z, sx, sz) => parts.push(part(BOX, '#eeeeea', { x, y: world.surfaceAt(x, z) + 0.12, z, sx, sy: 0.02, sz }));
+      for (let x = -52.5; x <= 21; x += 2.5) {
+        if (Math.abs(x) < 3.2) continue;
+        line(x, 42.9, 0.1, 4.8);
+      }
+      line(-15, 45.3, 67, 0.1);
+      for (let z = 40.2; z < 47.4; z += 1.0) line(0, z, 3.0, 0.5);
     }
   }
   for (const [x, z, a] of spots) {

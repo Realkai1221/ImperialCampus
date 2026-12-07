@@ -230,6 +230,11 @@ DECK_WAYS = {165484894, 713315218, 713315217, 698340191, 713315215, 165484895}
 AREA_SURFACE = {
     "Dangoor Plaza": (6, "#7b7a77"),
 }
+# Paved areas OpenStreetMap does not draw, from Street View: (surface code, colour, outline in the local frame).
+# Imperial College Road in front of Queen's Lawn: red-grey block paving with parking bays (Street View, 2016).
+EXTRA_SURFACES = [
+    (6, "#8f7d73", [(-55.0, 39.6), (24.0, 39.6), (24.0, 47.6), (-55.0, 47.6)]),
+]
 
 # Lecture-dash targets are named buildings on campus, minus these (halls of residence are also left out).
 NOT_DASH = {"Goethe Institute", "Pepperdine University", "Rector's Residence", "Imperial Innovations", "Ethos Gym",
@@ -1298,6 +1303,10 @@ def main():
             x, z = ax + (bx - ax) * k / n, az + (bz - az) * k / n
             if all(math.hypot(trees[i] - x, trees[i + 1] - z) > 4.5 for i in range(0, len(trees), 4)):
                 trees.extend([rnd(x), rnd(z), rnd(th + (k % 3) * 0.8), rnd(cr + (k % 2) * 0.4)])
+
+    # paved areas OpenStreetMap leaves out (EXTRA_SURFACES), laid like the named squares
+    for su, colour, ring in EXTRA_SURFACES:
+        areas.append({"k": AREA_KIND.index("paved"), "r": [flat(ring)], "u": su, "c": colour})
 
     # parts the outlines leave out (EXTRA_PARTS): a copy of one of the building's own parts, with the new outline
     for name, ring in EXTRA_PARTS.items():
