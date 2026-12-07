@@ -554,6 +554,7 @@ function addLibraryFins(world, data, parts, group) {
 // ------------------------------------------------------------------ Sherfield Walkway and the Dalby Court bridges
 function addWalkways(world, data, parts) {
   for (const wk of data.walkways || []) {
+    if (wk.n === 'Sherfield Walkway') continue; // walkable, drawn with Dalby Court (dalby.js)
     const pts = ringOf(wk.p);
     const H = wk.l >= 2 ? 5.0 : 4.2; // deck height above the ground
     let along = 0;

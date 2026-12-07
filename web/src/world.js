@@ -539,7 +539,7 @@ class Colliders {
    *  passage and how far along (t) and how far off its line (d) the point is, or null. */
   passageAt(x, z, y) {
     for (const ps of this.passages) {
-      if (y >= ps.y1) continue;
+      if (y >= ps.y1 || y < ps.y0) continue;
       const t = ((x - ps.ax) * ps.ux + (z - ps.az) * ps.uz) / ps.L;
       if (t < 0 || t > 1) continue;
       const d = (x - ps.ax) * -ps.uz + (z - ps.az) * ps.ux;
@@ -1084,6 +1084,15 @@ export class World {
     return (this._leaf = { leafMat, shrubMat, leafDepth });
   }
 
+  /** Stop drawing the trees for which test(x, z) is true. */
+  hideTrees(test) {
+    const T = this.data.trees;
+    this.hiddenTree ||= new Uint8Array(T.length / 4);
+    let any = false;
+    for (let i = 0; i < T.length / 4; i++) if (test(T[i * 4], T[i * 4 + 1])) { this.hiddenTree[i] = 1; any = true; }
+    if (any) { const s = this.season; this.season = null; this.setSeason(s); }
+  }
+
   /** Wind time and the sun (direction towards it, and its colour times intensity) for the leaves, every frame. */
   updateLeaves(dt, sun) {
     leafUniforms.uWindTime.value = (leafUniforms.uWindTime.value + dt) % 3600;
@@ -1199,6 +1208,14 @@ export class World {
       this.leafCrowns[lv].setMatrixAt(li, m.compose(p.set(x, y0 + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
       col.set(S.crowns[Math.floor(r2 * S.crowns.length)]).multiplyScalar(1.2 + 0.2 * r3); // the drawn leaves and their shading darken it again
       this.leafCrowns[lv].setColorAt(li, col);
+      if (this.hiddenTree && this.hiddenTree[i]) {
+        // a tree the LiDAR found inside a building that is now walked through: not drawn
+        m.makeScale(0, 0, 0);
+        this.trunks.setMatrixAt(i, m);
+        this.limbs.setMatrixAt(i, m);
+        this.bareCrowns[v].setMatrixAt(bareN[v] - 1, m);
+        this.leafCrowns[lv].setMatrixAt(li, m);
+      }
     }
     for (const mesh of [this.trunks, this.limbs, ...this.leafCrowns, ...this.bareCrowns]) {
       mesh.instanceMatrix.needsUpdate = true;
@@ -1323,10 +1340,10 @@ export class World {
 
   addCollider(ring, y0, y1) { return this.col.add(ring, y0, y1); }
 
-  /** A straight passage through a building from a to b, hw wide each side of its line, open below height y1. */
-  addPassage([ax, az], [bx, bz], hw, y1) {
+  /** A straight passage through a building from a to b, hw wide each side of its line, for feet between y0 and y1. */
+  addPassage([ax, az], [bx, bz], hw, y1, y0 = -Infinity) {
     const L = Math.hypot(bx - ax, bz - az);
-    this.col.passages.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw, y1 });
+    this.col.passages.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw, y1, y0 });
   }
 
   removeColliderNear(x, z, maxDist) {

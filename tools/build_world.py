@@ -959,7 +959,8 @@ def main():
             # a raised walkway (Sherfield Walkway, the Dalby Court bridges): drawn as a deck, not on the ground
             wpts = way_pts(w)
             if len(wpts) >= 2:
-                walkways.append({"p": flat(wpts), "l": int(layer), "c": 1 if t.get("covered") == "yes" or "Walkway" in t.get("name", "") else 0})
+                walkways.append({"p": flat(wpts), "l": int(layer), "c": 1 if t.get("covered") == "yes" or "Walkway" in t.get("name", "") else 0,
+                                 "n": t.get("name", "")})
             continue
         pts = way_pts(w)
         if len(pts) < 2:
