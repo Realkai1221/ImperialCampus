@@ -686,7 +686,7 @@ export class World {
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= texture2D(shadeMap, clamp(vShadeUv, 0.0, 1.0)).r;');
       drapeSurfaces(shader, this.quality === 'low');
     };
-    this.drapeMat.customProgramCacheKey = () => `imperial-drape-v2-${this.quality === 'low' ? 'low' : 'full'}`;
+    this.drapeMat.customProgramCacheKey = () => `imperial-drape-v3-${this.quality === 'low' ? 'low' : 'full'}`;
     this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.lampHeadMat = new THREE.MeshLambertMaterial({ color: '#f6edd6', emissive: '#ffcf86', emissiveIntensity: 0 });
     this.lampGlowMat = new THREE.PointsMaterial({
@@ -764,7 +764,7 @@ export class World {
         R('pave').ribbon(pts, r.w + 6, T ? 0.16 : 0.05, rgb(PAVEMENT)); // raised to the top of the kerb
       }
       if (r.k <= 2 || r.k === 8) {
-        R('road').surface = r.k === 8 ? SURF.stone : r.u === SURF.setts ? SURF.setts : SURF.asphalt;
+        R('road').surface = r.k === 8 ? SURF.diamond : r.u === SURF.setts ? SURF.setts : SURF.asphalt;
         R('road').ribbon(pts, r.w, 0.06, rgb(r.u === SURF.setts ? SETTS : ROAD_COLOR[r.k]));
       } else {
         const surf = r.u || PATH_SURF[r.k] || SURF.paving;

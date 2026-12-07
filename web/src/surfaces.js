@@ -79,6 +79,22 @@ float puddleAt(float id, vec2 w) {
 vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
   float fade = gFade(w);
   if (id < 0.5) return base;
+  if (id > 6.5) {
+    // Exhibition Road (Street View): dark granite bands about a metre wide crossing on the diagonal every 9 m, pale
+    // granite setts laid along the diagonals between them
+    vec2 dg = vec2(uv.x + uv.y, uv.x - uv.y) * 0.70711;
+    vec2 cell = fract(dg / 9.0);
+    vec2 dd = min(cell, 1.0 - cell) * 9.0;
+    float aa = max(fwidth(dg.x), 1e-3);
+    float band = 1.0 - smoothstep(0.5 - aa, 0.5 + aa, min(dd.x, dd.y));
+    vec2 sq = dg / vec2(0.3, 0.15);
+    sq.x += 0.5 * mod(floor(sq.y), 2.0);
+    vec2 sc = floor(sq), sf = fract(sq);
+    float stint = 0.9 + 0.16 * gHash(sc + band * 17.0);
+    vec3 field = base * 1.04 * mix(0.97, stint, max(fade, 0.3)) * (1.0 - 0.35 * gJoint(sf, vec2(0.3, 0.15), 0.012, fade));
+    vec3 dark = base * vec3(0.5, 0.5, 0.52) * mix(0.98, stint, max(fade, 0.3)) * (1.0 - 0.25 * gJoint(sf, vec2(0.3, 0.15), 0.012, fade));
+    return mix(field, dark, band);
+  }
   if (fade < 0.01) return base * (0.93 + 0.12 * gNoise(w * 0.3)); // far away: broad variation only
   if (id < 1.5) { // asphalt: grain, darker repairs
     float n = gNoise(w * 0.3) * 0.55 + gNoise(w * 1.9) * 0.45;
@@ -133,8 +149,8 @@ export function drapeSurfaces(shader, low) {
   float wetRefl = 0.0;
   if (uWet > 0.001) {
     int sid = int(vSurf + 0.5);
-    float dark = sid == 1 ? 0.52 : sid == 2 ? 0.62 : sid == 3 ? 0.6 : sid == 4 ? 0.78 : sid == 5 ? 0.85 : sid == 6 ? 0.58 : 0.7;
-    wetRefl = sid == 1 ? 0.5 : sid == 2 ? 0.32 : sid == 3 ? 0.38 : sid == 4 ? 0.08 : sid == 5 ? 0.28 : sid == 6 ? 0.32 : 0.22;
+    float dark = sid == 1 ? 0.52 : sid == 2 ? 0.62 : sid == 3 ? 0.6 : sid == 4 ? 0.78 : sid == 5 ? 0.85 : sid >= 6 ? 0.58 : 0.7;
+    wetRefl = sid == 1 ? 0.5 : sid == 2 ? 0.32 : sid == 3 ? 0.38 : sid == 4 ? 0.08 : sid == 5 ? 0.28 : sid >= 6 ? 0.32 : 0.22;
     float puddle = puddleAt(vSurf, vWxz) * smoothstep(0.4, 0.9, uWet);
     diffuseColor.rgb *= mix(1.0, mix(dark, 0.42, puddle), uWet);
     wetRefl = mix(wetRefl, 0.9, puddle) * uWet;
