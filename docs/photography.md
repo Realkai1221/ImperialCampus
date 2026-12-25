@@ -12,7 +12,7 @@ These are in-game renders. Open a view in the simulator and use **H** to hide th
 
 ## What the images establish
 
-The camera positions start with the campus map and guide. Street View screenshots were compared visually with renders to adjust proportions, colours, occlusion and details. The walking camera sits lower than many car-mounted cameras. Ground levels, footprints and roof heights come from the existing OpenStreetMap and Environment Agency data. The simulator contains no Google imagery, map tiles or panoramic backgrounds. All six screenshots in this directory come from the game.
+The camera positions start with the campus map and guide. Street View screenshots were compared visually with renders to adjust proportions, colours, occlusion and details. The walking camera sits lower than many car-mounted cameras. Ground levels, footprints and roof heights come from the existing OpenStreetMap and Environment Agency data. The simulator contains no Google imagery, map tiles or panoramic backgrounds. The [expanded survey](survey.md) adds 22 outdoor views and documents the revised walking routes.
 
 The [Beit exterior](beit.md) follows the existing photographs. The nearest Maps result checked for its arch was an unrelated interior. Seasonal foliage and the positions of some kerbs and trunks differ from the photographs. One plane tree meets the kerb very closely at Huxley. Small sculptures, window reflections and room layouts are illustrative. This is a manually modelled exterior, with no photographic scan of the teaching rooms.
 

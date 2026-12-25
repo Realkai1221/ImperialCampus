@@ -209,7 +209,7 @@ async function main() {
     player.setRiding(false);
     player.place(fx, fz, y);
     closeMap();
-    const where = world.placeAt(fx, fz);
+    const where = world.placeAt(fx, fz, y);
     toast(where ? `Teleported to <b>${esc(where)}</b>` : 'Teleported');
   });
 
@@ -602,7 +602,7 @@ async function main() {
         $('weather').textContent = lab.custom ? `Chosen time · ${lab.weather}` : lab.weather;
         let place, zone;
         if (onGallery()) { place = "Top of Queen's Tower"; zone = '66 metres above the Queen’s Lawn'; }
-        else { place = world.placeAt(player.pos.x, player.pos.z); zone = world.zoneAt(player.pos.x, player.pos.z); }
+        else { place = world.placeAt(player.pos.x, player.pos.z, player.pos.y); zone = world.zoneAt(player.pos.x, player.pos.z); }
         if ($('place').textContent !== place) $('place').textContent = place;
         $('zone').textContent = zone;
         $('mm-label').textContent = place;

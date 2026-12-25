@@ -1,20 +1,17 @@
-// Raised decks (world.json "decks", traced from the LiDAR in build_world.py): Dalby Court, about 4 m up between the
-// EEE building, the Faculty Building and Bessemer. From Street View (2016), the satellite view and the LiDAR: pale
-// slabs crossed by darker bands, black parapets on its open edges, café tables along the Faculty Building, palms in
-// coloured planters and trees in raised planters to the north, banners by EEE, a bridge over Unwin Road, Ayrton
-// Road running into a tunnel underneath, and a wing south along EEE ending in 32 steps down towards Queen's Tower.
+// Raised court, its bridge over Unwin Road and the continuous walk west to Huxley.
+// See dalbyDetail.js and docs/dalby.md for the stair, ramp and frontage survey.
+import { buildCourtDetail } from './dalbyDetail.js';
+export { prepareDalby } from './dalbyDetail.js';
 import * as THREE from 'three';
-import { FlatBuilder, part, mergeParts, BOX, CYL, ringArea, pointInRing, SURF, rgb } from './geom.js';
+import { FlatBuilder, part, mergeParts, BOX, ringArea, pointInRing, SURF, rgb } from './geom.js';
 import { drapeSurfaces } from './surfaces.js';
 import { masonryMaterial } from './queenstower.js';
 
 const SLAB = '#d9d5cb';
-const BAND = '#8e8c87';
 const WALL = '#b5b1a8';
 const FASCIA = '#cfcbc2';
-const PARAPET = '#25272a';
+const PARAPET = '#747980';
 const RAIL = '#9ba1a7';
-const STEP = '#b9b5ac';
 
 /** The Sherfield Walkway on the map: its door from Dalby Court, then the route to Huxley (see the walkway below). */
 export const WALKWAY_DOOR = [47.12, -59.51];
@@ -25,7 +22,7 @@ export const WALKWAY_ROUTE = [[47.0, -59.5], [43.5, -57.7], [27.8, -55.7], [-2.4
 export function buildDecks(world, data) {
   const group = new THREE.Group();
   for (const d of world.decks) {
-    if (d.n === 'Dalby Court') group.add(dalbyCourt(world, data, d));
+    if (d.n === 'Dalby Court') group.add(dalbyCourt(world, d));
   }
   return group;
 }
@@ -46,20 +43,7 @@ function prism([x0, x1], [x0b, x1b], za, zb, yBot, yTopA, yTopB, hex) {
   return out;
 }
 
-/** Horizontal runs of a ring along z = zc (pairs of x). */
-function runs(ring, zc) {
-  const xs = [];
-  for (let i = 0; i < ring.length; i++) {
-    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
-    if ((az <= zc) !== (bz <= zc)) xs.push(ax + ((zc - az) / (bz - az)) * (bx - ax));
-  }
-  xs.sort((a, b) => a - b);
-  const out = [];
-  for (let k = 0; k + 1 < xs.length; k += 2) out.push([xs[k], xs[k + 1]]);
-  return out;
-}
-
-function dalbyCourt(world, data, d) {
+function dalbyCourt(world, d) {
   const low = world.quality === 'low';
   const group = new THREE.Group();
   const Y = d.y;
@@ -75,32 +59,33 @@ function dalbyCourt(world, data, d) {
     arr.push(part(BOX, hex, { x: (a[0] + b[0]) / 2 - uz * off, y: (y0 + y1) / 2, z: (a[1] + b[1]) / 2 + ux * off, ry: Math.atan2(-uz, ux), sx: L, sy: y1 - y0, sz: t }));
   };
 
-  // ---------------------------------------------- the paving: big pale slabs, a darker band every 8 m across it
+  // Set out the paving and dark bands on the same bearing as the bench row.
   const fb = new FlatBuilder(() => Y, 6);
   fb.surface = SURF.stone;
   for (const r of rings) fb.poly([r], 0.0, rgb(SLAB));
-  const xs = rings.flat().map((p) => p[0]), zs = rings.flat().map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-  for (let bx = x0 + 6; bx < x1; bx += 8) {
-    for (let z = Math.floor(z0); z < z1; z += 1) {
-      for (const r of rings) {
-        for (const [ra, rb] of runs(r, z + 0.5)) {
-          if (bx - 0.3 < ra || bx + 0.3 > rb) continue;
-          fb.quad([bx - 0.3, z], [bx + 0.3, z], [bx + 0.3, z + 1], [bx - 0.3, z + 1], 0.004, rgb(BAND));
-        }
-      }
-    }
+  for (let i=0; i<fb.uv.length; i+=2) {
+    const x=fb.uv[i]-58, z=fb.uv[i+1]+74.42;
+    fb.uv[i]=.9932*x-.1165*z;
+    fb.uv[i+1]=.1165*x+.9932*z;
   }
   const deckMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  deckMat.onBeforeCompile = (shader) => drapeSurfaces(shader, low);
-  deckMat.customProgramCacheKey = () => `imperial-deck-v1-${low ? 'low' : 'full'}`;
+  deckMat.onBeforeCompile = shader => {
+    drapeSurfaces(shader,low);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float band = abs(mod(vRuv.x+3.375,6.75)-3.375);
+      float edge = clamp(fwidth(vRuv.x),.002,.21);
+      float shade = smoothstep(.31-edge,.31+edge,band);
+      float joint = 1.-smoothstep(.009,.012+edge,abs(band-.34));
+      diffuseColor.rgb *= mix(.53,1.,shade)-.32*joint;`);
+  };
+  deckMat.customProgramCacheKey = () => `imperial-deck-v2-${low ? 'low' : 'full'}`;
   const top = fb.mesh(deckMat, 0);
   top.frustumCulled = true;
   group.add(top);
 
   // ---------------------------------------------- the edges: retaining walls, a fascia, parapets where it is open
   // An edge is open when the ground beyond it is neither another part of the deck nor a building.
-  const stairTop = { z: -45.5, x0: 51.5, x1: 56.5 };
+  const stairTop = { z: -57.74, x0: 47.39, x1: 51.3 };
   // where the edge stays open: the top of the steps, and the top of the timber ramp
   const openings = [stairTop, { z: -86.0, x0: 106.4, x1: 111.1 }];
   const edges = [];
@@ -115,7 +100,6 @@ function dalbyCourt(world, data, d) {
     const L = Math.hypot(bx - ax, bz - az);
     if (L < 0.3) continue;
     const ux = (bx - ax) / L, uz = (bz - az) / L, ox = uz, oz = -ux; // outwards, for a ring turning anticlockwise
-    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
     const outside = (t, o) => [ax + ux * t + ox * o, az + uz * t + oz * o];
     // decide per 2 m piece, so the parapet stops where a building or another part of the deck begins
     const n = Math.max(1, Math.round(L / 2));
@@ -130,6 +114,9 @@ function dalbyCourt(world, data, d) {
       const t0 = (L * k) / n, t1 = (L * (k + 1)) / n, tm = (t0 + t1) / 2;
       const [px, pz] = outside(tm, 1.0);
       if (onDeck(px, pz)) continue;
+      // The boardwalk starts square to the cut in the east bridge.
+      if (Math.hypot(ax-103.36,az+74.13)<2.4 && Math.hypot(bx-103.36,bz+74.13)<2.4) continue;
+      if (px>61 && pz>-61 && px<78 && pz<-55) continue; // Faculty frontage
       if (world.solidAt(px, pz, Y + 0.6)) continue; // a building wall comes up to the deck here
       // the parapet stands on the deck just inside its edge, and leaves the top of the stairs open
       let pieces = [[t0, t1]];
@@ -141,7 +128,11 @@ function dalbyCourt(world, data, d) {
       for (const [p, q] of pieces) {
         const pa = [ax + ux * p, az + uz * p], pb = [ax + ux * q, az + uz * q];
         along(parts, PARAPET, pa, pb, Y, Y + 1.05, 0.24, 0.12);
+        along(parts, '#494f57', pa, pb, Y + .12, Y + .19, .265, .12);
+        along(parts, '#b4b6b7', pa, pb, Y + 1.01, Y + 1.06, .28, .12);
         along(parts, RAIL, pa, pb, Y + 1.08, Y + 1.13, 0.08, 0.12);
+        if (!low) box(parts, '#565d62', pa[0]-ox*.12,Y+.58,pa[1]-oz*.12, .04,.87,.26,Math.atan2(-uz,ux));
+        world.addCollider([pa,pb,outside(q,-.24),outside(p,-.24)],Y-.08,Y+1.13);
       }
     }
   }
@@ -157,6 +148,7 @@ function dalbyCourt(world, data, d) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(g.toNonIndexed());
     for (const [x, z] of ring) {
+      if (Math.hypot(x-103.36,z+74.13)<2.4) continue;
       const gy = world.heightAt(x, z);
       box(parts, WALL, x, (gy - 0.2 + Y - 0.85) / 2, z, 0.6, Y - 0.85 - gy + 0.2, 0.6);
     }
@@ -168,46 +160,6 @@ function dalbyCourt(world, data, d) {
     box(dark, '#18191c', gx + 0.04, gy + h / 2, gz, 0.08, h, 6.2);
     box(parts, FASCIA, gx + 0.12, gy + h + 0.2, gz, 0.24, 0.4, 6.8);
   }
-
-  // ---------------------------------------------- the 32 steps down from the south end of the wing, in two flights
-  const walk = [];
-  {
-    const sx0 = stairTop.x0, sx1 = stairTop.x1, cx = (sx0 + sx1) / 2, w = sx1 - sx0;
-    const tread = 0.28, landing = 1.2;
-    const footZ = stairTop.z + 16 * tread * 2 + landing;
-    const foot = world.heightAt(cx, footZ + 0.5);
-    const rise = (Y - foot) / 32;
-    let z = stairTop.z, y = Y;
-    const lowY = foot - 0.3;
-    for (let k = 0; k < 32; k++) {
-      if (k === 16) { // the half landing
-        box(parts, STEP, cx, (lowY + y) / 2, z + landing / 2, w, y - lowY, landing);
-        walk.push({ x: cx, z: z + landing / 2, hu: w / 2, hv: landing / 2, y });
-        z += landing;
-      }
-      y -= rise;
-      box(parts, STEP, cx, (lowY + y) / 2, z + tread / 2, w, y - lowY, tread);
-      box(parts, '#cbc7be', cx, y - 0.015, z + 0.03, w, 0.03, 0.06); // nosing
-      walk.push({ x: cx, z: z + tread / 2, hu: w / 2, hv: tread / 2, y });
-      z += tread;
-    }
-    // side walls stepping down with the flights, and steel handrails
-    for (const s of walk) {
-      const hv = s.hv * 2;
-      for (const sx of [sx0 - 0.15, sx1 + 0.15]) box(parts, WALL, sx, (lowY + s.y + 0.9) / 2, s.z, 0.3, s.y + 0.9 - lowY, hv + 0.01);
-    }
-    for (const sx of [sx0 + 0.15, cx, sx1 - 0.15]) {
-      for (const [za, zb, ya, yb] of [[stairTop.z, stairTop.z + 16 * tread, Y, Y - 16 * rise], [stairTop.z + 16 * tread + landing, footZ, Y - 16 * rise, foot]]) {
-        const L = Math.hypot(zb - za, ya - yb);
-        const g = new THREE.BoxGeometry(0.05, 0.05, L);
-        g.rotateX(Math.atan2(ya - yb, zb - za));
-        parts.push(part(g, RAIL, { x: sx, y: (ya + yb) / 2 + 0.95, z: (za + zb) / 2 }));
-        g.dispose();
-        for (const t of [0.15, 0.85]) box(parts, RAIL, sx, ya + (yb - ya) * t + 0.47, za + (zb - za) * t, 0.05, 0.95, 0.05);
-      }
-    }
-  }
-  for (const s of walk) world.addPlatform({ x: s.x, z: s.z, a: 0, hu: s.hu, hv: s.hv, y: s.y });
 
   // ---------------------------------------------- the timber ramp from the east end of the court down to Unwin Road
   // Street View (2016): grey timber decking running down to the south, a ribbed grey wall on the court side and a black
@@ -249,7 +201,10 @@ function dalbyCourt(world, data, d) {
     };
     for (let off = -2.12, k = 0; off < 2.15; off += 0.16, k++) rod(k % 3 ? '#999a97' : '#8d8e8c', off, -0.02, 0.135, 0.04);
     rod(RAIL, 2.1, 0.92, 0.06, 0.06);
-    box(parts, '#c9c4b5', xc(zt), Y + 0.01, zt - 0.4, 4.4, 0.02, 0.8);
+    // The approach overlaps the deck by a player radius, avoiding the
+    // retaining wall as the last sloped platform meets the bridge.
+    world.addPlatform({x:xc(zt),z:zt,hu:2.2,hv:.46,y:Y});
+    box(parts, '#c9c4b5', xc(zt), Y + 0.01, zt, 4.4, 0.02, 0.92);
     box(parts, '#c9c4b5', xc(zf), gF + 0.03, zf + 0.4, 4.4, 0.03, 0.8);
   }
 
@@ -300,14 +255,9 @@ function dalbyCourt(world, data, d) {
     for (const sd of [-1, 1]) box(parts, '#cfcac0', mx, g + H / 2, pz + sd * (hw + 0.15), L - 0.1, H + 0.2, 0.3);
     box(parts, '#e2dfd8', mx, g + H + 0.12, pz, L - 0.1, 0.24, hw * 2 + 0.6);
     for (let x = xa + 2; x < xb - 1; x += 3.5) box(glow, '#fff6e0', x, g + H - 0.02, pz, 1.2, 0.04, 0.5);
-    // the mouths: dark from outside (a plane facing out, so from inside you see out), in a concrete surround
+    // The Skempton wing has a real opening at both ends.
     for (const [fx, nx, nz] of [[xa, -0.99, 0.14], [xb, 0.99, -0.11]]) {
       const ry = Math.atan2(nx, nz);
-      const plane = new THREE.PlaneGeometry(hw * 2, H);
-      const mouth = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#17181b' }));
-      mouth.position.set(fx + nx * 0.06, g + H / 2, pz + nz * 0.06);
-      mouth.rotation.y = ry;
-      group.add(mouth);
       const at = (u, o) => ({ x: fx + nx * o + Math.cos(ry) * u, z: pz + nz * o - Math.sin(ry) * u });
       for (const sd of [-1, 1]) parts.push(part(BOX, FASCIA, { ...at(sd * (hw + 0.2), 0.12), y: g + H / 2, ry, sx: 0.4, sy: H, sz: 0.24 }));
       parts.push(part(BOX, FASCIA, { ...at(0, 0.12), y: g + H + 0.25, ry, sx: hw * 2 + 0.8, sy: 0.5, sz: 0.24 }));
@@ -326,7 +276,7 @@ function dalbyCourt(world, data, d) {
     const hux = world.surfaceAt(-182.2, -42.7) + 0.45; // the Huxley lobby floor (see addHuxleyEntrance)
     // [x, z, level, kind of the stretch that starts here: 'in' corridor, 'bridge', 'stair', 'out' (exit)]
     const N = [
-      [47.0, -59.5, Y, 'in'], [43.5, -57.7, Y, 'in'], [27.8, -55.7, Y, 'in'], [-2.4, -51.9, Y, 'in'],
+      [48.39, -59.68, Y, 'in'], [47.0, -59.5, Y, 'in'], [43.5, -57.7, Y, 'in'], [27.8, -55.7, Y, 'in'], [-2.4, -51.9, Y, 'in'],
       [-62.6, -45.5, Y, 'in'], [-122.05, -38.75, Y, 'bridge'], [-146.2, -36.0, Y, 'in'], [-146.4, -38.4, Y, 'in'], [-147.0, -41.5, Y, 'in'],
       [-160.0, -42.0, Y, 'stair'], [-165.6, -42.2, hux, 'in'], [-178.6, -42.5, hux, 'out'], [-182.0, -42.7, hux, null],
     ];
@@ -339,7 +289,7 @@ function dalbyCourt(world, data, d) {
       const side = (o) => ({ x: mx - uz * o, z: mz + ux * o });
       // walking: a passage through whatever building is here (a little longer at each end, so bends join up)
       const lo = Math.min(ya, yb), hi = Math.max(ya, yb);
-      world.addPassage([ax - ux * (i ? 1.2 : 2.5), az - uz * (i ? 1.2 : 2.5)], [bx + ux * 1.2, bz + uz * 1.2], W, hi + 2.2, lo - (kind === 'out' ? 1.6 : 0.6));
+      world.addPassage([ax - ux * (i ? 1.2 : .06), az - uz * (i ? 1.2 : .06)], [bx + ux * 1.2, bz + uz * 1.2], W, hi + 2.2, lo - (kind === 'out' ? 1.6 : 0.6));
       if (kind === 'stair') {
         const n = Math.max(2, Math.round((ya - yb) / 0.16)), t = L / n;
         for (let k = 0; k < n; k++) {
@@ -396,30 +346,8 @@ function dalbyCourt(world, data, d) {
       if (t < -0.05 || t > 1.05) return false;
       return Math.abs(((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L) < W + 2.5;
     }));
-    // the walkway's name over its door into EEE from the court, white on Imperial blue like the building signs
-    {
-      const c = document.createElement('canvas');
-      c.width = 1024; c.height = 160;
-      const g = c.getContext('2d');
-      g.fillStyle = '#003e74'; g.fillRect(0, 0, c.width, c.height);
-      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '600 84px "Helvetica Neue", Arial, sans-serif';
-      if ('letterSpacing' in g) g.letterSpacing = '6px';
-      g.fillText('Sherfield Walkway', c.width / 2, c.height / 2 + 4);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.45),
-        new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.08 }));
-      const signMat = sign.material;
-      world.nightHooks.push((n) => { signMat.emissiveIntensity = 0.08 + 0.6 * n; });
-      sign.position.set(47.12 + 0.99 * 0.22, Y + 3.2, -59.51 - 0.12 * 0.22);
-      sign.rotation.y = Math.atan2(0.99, -0.12);
-      sign.receiveShadow = true;
-      group.add(sign);
-    }
     // doors where it leaves a building: dark glass seen from outside (a plane facing out), in a light frame
-    for (const [x, z, nx, nz, y] of [[47.12, -59.51, 0.99, -0.12, Y], [-122.1, -38.74, -0.99, 0.11, Y], [-146.4, -37.6, 0.13, 0.99, Y]]) {
+    for (const [x, z, nx, nz, y] of [[-122.1, -38.74, -0.99, 0.11, Y], [-146.4, -37.6, 0.13, 0.99, Y]]) {
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 2.6), new THREE.MeshBasicMaterial({ color: '#1c2229' }));
       plane.position.set(x + nx * 0.07, y + 1.3, z + nz * 0.07);
       plane.rotation.y = Math.atan2(nx, nz);
@@ -430,61 +358,7 @@ function dalbyCourt(world, data, d) {
     }
   }
 
-  // ---------------------------------------------- furniture
-  const shrubs = [];
-  // raised planters round the trees that grow on the court
-  const T = data.trees;
-  for (let i = 0; i < T.length; i += 4) {
-    const x = T[i], z = T[i + 1];
-    if (!onDeck(x, z)) continue;
-    box(parts, '#9a968e', x, Y + 0.25, z, 1.8, 0.5, 1.8);
-    box(parts, '#4a3d30', x, Y + 0.51, z, 1.5, 0.03, 1.5);
-    shrubs.push([x + 0.45, Y + 0.65, z - 0.3, 0.32, '#5c8a42'], [x - 0.4, Y + 0.65, z + 0.35, 0.3, '#4f7a3a']);
-  }
-  // café tables along the Faculty Building
-  const chairs = (cx, cz) => {
-    box(parts, '#9c7650', cx, Y + 0.73, cz, 0.8, 0.04, 0.8);
-    box(parts, '#6f5136', cx, Y + 0.36, cz, 0.08, 0.72, 0.08);
-    for (const [dx, dz, ry] of [[0, -0.75, 0], [0, 0.75, Math.PI], [-0.75, 0, Math.PI / 2], [0.75, 0, -Math.PI / 2]]) {
-      const x = cx + dx, z = cz + dz;
-      box(parts, '#a07a52', x, Y + 0.45, z, 0.45, 0.04, 0.45, ry);
-      parts.push(part(BOX, '#a07a52', { x: x - Math.sin(ry) * 0.21, y: Y + 0.68, z: z - Math.cos(ry) * 0.21, ry, sx: 0.45, sy: 0.42, sz: 0.04 }));
-      for (const [lx, lz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) box(parts, '#6f5136', x + lx, Y + 0.22, z + lz, 0.04, 0.44, 0.04);
-    }
-  };
-  for (let x = 64; x <= 84; x += 3.6) {
-    const z = x < 74 ? -61.6 : -61.6 - (x - 74) * 0.25 - 1.0;
-    if (onDeck(x, z)) chairs(x, z);
-  }
-  // palms in square coloured planters and a black one, with timber benches round them, towards the main entrance
-  for (const [x, z, hex, palm] of [[88, -97, '#2c5ea8', true], [92.5, -96, '#3f9a4c', true], [95.5, -90, '#25272a', false], [84.5, -94.5, '#2c5ea8', true]]) {
-    if (!onDeck(x, z)) continue;
-    box(parts, hex, x, Y + 0.45, z, 1.6, 0.9, 1.6);
-    box(parts, '#4a3d30', x, Y + 0.91, z, 1.4, 0.03, 1.4);
-    if (palm) {
-      parts.push(part(CYL(0.12, 0.17, 2.4, 7), '#7b6449', { x, y: Y + 2.1, z }));
-      for (let j = 0; j < 8; j++) {
-        const a = (j / 8) * Math.PI * 2;
-        const g = new THREE.BoxGeometry(0.22, 0.03, 1.5);
-        g.translate(0, 0, 0.75);
-        g.rotateX(0.45);
-        g.rotateY(a);
-        parts.push(part(g, '#4f7d35', { x, y: Y + 3.3, z }));
-        g.dispose();
-      }
-    } else {
-      shrubs.push([x, Y + 1.2, z, 0.6, '#55803e']);
-    }
-  }
-  // banners on tall poles by the EEE building
-  [['#1f3f8f', -84.5], ['#d2325c', -88.5], ['#1f3f8f', -92.5]].forEach(([hex, z]) => {
-    const x = 52.5;
-    if (!onDeck(x, z)) return;
-    parts.push(part(CYL(0.05, 0.06, 6.0, 8), '#c9ccd0', { x, y: Y + 3.0, z }));
-    box(parts, hex, x + 0.05, Y + 4.6, z + 0.45, 0.02, 2.4, 0.8);
-  });
-  world.addShrubs(shrubs);
-
+  buildCourtDetail(world,group,Y,parts,glow);
   const mesh = new THREE.Mesh(mergeParts(parts), world.propMat);
   mesh.castShadow = !low;
   mesh.receiveShadow = true;

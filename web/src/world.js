@@ -502,6 +502,8 @@ const PROPS = {
   // Exhibition Road's tapered lighting masts, with flush fittings and a dark
   // base. A narrow band of glazing emits from the same height as the fittings.
   lampM: () => mergeParts([
+    part(CYL(.61,.69,.105,24), '#606059', {y:.045}),
+    part(CYL(.39,.52,.084,20), '#4a4b4b', {y:.13}),
     part(CYL(.20,.24,.55,12), '#626568', {y:.275}),
     part(CYL(.126,.195,9.57,12), '#8a8e92', {y:5.30}),
     part(CYL(.054,.126,8.24,10), '#a1a6ab', {y:14.2}),
@@ -1040,6 +1042,7 @@ export class World {
     for (const b of this.data.buildings) {
       // Keep map records and colliders. The atrium and gate need open geometry.
       const name = this.data.facades?.[b.fs]?.name;
+      if (name === 'Skempton Building' || name === 'Faculty Building') continue;
       if (name === 'Imperial College Main Entrance' || (name === 'Beit Hall' && !b.m)) continue;
       const k = ckey(Math.floor(b.r[0][0] / 200), Math.floor(b.r[0][1] / 200));
       let bb = chunks.get(k);
@@ -1495,9 +1498,22 @@ export class World {
     if (best) this.col.remove(best.p);
   }
 
+  // Linear elevation of the walkable strip between the Faculty handrails.
+  rampHeight(x,z) {
+    const ramp=this.data.facultyRamp;
+    if (!ramp) return null;
+    const {top:[ax,az],foot:[bx,bz],width,y}=ramp;
+    const dx=bx-ax, dz=bz-az;
+    const t=((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz);
+    if (t<0 || t>1 || Math.hypot(x-ax-t*dx,z-az-t*dz)>width/2) return null;
+    return y+t*(this.heightAt(bx,bz)+.035-y);
+  }
+
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
   surfaceAt(x, z) {
     const g = this.heightAt(x, z);
+    const ramp=this.rampHeight(x,z);
+    if (ramp!==null) return Math.max(g,ramp);
     for (const d of this.decks) {
       for (const r of d.solid) if (pointInRing(x, z, r)) return Math.max(g, d.y);
       for (const r of d.bridge) if (pointInRing(x, z, r)) return Math.max(g, d.y);
@@ -1601,13 +1617,30 @@ export class World {
     return 'South Kensington';
   }
 
-  placeAt(x, z) {
+  placeAt(x, z, y=this.surfaceAt(x,z)) {
+    // A nearby building's centroid can be misleading on a raised walkway,
+    // particularly beside the long City & Guilds footprint.
+    const ramp=this.rampHeight(x,z);
+    if (ramp!==null && y>=ramp-.4) return 'Dalby Court ramp';
+    let nearest=7, door;
+    for(const e of this.data.entrances || []) {
+      const d=Math.hypot(e.x-x,e.z-z);
+      if(d<nearest && Math.abs(y-this.surfaceAt(e.x,e.z))<3) {
+        nearest=d;
+        door=e.n;
+      }
+    }
+    if(door) return door;
+    for(const d of this.decks) {
+      if (y<d.y-.4) continue;
+      if(d.solid.some(r=>pointInRing(x,z,r)) || d.bridge.some(r=>pointInRing(x,z,r))) return d.n;
+    }
     let best = null;
     for (const l of this.data.labels) {
+      if(this.decks.some(d=>d.n===l.n)) continue;
       const d = Math.hypot(l.x - x, l.z - z) - Math.min(l.r, 90) * 0.6;
       if (d < 14 && (!best || d < best.d)) best = { d, n: l.n };
     }
-    if (best) return best.n;
     let road = null;
     for (const [ax, az, bx, bz, n, w] of this.roadNames.get(ckey(Math.floor(x / 32), Math.floor(z / 32))) || EMPTY) {
       const dx = bx - ax, dz = bz - az;
@@ -1617,7 +1650,13 @@ export class World {
       const d = Math.hypot(x - (ax + t * dx), z - (az + t * dz)) - w / 2;
       if (d < 9 && (!road || d < road.d)) road = { d, n };
     }
-    return road ? this.data.names[road.n] : '';
+    // Stand in the road looking at Skempton and the large RCS1 footprint
+    // would otherwise win from the opposite side of the carriageway.
+    const street = road ? this.data.names[road.n] : '';
+    // Include the bays on the section with widened block paving.
+    if (street==='Imperial College Road' && road.d<=(x>=-67 && x<135 ? 5.5 : 0)) return street;
+    if (street==='Exhibition Road' && road.d<=0) return street;
+    return best?.n || street;
   }
 
   setNight(n) {

@@ -13,11 +13,12 @@ const IMPERIAL_BLUE = '#003e74';
 // entrance glass and glass doors, lit from inside after dark
 const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33', '#eae6dc']);
 const SKIP = new Set(["Queen's Tower", "Imperial College Main Entrance", "Imperial College Union", "Royal School of Mines",
-  'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library']);
+  'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library',
+  'Chemistry Building', 'Chemistry RCS1', 'Sir Alexander Fleming Building', 'Skempton Building',
+  'Bessemer Building', 'Electrical & Electronic Engineering Building', 'Faculty Building']);
 // entrance canopies in their real colours (from photos); the rest are pale grey
 const CANOPY = {
-  'Skempton Building': '#2f8fd8', 'Bessemer Building': '#d2325c',
-  'Electrical & Electronic Engineering Building': '#b8322e', 'Ethos Gym': '#8a5a36',
+  'Ethos Gym': '#8a5a36',
 };
 
 /** All the names in one texture, one row each; returns the texture and a function giving a row's v range. */
@@ -86,7 +87,6 @@ export function campusEntrances(world, data) {
     group.userData.signIdx = group.userData.signIdx || [];
     group.userData.signIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   });
-  addBessemerBox(world, data, parts);
   addHuxleyEntrance(world, data, parts, group);
   addHuxleyFrames(world, data, group);
   addWalkways(world, data, parts);
@@ -213,7 +213,7 @@ function addTotems(world, data, parts, group) {
   group.add(panels);
 }
 
-/** Stone planters with greenery: a ring of them in Dalby Court and a line along the edge of Queen's Lawn. */
+/** Stone planters with greenery: a ring in the Courtyard and a line along the edge of Queen's Lawn. */
 function addPlanters(world, data, parts) {
   const spots = [], shrubs = [];
   const court = (data.labels || []).find((l) => l.n === 'Courtyard');
@@ -245,15 +245,6 @@ function addPlanters(world, data, parts) {
         carry = d - L;
       }
       world.addHedgePieces(hedge);
-      // the parking bays on Imperial College Road in front of the hedge (Street View): white lines every 2.5 m, and a
-      // zebra crossing on the line of Queen's Tower (see EXTRA_SURFACES in build_world.py for the block paving)
-      const line = (x, z, sx, sz) => parts.push(part(BOX, '#eeeeea', { x, y: world.surfaceAt(x, z) + 0.12, z, sx, sy: 0.02, sz }));
-      for (let x = -52.5; x <= 21; x += 2.5) {
-        if (Math.abs(x) < 3.2) continue;
-        line(x, 42.9, 0.1, 4.8);
-      }
-      line(-15, 45.3, 67, 0.1);
-      for (let z = 40.2; z < 47.4; z += 1.0) line(0, z, 3.0, 0.5);
     }
   }
   for (const [x, z, a] of spots) {
@@ -269,31 +260,6 @@ function addPlanters(world, data, parts) {
     }
   }
   world.addShrubs(shrubs);
-}
-
-/** Bessemer Building's bright pink box on the roof above its Dalby Court entrance. */
-function addBessemerBox(world, data, parts) {
-  const e = (data.entrances || []).find((x) => x.n === 'Bessemer Building');
-  const fi = (data.facades || []).findIndex((f) => f.name === 'Bessemer Building');
-  if (!e || fi < 0) return;
-  // the roof right behind the entrance
-  const c = Math.cos(e.a), s = Math.sin(e.a);
-  const px = e.x - s * 4, pz = e.z - c * 4;
-  let top = null;
-  for (const b of data.buildings) {
-    if (b.fs !== fi) continue;
-    const r = ringOf(b.r[0]);
-    let inside = false;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      const [xi, zi] = r[i], [xj, zj] = r[j];
-      if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi) inside = !inside;
-    }
-    if (inside) top = Math.max(top ?? -1e9, (b.b || 0) + b.h);
-  }
-  if (top == null) return;
-  const at = (u, y, v) => ({ x: e.x + u * c + v * s, y, z: e.z - u * s + v * c });
-  parts.push(part(BOX, '#d43a68', { ...at(0, top + 2.3, -3.6), ry: e.a, sx: 19, sy: 4.6, sz: 7 }));
-  parts.push(part(BOX, '#b52f57', { ...at(0, top + 4.65, -3.6), ry: e.a, sx: 19.2, sy: 0.12, sz: 7.2 }));
 }
 
 // ------------------------------------------------------------------ helpers for building-specific features

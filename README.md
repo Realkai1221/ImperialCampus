@@ -6,16 +6,22 @@
 
 Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
-[Compare five in-game views with their Street View references](docs/photography.md). Look for the ribbed half-dome at Mines, the projecting concrete window surrounds at Huxley and the restored copper roof on Queen’s Tower.
+[Compare the model with 27 outdoor Street View positions](docs/survey.md). Open **Google Street View** at 25 guide stops to compare the street scene in a new tab. The survey notes include two extra angles.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 20 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 30 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
 | [![Glass atrium, external stair and colonnade](docs/main-entrance.jpg)](https://imperial-simulator.pages.dev/#main-entrance) | [![Portland stone frontage and recessed arch](docs/mines.jpg)](https://imperial-simulator.pages.dev/#mines) | [![Union clock and courtyard gardens](docs/beit-quad.jpg)](https://imperial-simulator.pages.dev/#beit-quad) |
 
+| [Skempton](https://imperial-simulator.pages.dev/#skempton) | [Chemistry](https://imperial-simulator.pages.dev/#chemistry) | [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) |
+| --- | --- | --- |
+| [![Skempton entrance](docs/skempton.jpg)](https://imperial-simulator.pages.dev/#skempton) | [![Chemistry laboratories](docs/chemistry.jpg)](https://imperial-simulator.pages.dev/#chemistry) | [![Faculty Building and Dalby Court](docs/dalby-court.jpg)](https://imperial-simulator.pages.dev/#dalby-court) |
+
+- Turn west from [Exhibition Road](https://imperial-simulator.pages.dev/#exhibition-road), pass the blue Skempton entrance and follow Imperial College Road to the [Chemistry steps beside Wolfson](https://imperial-simulator.pages.dev/#chemistry-west).
+- Descend the [wooden ramp](https://imperial-simulator.pages.dev/#faculty-ramp) beneath the blue Faculty Building, then walk through Skempton towards Queen’s Tower.
 - Walk through [Beit Hall](https://imperial-simulator.pages.dev/#beit-arch) and look up at the clock above the Union entrance. Its hands follow the simulator clock.
 - Visit the [Abdus Salam Library](https://imperial-simulator.pages.dev/#library) and [Sherfield](https://imperial-simulator.pages.dev/#sherfield) on Queen’s Lawn. Walk between the lions on [Dangoor Plaza](https://imperial-simulator.pages.dev/#dangoor-plaza) and climb the tower steps.
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
@@ -25,7 +31,7 @@ The [reconstruction notes](docs/reconstruction.md) include the reference project
 
 ## Free exploration
 
-- Walk, sprint, jump or cycle. Use the minimap, or open the full map and tap to travel. Customise your character in Settings.
+- Walk, sprint, jump or cycle. Press **M** for a close view of campus with entrance dots and dashed walkways. Tap to travel or choose **Wider map** to see South Kensington. Customise your character in Settings.
 - Race to a building in **Lecture Dash** and try to improve your own time. Choosing **Walk here** or teleporting ends the current race.
 - First visits start at 12:30 with clear skies and summer foliage. Use the clock to choose real London time or a time of day. Settings also offers live weather, seasonal foliage and rain. The simulator remembers your choices.
 - See other students online, with an “on campus now” count. Multiplayer shares movement and outfit choices. There is no chat.
@@ -139,7 +145,9 @@ The colours and window styles of individual buildings are in tables at the top o
 | Guide links, previews, tour and walking positions | `web/src/guide.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
-| Dalby Court and raised walkways | `web/src/dalby.js` |
+| Dalby Court, Faculty ramp, Bessemer, Electrical Engineering and raised walkways | `web/src/dalby.js`, `dalbyDetail.js` |
+| Chemistry, Fleming and RCS1 | `web/src/chemistry.js` |
+| Skempton, Mechanical Engineering and Imperial College Road | `web/src/skempton.js`, `mechanical.js`, `imperialRoad.js` |
 | Campus entrances and building name signs | `web/src/campus.js` |
 | Sky, clouds, sun position, shadows, live weather, rain, stars | `web/src/env.js` |
 | Character, bike, movement, camera | `web/src/player.js` |

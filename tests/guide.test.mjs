@@ -13,7 +13,7 @@ const {World} = await import('../web/src/world.js');
 const {ringOf} = await import('../web/src/geom.js');
 const {Player, DEFAULT_LOOK} = await import('../web/src/player.js');
 const {prepareCampus, buildLandmarks} = await import('../web/src/landmarks.js');
-const {places, readView, guideLanding, landing} = await import('../web/src/guide.js');
+const {places, readView, guideLanding, landing, streetViewURL} = await import('../web/src/guide.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json',page)));
 prepareCampus(data);
 const terrain = readFileSync(new URL('data/terrain.bin',page));
@@ -166,4 +166,129 @@ test('Huxley precast surrounds project beyond the glass with an open centre',()=
   };
   assert.equal(rayAt(0).length,0);
   assert.ok(rayAt(.70)[0].distance<.63);
+});
+
+
+test('the guide links to distinct nearby Street View cameras and keeps unsupported stops local',()=>{
+  const points=new Set();
+  for(const place of places) {
+    const href=streetViewURL(place.id);
+    if(!href)continue;
+    const url=new URL(href), q=url.searchParams;
+    assert.equal(url.origin,'https://www.google.com');
+    assert.equal(q.get('map_action'),'pano');
+    const point=q.get('viewpoint');
+    assert.ok(!points.has(point),place.id);
+    const [lat,lon]=point.split(',').map(Number);
+    const dx=(lon+.1768963353)*69325-place.x;
+    const dz=(51.4983543941-lat)*111258-place.z;
+    assert.ok(Math.hypot(dx,dz)<25,place.id+' panorama is too far away');
+    assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
+    points.add(point);
+  }
+  assert.ok(points.size>=25);
+  assert.equal(streetViewURL('tower-gallery'),null);
+  assert.equal(streetViewURL('unknown'),null);
+});
+
+test('walk south along Exhibition Road, turn west and continue to the Chemistry steps',()=>{
+  const route=[[187,-56],[193,-17],[196,18.9],[158,24],[127,27],[92,32],
+    [63,35],[28,39],[-20,45],[-61.2,50.3],[-58.74,58.12]];
+  player.place(181,-111,world.surfaceAt(181,-111));
+  const input={...stand,moveY:1};
+  for(const [x,z] of route){
+    const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);
+    const limit=Math.ceil(distance()/3.4*60)+30;
+    for(let i=0;i<limit && distance()>.09;i++){
+      player.update(1/60,input,Math.atan2(player.pos.x-x,player.pos.z-z));
+      assert.ok(player.onGround,'left the pavement near '+player.pos.toArray());
+    }
+    assert.ok(distance()<.1,'blocked on approach to '+[x,z]+' at '+player.pos.toArray());
+  }
+});
+
+test('the junction, parking and crossings follow terrain and leave the carriageway clear',()=>{
+  const road=campus.getObjectByName('Imperial College Road · courts and crossings');
+  const pos=road.geometry.getAttribute('position');
+  const v=new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i).applyMatrix4(road.matrixWorld);
+    const clearance=v.y-world.heightAt(v.x,v.z);
+    assert.ok(clearance>.07 && clearance<.10,'surface height at '+v.toArray());
+  }
+  for(let i=0;i<data.furniture.length;i+=4){
+    const [kind,x,z]=data.furniture.slice(i,i+3);
+    if(x<-65||x>174||!['lamp','bin'].includes(data.furnitureKinds[kind]))continue;
+    const offset=x*Math.sin(.117)+(z-42.75)*Math.cos(.117);
+    assert.ok(Math.abs(offset)>3,'object in the centre of Imperial College Road at '+[x,z]);
+  }
+});
+
+test('the court and bridge captions take precedence over the City & Guilds footprint',()=>{
+  for(const id of ['dalby-court','faculty-ramp','eee']) {
+    const {x,y,z}=at(id);
+    assert.equal(world.placeAt(x,z,y),'Dalby Court');
+  }
+  for(const name of ['Chemistry Building','Sir Alexander Fleming Building','Chemistry RCS1','Skempton Building']){
+    const {x,z}=data.entrances.find(e=>e.n===name);
+    assert.equal(world.placeAt(x,z),name);
+  }
+});
+
+test('map clicks along the diagonal boardwalk land on the boards, above the service road',()=>{
+  const {top,foot}=data.facultyRamp;
+  for(let i=1;i<20;i++){
+    const [x,z]=top.map((a,j)=>a+(foot[j]-a)*i/20);
+    const p=landing(world,x,z);
+    assert.ok(p && Math.hypot(p.x-x,p.z-z)<.01,'obstruction at '+[x,z]);
+    assert.ok(Math.abs(p.y-world.rampHeight(x,z))<.04);
+    assert.equal(world.placeAt(x,z,p.y),'Dalby Court ramp');
+    player.place(x,z,p.y);
+    player.update(1/60,stand,0);
+    assert.ok(player.onGround);
+  }
+});
+
+test('map markers and clicks use the same coordinates at campus and district scales',async()=>{
+  const {BigMap,MapImage}=await import('../web/src/map.js');
+  const img=Object.assign(Object.create(MapImage.prototype),{
+    s:1.6,x0:-530,z0:-805,w:1720,h:2360,canvas:{},labels:[],
+  });
+  const toggle={}, overlay={querySelector:()=>toggle,classList:{remove(){}}};
+  for(const width of [375,1280]){
+    const target=at('skempton');
+    let pin,click,result;
+    const g=new Proxy({arc(x,y){pin=[x,y];}},{get:(o,k)=>o[k]??(()=>{})});
+    const canvas={style:{},getContext:()=>g,addEventListener:(type,fn)=>click=fn,
+      getBoundingClientRect:()=>({left:10,top:20,width:canvas.width/2,height:canvas.height/2})};
+    const map=new BigMap(overlay,canvas,img,(x,z)=>result=[x,z]);
+    const previous=[globalThis.innerWidth,globalThis.innerHeight,globalThis.devicePixelRatio];
+    try {
+      Object.assign(globalThis,{innerWidth:width,innerHeight:740,devicePixelRatio:2});
+      map.open({pos:target});
+      for(const name of ['Wider map','Campus map']){
+        assert.equal(toggle.textContent,name);
+        click({clientX:10+pin[0]/2,clientY:20+pin[1]/2});
+        assert.ok(Math.hypot(result[0]-target.x,result[1]-target.z)<.001);
+        toggle.onclick();
+      }
+      map.open({pos:target},{x:300,z:10});
+      assert.equal(toggle.textContent,'Campus map');
+    } finally {
+      [globalThis.innerWidth,globalThis.innerHeight,globalThis.devicePixelRatio]=previous;
+    }
+  }
+});
+
+test('standing on Imperial College Road opposite Skempton identifies the street',()=>{
+  const street=data.names.indexOf('Imperial College Road');
+  const segments=data.roads.filter(r=>r.n===street).flatMap(r=>{
+    const p=ringOf(r.p);
+    return p.slice(1).map((b,i)=>[...p[i],...b,r.n,r.w]);
+  });
+  const view=Object.assign(Object.create(world),{roadNames:{get:()=>segments}});
+  for(const id of ['skempton','chemistry','mechanical','imperial-college-road']) {
+    const {x,z,y}=at(id);
+    assert.equal(view.placeAt(x,z,y),'Imperial College Road',id);
+  }
 });

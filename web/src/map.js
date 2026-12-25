@@ -6,11 +6,12 @@ import { WALKWAY_DOOR, WALKWAY_ROUTE } from './dalby.js';
 const AREA_FILL = ['#b5d391', '#bcd89a', '#b2d08c', '#a9cf8b', '#9cc3e0', '#ece7dd', '#d2cec6', '#a9c98a', '#dcd2bf', '#e3cfa9', '#d49a83'];
 const ROAD_FILL = ['#fbe3a0', '#ffffff', '#f7f4ee', '#f3eee4', '#f6f2ea', '#d6cfc2', '#cfd8e8', '#e7dcc1', '#efe6d8'];
 const MAP_LABELS = [
-  "Queen's Tower", 'Royal Albert Hall', 'Natural History Museum', 'Science Museum', 'Victoria and Albert Museum',
+  "Queen's Tower", 'Royal Albert Hall', 'Dalby Court', 'Skempton Building', 'Chemistry Building', 'Chemistry RCS1',
+  'Natural History Museum', 'Science Museum', 'Victoria and Albert Museum',
   'Royal School of Mines', 'Imperial College Union', 'Sherfield Building', 'Abdus Salam Library', 'Blackett Laboratory',
-  'Huxley Building', 'Imperial College Business School', 'Skempton Building', 'Sir Alexander Fleming Building',
+  'Huxley Building', 'Imperial College Business School', 'Sir Alexander Fleming Building', 'Faculty Building', 'Bessemer Building',
   "Queen's Lawn", 'Beit Quadrangle', 'Royal College of Music', 'Dyson School of Design Engineering', 'City & Guilds Building',
-  'Electrical & Electronic Engineering Building', 'Bone Building', 'Chemistry Building', 'South Kensington',
+  'Electrical & Electronic Engineering Building', 'Bone Building', 'South Kensington',
 ];
 
 export class MapImage {
@@ -109,15 +110,27 @@ export class MapImage {
         g.lineWidth = Math.max(w * 0.8, w * s * 1.2);
         g.setLineDash(col === '#003e74' ? [Math.max(3, 4 * s), Math.max(2, 3 * s)] : []);
         g.beginPath();
+        if (d.facultyRamp) {
+          g.moveTo(...P(105.28,-75.79));
+          for(const pt of [d.facultyRamp.top,d.facultyRamp.foot,[47.88,-28.44],[38.87,-28.93],[34.73,-28.34]]) g.lineTo(...P(...pt));
+        }
         WALKWAY_ROUTE.forEach(([x, z], i) => (i ? g.lineTo(...P(x, z)) : g.moveTo(...P(x, z))));
         g.stroke();
       }
       g.setLineDash([]);
-      const [dx, dz] = P(...WALKWAY_DOOR);
+      // Entrance markers distinguish the RCS1, Fleming and Chemistry doors.
+      const named = new Set(['Skempton Building','Sir Alexander Fleming Building','Chemistry Building','Chemistry RCS1',
+        'Faculty Building','Bessemer Building','Electrical & Electronic Engineering Building']);
+      const doors = d.entrances.filter(e=>named.has(e.n)).map(e=>[e.x,e.z]);
       g.fillStyle = '#003e74';
       g.strokeStyle = '#ffffff';
       g.lineWidth = Math.max(1.5, 1.2 * s);
-      g.beginPath(); g.arc(dx, dz, Math.max(4, 3.5 * s), 0, Math.PI * 2); g.fill(); g.stroke();
+      for(const point of [WALKWAY_DOOR,...doors]){
+        const [dx,dz]=P(...point);
+        g.beginPath();
+        g.arc(dx,dz,point===WALKWAY_DOOR ? 3.5*s : 2.2*s,0,Math.PI*2);
+        g.fill(); g.stroke();
+      }
       g.restore();
     }
     this.labels = [];
@@ -207,59 +220,90 @@ export class MiniMap {
   }
 }
 
+// Let the three Imperial College Road buildings fit on the same map even
+// when a narrow phone screen leaves little space for the full names.
+const shortNames = {
+  'Chemistry Building':'Chemistry', 'Chemistry RCS1':'RCS1', 'Skempton Building':'Skempton',
+  'Sir Alexander Fleming Building':'Fleming', 'Electrical & Electronic Engineering Building':'EEE',
+  'City & Guilds Building':'City & Guilds', 'Dyson School of Design Engineering':'Dyson',
+  'Imperial College Business School':'Business School', 'Imperial College Union':'Union',
+  'Bessemer Building':'Bessemer', 'Faculty Building':'Faculty', 'Abdus Salam Library':'Library',
+  'Huxley Building':'Huxley', 'Sherfield Building':'Sherfield', 'Blackett Laboratory':'Blackett',
+};
+const campus = [-216,-203,214,110];
+const insideCampus = ({x,z}) => x>=campus[0] && z>=campus[1] && x<=campus[2] && z<=campus[3];
+
 export class BigMap {
   constructor(overlay, canvas, img, onTeleport) {
     this.overlay = overlay;
     this.c = canvas;
     this.g = canvas.getContext('2d');
     this.img = img;
+    this.toggle=overlay.querySelector('#map-scale');
+    this.toggle.onclick=()=>this.open(this.player,this.target,!this.zoom);
     canvas.addEventListener('click', (e) => {
       const r = canvas.getBoundingClientRect();
-      const px = ((e.clientX - r.left) / r.width) * this.img.w;
-      const pz = ((e.clientY - r.top) / r.height) * this.img.h;
+      const px = this.left + ((e.clientX - r.left) / r.width) * this.width;
+      const pz = this.top + ((e.clientY - r.top) / r.height) * this.height;
       const [x, z] = this.img.toWorld(px, pz);
       onTeleport(x, z);
     });
   }
 
-  open(player, target) {
+  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target))) {
+    this.player=player;
+    this.target=target;
+    this.zoom=zoom;
+    this.toggle.textContent=zoom?'Wider map':'Campus map';
+    const img=this.img;
+    [this.left,this.top]=zoom?img.toPx(campus[0],campus[1]):[0,0];
+    this.width=zoom?(campus[2]-campus[0])*img.s:img.w;
+    this.height=zoom?(campus[3]-campus[1])*img.s:img.h;
     const dpr = Math.min(2, devicePixelRatio || 1);
-    const maxW = innerWidth - 32, maxH = innerHeight - 90;
-    const scale = Math.min(maxW / this.img.w, maxH / this.img.h);
-    this.c.style.width = `${Math.floor(this.img.w * scale)}px`;
-    this.c.style.height = `${Math.floor(this.img.h * scale)}px`;
-    this.c.width = Math.floor(this.img.w * scale * dpr);
-    this.c.height = Math.floor(this.img.h * scale * dpr);
-    const g = this.g, k = this.c.width / this.img.w;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(this.img.canvas, 0, 0, this.c.width, this.c.height);
+    const scale = Math.min((innerWidth-32)/this.width,(innerHeight-90)/this.height);
+    this.c.style.width = `${Math.floor(this.width * scale)}px`;
+    this.c.style.height = `${Math.floor(this.height * scale)}px`;
+    this.c.width = Math.floor(this.width * scale * dpr);
+    this.c.height = Math.floor(this.height * scale * dpr);
+    const project=(x,z)=>{
+      const [u,v]=img.toPx(x,z);
+      return [(u-this.left)*this.c.width/this.width,(v-this.top)*this.c.height/this.height];
+    };
+    const g = this.g;
+    g.drawImage(img.canvas,this.left,this.top,this.width,this.height,0,0,this.c.width,this.c.height);
     g.font = `600 ${Math.round(11 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
     g.textAlign = 'center';
     g.lineJoin = 'round';
-    const placed = []; // labels are in priority order; skip any that would overlap one already drawn
-    for (const l of this.img.labels) {
-      const [x, z] = this.img.toPx(l.x, l.z);
-      const X = x * k, Y = z * k;
-      const w = g.measureText(l.n).width, h = 13 * dpr;
-      const box = [X - w / 2 - 3 * dpr, Y - h, X + w / 2 + 3 * dpr, Y + 4 * dpr];
-      if (placed.some((b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) continue;
-      placed.push(box);
-      g.lineWidth = 3 * dpr;
-      g.strokeStyle = 'rgba(255,255,255,0.9)';
-      g.strokeText(l.n, X, Y);
-      g.fillStyle = '#2b3446';
-      g.fillText(l.n, X, Y);
+    const [px,pz]=project(player.pos.x,player.pos.z);
+    const placed = [[px-9*dpr,pz-9*dpr,px+9*dpr,pz+9*dpr]];
+    for (const l of img.labels) {
+      const [X,Z]=project(l.x,l.z);
+      const name=zoom && shortNames[l.n] || l.n;
+      const w=g.measureText(name).width/2+3*dpr;
+      if(X-w<0 || X+w>this.c.width || Z<0 || Z>this.c.height) continue;
+      for(const offset of [0,-15,19]){
+        const Y=Z+offset*dpr;
+        const box=[X-w,Y-12*dpr,X+w,Y+4*dpr];
+        if(box[1]<0 || box[3]>this.c.height) continue;
+        if(placed.some(b=>!(box[2]<b[0] || box[0]>b[2] || box[3]<b[1] || box[1]>b[3]))) continue;
+        placed.push(box);
+        g.lineWidth = 3 * dpr;
+        g.strokeStyle = 'rgba(255,255,255,0.9)';
+        g.strokeText(name, X, Y);
+        g.fillStyle = '#2b3446';
+        g.fillText(name, X, Y);
+        break;
+      }
     }
     if (target) {
-      const [x, z] = this.img.toPx(target.x, target.z);
+      const [x, z] = project(target.x, target.z);
       g.fillStyle = '#ffb703';
-      g.beginPath(); g.arc(x * k, z * k, 7 * dpr, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x,z,7*dpr,0,Math.PI*2); g.fill();
     }
-    const [px, pz] = this.img.toPx(player.pos.x, player.pos.z);
     g.fillStyle = '#003e74';
     g.strokeStyle = '#fff';
     g.lineWidth = 3 * dpr;
-    g.beginPath(); g.arc(px * k, pz * k, 7 * dpr, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(px,pz,7*dpr,0,Math.PI*2); g.fill(); g.stroke();
     this.overlay.classList.remove('hidden');
   }
 

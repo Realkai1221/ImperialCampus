@@ -13,10 +13,16 @@ export const places = [
     'Two stone lions flank the steps to the tower. The covered way to Dalby Court is east of the plaza.'],
   ['tower-gallery', 'Tower gallery', 'Queen’s Tower · 66 m', -.27, -5.75, -27, -247, -.30,
     'Look north across the rooftops to the Royal Albert Hall. Choose Walk here to explore the gallery, then press E to ride down.'],
-  ['dalby-court', 'Dalby Court', 'Faculty Building', 66, -85, 79, -54, .22,
-    'The blue glass of the Faculty Building overlooks the raised court. Walk south beside Electrical Engineering to find the steps.'],
+  ['dalby-court', 'Dalby Court', 'Faculty Building', 69.1, -85.8, 75, -54, .21,
+    'Turn left towards the east bridge for the ramp under the blue Faculty Building. The stairs beside Electrical Engineering are on your right.'],
+  ['faculty-ramp', 'Faculty Building', 'Dalby Court ramp', 105.28, -75.79, 65, -42.56, .015,
+    'Follow the diagonal ramp beneath the blue glass. It connects the upper court with the lower path beside Skempton.'],
+  ['bessemer', 'Bessemer Building', 'Dalby Court', 81, -84.7, 89.8, -105, .23,
+    'Look across the court to the glazed staircase and the bright pink enclosure above it.'],
+  ['eee', 'Electrical Engineering', 'Dalby Court', 69, -82, 45.3, -74, .32,
+    'Follow the red band along the west side of the court towards the entrance to Sherfield Walkway.'],
   ['sherfield-walkway', 'Sherfield Walkway', 'Dalby Court', 56, -61, 47.12, -59.51, .04,
-    'The blue sign marks the entrance to the elevated route west towards Huxley and Queen’s Gate.'],
+    'White lettering on black marks the passage west towards Huxley and Queen’s Gate.'],
   ['main-entrance', 'Main Entrance', 'Exhibition Road', 191, -65, 166, -82.7, .30,
     'Look through the glass curtain wall to the curved lecture theatre. The white canopy continues along Exhibition Road.'],
   ['business-school', 'Business School', 'Exhibition Road', 187, -120, 167, -102, .31,
@@ -35,8 +41,22 @@ export const places = [
     'Vertical fins cover the two-storey entrance bay. The upper laboratories have pale green panels between the windows.'],
   ['huxley', 'Huxley Building', '180 Queen’s Gate', -193.5, -39, -180.17, -42.7, .25,
     'Look for the honeycomb screen and the number 180 beside the blue revolving doors.'],
-  ['chemistry', 'Chemistry Building', 'Imperial College Road', -28, 42, -6, 61, .35,
-    'The heavy concrete frame and ventilation stacks form the south edge of the lawn.'],
+  ['chemistry-west', 'Chemistry entrance', 'Wolfson Laboratories', -68.7, 50.1, -58.5, 64.3, .19,
+    'Climb the steps at the west end of Chemistry to reach the glazed lobby beside Wolfson Laboratories.'],
+  ['chemistry', 'Chemistry Building', 'Imperial College Road', -31, 42, -14, 58, .31,
+    'The concrete laboratory block stands opposite Queen’s Lawn. Follow the stepped frontage east towards the glass atrium.'],
+  ['fleming', 'Sir Alexander Fleming', 'Imperial College Road', 27, 29, 23.6, 54.3, .24,
+    'White columns frame the tall glass atrium between Chemistry and the older brick range.'],
+  ['rcs', 'Chemistry RCS1', 'Imperial College Road', 87, 35, 78, 53, .30,
+    'Look along the brick and stone frontage of the Royal College of Science towards the Fleming atrium.'],
+  ['skempton', 'Skempton Building', 'Civil and Environmental Engineering', 64, 36, 52.75, 23.11, .26,
+    'The blue canopy projects over the steps on the north side of the road. Walk under it to the recessed doors.'],
+  ['imperial-college-road', 'Imperial College Road', 'Towards Queen’s Lawn', 92, 30, 64, 21.5, .14,
+    'Follow the laboratory windows to Skempton’s blue canopy on the right. The Royal College of Science is across the road.'],
+  ['mechanical', 'Mechanical Engineering', 'City and Guilds Building', 158, 24, 151, 6, .26,
+    'The laboratories face the Dyson School across Imperial College Road. Look east for the corner with Exhibition Road.'],
+  ['exhibition-road', 'Exhibition Road', 'Imperial College Road junction', 196, 18.9, 161, 23.8, .15,
+    'Walk west between Dyson on the left and Mechanical Engineering on the right. Continue past Skempton to Queen’s Lawn.'],
   ['dyson', 'Dyson School', 'Imperial College Road', 166, 13, 160, 35, .28,
     'The corner building pairs red brick with an arched stone base. Exhibition Road is just to the east.'],
   ['princes-gardens', 'Prince’s Gardens', 'Student residences', 272, -86, 277, -19, .12,
@@ -44,6 +64,42 @@ export const places = [
   ['albert-hall', 'Royal Albert Hall', 'Kensington Gore', -16, -213, -31, -265, .30,
     'The curved brick auditorium rises above the south steps. Switch to the aerial view to see the oval roof.'],
 ].map(([id, name, area, x, z, tx, tz, pitch, note]) => ({id,name,area,x,z,tx,tz,pitch,note}));
+
+// Nearby outdoor panoramas inspected for this model. Maps chooses the
+// available imagery. No third-party request is needed to run the guide.
+const comparisons = {
+  'exhibition-road': [51.498173,-0.1740429,262],
+  'mechanical': [51.4981313,-0.1746233,338.7],
+  'dyson': [51.4982376,-0.1745010,195.3],
+  'imperial-college-road': [51.4981008,-0.1755686,287.2],
+  'rcs': [51.4980946,-0.1756629,206.6],
+  'skempton': [51.498031,-0.1759797,326.3],
+  'fleming': [51.4980932,-0.1765079,192.8],
+  'chemistry': [51.497951,-0.1773165,130.8],
+  'chemistry-west': [51.4979045,-0.1778885,140.8],
+  'dalby-court': [51.4990932,-0.175908,157.2],
+  'faculty-ramp': [51.4990364,-0.1754581,230.5],
+  'bessemer': [51.4991135,-0.1757232,23.4],
+  'sherfield-walkway': [51.4989967,-0.1761111,260.5],
+  'library': [51.4981878,-0.1775439,306.8],
+  'sherfield': [51.4982451,-0.1773393,1.5],
+  'queens-tower': [51.4980310,-0.1776611,56.3],
+  'dangoor-plaza': [51.498577,-0.176878,173.5],
+  'huxley': [51.4987137,-0.1796091,71],
+  'beit-quad': [51.500089,-0.178128,354.5],
+  'albert-hall': [51.5003167,-0.1772109,343.9],
+  'mines': [51.4999738,-0.1757295,173],
+  'goldsmiths-wing': [51.500013,-0.1749556,246.7],
+  'business-school': [51.4994241,-0.1742832,228],
+  'main-entrance': [51.4988979,-0.1741330,311],
+  'princes-gardens': [51.4991719,-0.1729728,175.7],
+};
+export function streetViewURL(id) {
+  const camera = comparisons[id];
+  if (!Array.isArray(camera)) return null;
+  const [lat,lon,heading] = camera;
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${heading}&pitch=10&fov=90`;
+}
 
 export function readView(hash) {
   const [, fly, id] = /^#(?:(flyover)(?:\/|$))?([a-z-]*)$/.exec(hash) || [];
@@ -98,6 +154,7 @@ export class CampusGuide {
     get('guide-ground').onclick = () => this.select(this.index,false);
     get('guide-air').onclick = () => this.select(this.index,true);
     get('guide-close').onclick = events.close;
+    get('guide-reference').onclick = () => this.tour(false);
     get('guide-time').onclick = events.time;
     get('guide-walk').onclick = () => events.walk(this.place, this.yaw, this.pitch);
     get('guide-tour').onclick = () => this.tour(!this.touring);
@@ -178,6 +235,10 @@ export class CampusGuide {
     get('guide-name').textContent=p.name;
     get('guide-area').textContent=p.area;
     get('guide-note').textContent=p.note;
+    const link=get('guide-reference'), url=streetViewURL(p.id);
+    link.hidden=!url;
+    if(url) link.href=url;
+    else link.removeAttribute('href');
     get('guide-ground').setAttribute('aria-pressed',String(!aerial));
     get('guide-air').setAttribute('aria-pressed',String(aerial));
     get('guide-walk').disabled=!this.spot;

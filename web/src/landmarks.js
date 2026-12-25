@@ -9,7 +9,11 @@ import { buildBeit } from './beit.js';
 import { prepareDyson } from './dyson.js';
 import { prepareLawn } from './lawn.js';
 import { prepareExhibition } from './exhibition.js';
-import { buildDecks } from './dalby.js';
+import { buildMechanical } from './mechanical.js';
+import { prepareImperialRoad, buildImperialRoad } from './imperialRoad.js';
+import { prepareChemistry, buildChemistry } from './chemistry.js';
+import { prepareSkempton, buildSkempton } from './skempton.js';
+import { prepareDalby, buildDecks } from './dalby.js';
 import { buildAlbert, prepareAlbert } from './albert.js';
 
 const GOLD = '#c9a54a';
@@ -74,6 +78,10 @@ export function prepareCampus(data) {
   prepareLawn(data);
   prepareExhibition(data);
   prepareDyson(data);
+  prepareChemistry(data);
+  prepareSkempton(data);
+  prepareDalby(data);
+  prepareImperialRoad(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
     'Royal School of Mines': [83.1, -171.7],
@@ -97,6 +105,10 @@ export function buildLandmarks(world, data) {
   if (L.rsmEntrance) group.add(buildMines(L.rsmEntrance, world));
   if (L.beitGate) group.add(buildBeit(world, data));
   group.add(campusEntrances(world, data));
+  group.add(buildMechanical(world, data));
+  group.add(buildImperialRoad(world, data));
+  group.add(buildChemistry(world, data));
+  group.add(buildSkempton(world, data));
   group.add(buildDecks(world, data));
   return group;
 }

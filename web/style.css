@@ -218,6 +218,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border: 1p
 #guide-note { margin:0; color:#f3f6ff; font-size:15px; line-height:1.45; }
 .guide-footer { grid-column:1 / -1; display:flex; gap:16px; align-items:center; color:#e1edfa; font-size:12px; }
 #guide #guide-copy { border:0; background:none; padding:0; min-height:26px; font-size:12px; text-decoration:underline; }
+#guide-reference { color:#a9f2df; pointer-events:auto; padding:6px 0; text-underline-offset:3px; white-space:nowrap; }
+#guide-reference:hover,#guide-reference:focus-visible { color:white; }
 #guide-url { max-width:40vw; }
 #guide #guide-show { display:none; }
 #guide.clean::before,#guide.clean .guide-top,#guide.clean .guide-bottom { display:none; }
@@ -247,8 +249,10 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border: 1p
   #custom { padding-left:0; font-size:13px; }
   .title .corner-credit { font-size:9.5px; right:12px; bottom:calc(9px + var(--sb)); }
   #hud-guide { right:calc(14px + var(--sr)); top:calc(62px + var(--st)); padding:0 13px; min-height:36px; }
+  #guide-gesture { display:none; }
   .guide-footer { flex-wrap:wrap; gap:9px; font-size:11px; }
   .map-help { gap:7px; font-size:11px; }
+  .map-help span { display:none; }
   .map-help .pill { font-size:10px; padding:10px; letter-spacing:.04em; }
 }
 @media (max-width:380px) {

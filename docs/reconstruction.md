@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+The [campus walk and 27 camera positions](survey.md) cover the new [Chemistry and Fleming](chemistry.md), [Skempton](skempton.md), [Dalby Court](dalby.md) and [City & Guilds](mechanical.md) models.
+
 [Compare five street-level renders with their Google Maps viewpoints](photography.md). The comparison notes describe which details changed and where the model relies on estimates.
 
 ## Reference projects
