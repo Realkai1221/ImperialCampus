@@ -54,18 +54,42 @@ export const places = [
     'The diagonal granite path links the library corner to Imperial College Road. Look to the east for Queen’s Tower.'],
   ['business-school', 'Business School', 'Exhibition Road', 187, -120, 167, -102, .31,
     'The glazed frontage runs south towards the Main Entrance and its sliding glass doors.'],
-  ['mines', 'Royal School of Mines', 'Prince Consort Road', 80.6, -189, 84.33, -161.95, .32,
-    'Look up through the arch to see the curved wall of windows. The two sculpture groups frame a flight of stone steps.'],
+  ['consort-walk', 'Walk Prince Consort Road', 'Exhibition Road → Queen’s Gate', 167,-183.1,124,-178,.15,
+    'Follow the Mines frontage and cross at the music college to walk beside Beit Hall towards Queen’s Gate.'],
+  ['jamaica-house', 'Jamaican High Commission', 'Prince Consort Road', 146,-181,142,-198,.334,
+    'The twin red gables and white balustrade mark the corner opposite the Goldsmiths’ Wing.'],
   ['goldsmiths-wing', 'Goldsmiths’ Wing', 'Prince Consort Road', 136, -188, 85, -166, .16,
     'Follow the long run of stone piers and roof dormers west to the entrance of the Royal School of Mines.'],
-  ['beit-arch', 'Beit Hall', 'Prince Consort Road', -79.7, -150, -81.9, -171.4, .31,
+  ['mines', 'Royal School of Mines', 'Prince Consort Road', 80.6, -189, 84.33, -161.95, .32,
+    'Look up through the arch to see the curved wall of windows. The two sculpture groups frame a flight of stone steps.'],
+  ['albert-court', 'Albert Court', 'Prince Consort Road', 52,-166.91,43,-188,.435,
+    'Look above the iron railings for stone columns, arched balconies and projecting round bays.'],
+  ['mines-west', 'West end of Mines', 'Prince Consort Road', 23,-170.1,-3,-154,.254,
+    'The stonework ends at a red telephone box beside the Royal College of Music.'],
+  ['music-crossing', 'Music college crossing', 'Prince Consort Road', -15.5,-169,-23,-193,.147,
+    'The zebra leads towards the South Steps. The Royal Albert Hall stands beyond the balustrades.'],
+  ['royal-music', 'Royal College of Music', 'Prince Consort Road', -21,-174.73,-18.3,-155.1,.425,
+    'The central clock above the three doors follows the simulator clock. Two corner towers frame the main range.'],
+  ['beit-east', 'East end of Beit', 'Prince Consort Road', -42,-168,-76,-163,.17,
+    'Follow the stone base of Beit Hall west and look across the road for Roderic Hill.'],
+  ['roderic-hill', 'Roderic Hill Building', 'Prince Consort Road', -82,-165.2,-84,-148,.31,
+    'The entrance steps are recessed behind two dark pillars. The upper floors face Beit Hall.'],
+  ['beit-arch', 'Beit Hall', 'Prince Consort Road', -80.2, -152.1, -81.9, -171.4, .31,
     'The arch cuts through the red-brick south range. Walk straight through into the quadrangle.'],
   ['beit-vault', 'Under the arch', 'Beit Hall', -82.3, -175, -87.6, -225.5, .05,
     'From the shade of the pale vault, look along the path towards the clock above the Union entrance.'],
   ['beit-quad', 'Beit Quadrangle', 'Imperial College Union', -84.7, -195.5, -87.6, -225.5, .21,
     'The Union stands opposite the entrance arch. Turn around to see the courtyard side of the gate.'],
+  ['blackett-east', 'Blackett approach', 'Prince Consort Road', -106,-159,-138,-145,.208,
+    'Look across the service drive towards Blackett. The church stands on the opposite pavement.'],
+  ['holy-trinity', 'Holy Trinity', 'Prince Consort Road', -136,-149,-132,-165,.45,
+    'Three doors and pointed windows face the street. The two bells sit in a small gable above the main window.'],
   ['blackett', 'Blackett Laboratory', 'Prince Consort Road', -149.5, -154.5, -158.9, -139.8, .23,
     'Vertical fins cover the two-storey entrance bay. The upper laboratories have pale green panels between the windows.'],
+  ['consort-west', 'Queen’s Gate approach', 'Prince Consort Road', -169,-147,-186,-159,.265,
+    'Look above the garden wall to the white stucco return, with stone balconies over barred windows.'],
+  ['queens-corner', 'Blackett corner', 'Queen’s Gate', -203,-143,-158,-151,.16,
+    'Look east along Prince Consort Road. The two phone boxes are just past the blank wall of Blackett Laboratory.'],
   ['huxley', 'Huxley Building', '180 Queen’s Gate', -193.5, -39, -180.17, -42.7, .25,
     'Look for the honeycomb screen and the number 180 beside the blue revolving doors.'],
   ['road-walk', 'Walk Imperial College Road', 'Exhibition Road → Queen’s Gate', 197.6, 19.3, 161, 23.8, .15,
@@ -78,6 +102,8 @@ export const places = [
     'The pavement beside the trees meets the diagonal path across the lawn to the library.'],
   ['wolfson', 'Wolfson Laboratories', 'Sir Ernst Chain Building', -81, 52.25, -76, 62, .36,
     'Turn around to compare the glass façade with the pale concrete fins of the library opposite.'],
+  ['wolfson-west', 'Sir Ernst Chain Building', 'Imperial College Road', -106,54,-84,66,.29,
+    'Follow the rail beneath the glass towards Chemistry. The glazed link steps down by one floor over the shared entrance.'],
   ['falmouth-gate', 'Falmouth Gate', 'Imperial College Road', -127.9, 58.5, -95, 54, .155,
     'Look east between the brick piers. The surface changes from asphalt to brick at the iron gates.'],
   ['queens-gate', '170 Queen’s Gate', 'Imperial College Road', -155, 61.65, -156, 47.5, .36,
@@ -85,7 +111,7 @@ export const places = [
   ['road-west', 'Queen’s Gate junction', 'Looking east', -185, 65.5, -145, 60, .19,
     'Look back along Imperial College Road with No. 170 on your left and the corner turret of No. 169 on your right.'],
   ['chemistry-west', 'Chemistry entrance', 'Wolfson Laboratories', -68.7, 50.1, -58.5, 64.3, .19,
-    'Climb the steps at the west end of Chemistry to reach the glazed lobby beside Wolfson Laboratories.'],
+    'Chemistry and Sir Ernst Chain share a glazed entrance at the top of these eleven steps.'],
   ['chemistry', 'Chemistry Building', 'Imperial College Road', -31, 42, -14, 58, .31,
     'The concrete laboratory block stands opposite Queen’s Lawn. Follow the stepped frontage east towards the glass atrium.'],
   ['fleming', 'Sir Alexander Fleming', 'Imperial College Road', 27, 29, 23.6, 54.3, .24,
@@ -111,10 +137,25 @@ export const places = [
 // Nearby panoramas inspected for this model. Maps chooses the
 // available imagery. No third-party request is needed to run the guide.
 const comparisons = {
+  'consort-walk': [51.500057,-0.1743912,262],
+  'jamaica-house': [51.5000214,-0.1747921,337,18],
+  'albert-court': [51.4999258,-0.1762997,353,26],
+  'mines-west': [51.4999183,-0.1766081,232,14],
+  'music-crossing': [51.4999066,-0.1770488,338,7],
+  'royal-music': [51.4998959,-0.1771973,174,23],
+  'beit-east': [51.4998714,-0.1774873,284],
+  'roderic-hill': [51.4998367,-0.1779248,205,17],
+  'beit-arch': [51.4998215,-0.1780678,353,18],
+  'blackett-east': [51.4998048,-0.178416,244,14],
+  'blackett': [51.4997373,-0.1792478,148,15],
+  'holy-trinity': [51.4997699,-0.1788338,354,24],
+  'consort-west': [51.4997277,-0.1793914,339,18],
+  'queens-corner': [51.4996088,-0.1798211,81,11],
+  'wolfson-west': [51.4978308,-0.1784189,116,17],
   'road-coach': [51.4980551,-0.1749006,291.16],
   'road-gatehouse': [51.4981388,-0.1751995,82.9],
   'lawn-road': [51.4980032,-0.1767982,263.6],
-  'wolfson': [51.4978797,-0.1782038,151.01],
+  'wolfson': [51.4978797,-0.1782038,145,27],
   'falmouth-gate': [51.4978511,-0.1786385,82.2],
   'queens-gate': [51.4977962,-0.1791372,356.8],
   'road-west': [51.4977961,-0.179586,82.8],
@@ -133,7 +174,7 @@ const comparisons = {
   'skempton': [51.498031,-0.1759797,326.3],
   'fleming': [51.4980932,-0.1765079,192.8],
   'chemistry': [51.497951,-0.1773165,130.8],
-  'chemistry-west': [51.4979045,-0.1778885,140.8],
+  'chemistry-west': [51.4979045,-0.1778885,177,10],
   'dalby-court': [51.4990932,-0.175908,157.2],
   'faculty-ramp': [51.4990364,-0.1754581,230.5],
   'bessemer': [51.4991135,-0.1757232,23.4],
@@ -145,7 +186,7 @@ const comparisons = {
   'huxley': [51.4987137,-0.1796091,71],
   'beit-quad': [51.500089,-0.178128,354.5],
   'albert-hall': [51.5003167,-0.1772109,343.9],
-  'mines': [51.4999738,-0.1757295,173],
+  'mines': [51.4999738,-0.1757295,173,19],
   'goldsmiths-wing': [51.500013,-0.1749556,246.7],
   'business-school': [51.4994241,-0.1742832,228],
   'main-entrance': [51.4988979,-0.1741330,311],
@@ -154,8 +195,8 @@ const comparisons = {
 export function streetViewURL(id) {
   const camera = comparisons[id];
   if (!Array.isArray(camera)) return null;
-  const [lat,lon,heading] = camera;
-  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${heading}&pitch=10&fov=90`;
+  const [lat,lon,heading,pitch=10] = camera;
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${heading}&pitch=${pitch}&fov=90`;
 }
 
 // The nearest indoor panorama can be on the road below the bridge or in
@@ -167,7 +208,7 @@ const references=new Map([
   ['sherfield-shops',['Walkway photo','https://www.geograph.org.uk/photo/7508971']],
   ['huxley-bridge',bridgeGuide], ['huxley-stairs',bridgeGuide], ['huxley-reception',bridgeGuide],
 ]);
-const starts=new Map([['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
+const starts=new Map([['consort-walk','consort-walk'],['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
 function showReference(id) {
   const link=get('guide-reference');
   const [caption,url]=references.get(id) || ['Google Street View',streetViewURL(starts.get(id) || id)];

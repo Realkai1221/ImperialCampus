@@ -1,0 +1,24 @@
+# Prince Consort Road at street level
+
+Walk west from Exhibition Road along the pavement below [the Royal School of Mines](mines.md). The street drops as it approaches the Royal College of Music and the [South Steps of the Royal Albert Hall](albert.md). Cross here for [Beit Hall](beit.md). Pass the Union arch, shelter and church before arriving opposite [Blackett Laboratory](blackett.md) at the Queen’s Gate end.
+
+## How the model was placed
+
+The source road in the [campus data](../web/data/world.json) is split into three sections with pavements. The [street model](../web/src/consortRoad.js) follows the centre line from (169.7, −190.6) to (−203.6, −143.1) in metres east and south of Queen’s Tower. The bend near the east end follows the survey points at X 114.1 and 148.9. Flags measure 900 × 600 mm in the pavement shader. Granite blocks, gutters and drains follow the local grade. The materials and road paint are generated locally.
+
+The smoothed 4 m terrain grid follows the lower levels of the buildings south of the street. That left part of the pavement below the carriageway. For example, near the College of Music the original grid height at (−8, −160) is 1.6 m, against roughly 4.1 m on the road. The simulator extends the road grade across the affected strip before building the terrain mesh and setting walking heights. The stored terrain file stays unchanged.
+
+| Location | Comparison and interpretation |
+| --- | --- |
+| Exhibition Road and Mines | [The Mines frontage in Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4999738,-0.1757295&heading=173&pitch=13&fov=91) and [the view from across the road](https://commons.wikimedia.org/wiki/File:Royal_School_of_Mines_from_across_Prince_Consort_Road_on_a_spring_afternoon.jpg) helped place the tall lamp standard and pavement in relation to the stair and memorials. The simulator adds brass-coloured bands, finials, bollards and a signed refuge near Exhibition Road. Two rows of perpendicular bays cut into the south pavement on either side of the entrance. Bays opposite sit parallel to the kerb. |
+| Royal College of Music | [Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1227165) identifies the red K6 kiosk. [The college’s location guide](https://venuehire.rcm.ac.uk/about-us/location/) describes on-street bays. The map places the central zebra at (−13.4, −166.1) opposite the approach to the South Steps. |
+| Beit Hall | [The south-east view](https://commons.wikimedia.org/wiki/File:Beit_Hall_from_the_south-east_across_Prince_Consort_Road.jpg) shows the edge of the pavement. The project’s OpenStreetMap source records a shelter, bench and bin at stop RZ and an unsheltered stop with a bin at RW. [TfL route 360](https://tfl.gov.uk/bus/timetable/360?fromId=490015173D&intervalId=0&selectedDate=mondaytofriday) identifies Prince Consort Road / Imperial College. The motorcycle bay and red pillar box sit across the carriageway. The second zebra is at (−102.4, −155.4). |
+| Queen’s Gate | [Imperial’s Physics directions](https://www.imperial.ac.uk/physics/about-us/how-to-find-us/) identify the Blackett entrance on Prince Consort Road. The west approach has a painted 20 roundel. The map records a pair of KX+ kiosks near the junction. Their steel frames, clear panels and red headers follow the [British Telephones photographs](https://www.britishtelephones.com/kxkiosk.htm). |
+
+The [view across Queen’s Gate](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4997373,-0.1792478&heading=272&pitch=9&fov=85) closes the walk. The [terrace model](../web/src/consortTerrace.js) covers Nos. 13–21. It follows six mapped footprints, dividing the shared outline of Nos. 13–16 into four equal frontages. [Historic England’s entry for Nos. 1–19](https://historicengland.org.uk/listing/the-list/list-entry/1226082) informed the three-window rhythm, Doric porches, arched third-floor windows and iron area railings. The simulation simplifies the decorative stonework, estimates the door positions and dormer heights, and continues the stucco treatment onto the two neighbouring houses.
+
+The mapped crossing points include two further unmarked refuges at (148.9, −187.8) and (−195.3, −144.1). The simulator keeps the beacons clear of the walking line and lowers the kerbs at pedestrian routes. The outlines of bays, island sizes, sign wording, lighting columns and exact widths of the pavements are visual estimates. The signs are illustrative and make no claim about current parking restrictions.
+
+## Checks
+
+Run `node --test tests/consortRoad.test.mjs tests/guide.test.mjs`. The street tests compare the height correction with the stored terrain, walk both directions, raycast through the shared street furniture and flashing beacons, check shelter lighting and inspect the paving and paint on Low and High.

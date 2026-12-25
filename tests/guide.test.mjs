@@ -26,6 +26,8 @@ const world = Object.assign(Object.create(World.prototype), {
   buildingMat:new THREE.MeshLambertMaterial(), drapeMat:new THREE.MeshLambertMaterial(),
   addShrubs(){}, addHedgePieces(){}, hideTrees(){},
 });
+const {levelConsortRoad}=await import('../web/src/consortRoad.js');
+levelConsortRoad(world.terrain);
 world.buildColliders();
 world.buildDecks();
 const context = new Proxy({measureText:s=>({width:s.length*19})},{ get:(o,k)=>o[k]??(()=>{}) });
@@ -186,7 +188,8 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=38);
+  assert.ok(points.size>=53);
+  for(const p of consortRoute) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
 });
@@ -293,8 +296,8 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute}=await import('../web/src/walk.js');
-for(const [id,route,count] of [['entrance-walk',walkRoute,9],['sherfield-walk',sherfieldRoute,8],['road-walk',roadRoute,14]]) {
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute}=await import('../web/src/walk.js');
+for(const [id,route,count] of [['entrance-walk',walkRoute,9],['sherfield-walk',sherfieldRoute,8],['road-walk',roadRoute,14],['consort-walk',consortRoute,16]]) {
 
   test(id+' is walkable in both directions',()=>{
     for(const points of [route,[...route].reverse()]) {
@@ -384,4 +387,41 @@ test('the three stone steps have walkable tops and sheltered sections keep the r
   for(const [x,y,z,covered] of [[161,4,-79,true],[110,6,-85,false],[79,3.6,-54,true],[40,1,-29,true],[-42,1,-17,false]]) {
     assert.equal(world.sheltered({x,y,z}),covered);
   }
+});
+
+
+test('Roderic Hill’s five steps rise from the public pavement to the glazed doors',()=>{
+  const a=.104-Math.PI,base=world.heightAt(-84,-152.5);
+  const frame=v=>new THREE.Vector3(-85.25-.3*Math.cos(a)+v*Math.sin(a),
+    base+1.35,-147.4+.3*Math.sin(a)+v*Math.cos(a));
+  const front=campus.getObjectByName('Prince Consort Road · west elevations');
+  let height=base;
+  for(let i=0;i<5;i++){
+    const origin=frame(2.925-i*.323);
+    height=world.groundAt(origin.x,origin.z,height);
+    assert.ok(Math.abs(height-base-.149*(i+1))<.001);
+    const hit=new THREE.Raycaster(origin,down).intersectObject(front,true)[0];
+    assert.ok(Math.abs(hit.point.y-height)<.001);
+    player.place(origin.x,origin.z,height);
+    player.update(1/60,stand,0);
+    assert.ok(player.onGround && Math.abs(player.pos.z-origin.z)<.001);
+  }
+  const door=frame(.7);
+  assert.ok(world.solidAt(door.x,door.z,height+1));
+  for(const mesh of front.children){
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+    if(mesh.isInstancedMesh)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+  }
+});
+
+test('the guide stops opposite Beit with a clear view through both arches',()=>{
+  const walk=new CampusWalk(world,'consort-walk');
+  const stop=walk.route.find(p=>p.x===-81.55);
+  const p=walk.seek(stop.d);
+  assert.equal(p.section,'beit-arch');
+  const eye=new THREE.Vector3(p.x,p.y+1.72,p.z);
+  const forward=new THREE.Vector3(-Math.sin(p.yaw),0,-Math.cos(p.yaw));
+  const ray=new THREE.Raycaster(eye,forward,0,20);
+  assert.equal(ray.intersectObject(campus.getObjectByName('Beit Quadrangle'),true).length,0);
+  assert.ok(ray.ray.distanceToPoint(new THREE.Vector3(-82.9,eye.y,-181.9))<.1);
 });

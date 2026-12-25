@@ -13,7 +13,7 @@ function atlas() {
   canvas.width = 2048;
   canvas.height = 768;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#b4a58e';
+  ctx.fillStyle = '#696b6b';
   ctx.fillRect(0, 0, 2048, 384);
   let seed = 79;
   function random() {
@@ -54,8 +54,8 @@ function atlas() {
   }
   draw(80, t => [1864 + 151*Math.cos(t*tau), 187 + 151*Math.sin(t*tau)]);
   for (let i=0; i<12; i++) draw(1,t => [1864 + t*144*Math.cos(i*0.69), 187 + t*144*Math.sin(i*0.69)]);
-  ctx.strokeStyle = '#655b50';
-  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#979994';
+  ctx.lineWidth = 2.35;
   ctx.stroke();
   ctx.fillStyle = '#b9b8a8';
   ctx.fillRect(0,384,512,384);
@@ -74,6 +74,11 @@ function atlas() {
   ctx.fillText('Laboratory', 560, 625);
   ctx.font = '24px Arial';
   ctx.fillText('Physics', 560, 696);
+  ctx.fillStyle = '#224081';
+  ctx.fillRect(896,384,1152,80);
+  ctx.fillStyle = '#fcfcfa';
+  ctx.font = 'bold 46px Arial';
+  ctx.fillText('Blackett Laboratory',1244,442);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
@@ -186,11 +191,11 @@ export function buildBlackett(world, data) {
   box('#907f6d',0,(first+lintel)/2,0.15,entranceWidth,first-lintel,0.31);
   panel(0,(first+lintel)/2,0.316,entranceWidth,first-lintel,0,0,2048,384);
   box(DARK,0,lintel/2,0.057,entranceWidth,lintel,0.12);
-  glass(0,lintel/2,0.137,entranceWidth,lintel-0.09,23,'#334948');
+  glass(0,lintel/2,0.137,entranceWidth,lintel-0.09,23,'#547170');
   const fin = entranceWidth/23, door = fin*6, span = fin*9;
   for(let i=0;i<=23;i++) {
     const bot = i>13 && i<22 ? 2.82 : 0;
-    box(ALLOY,(i-11.5)*fin,(lintel+bot)/2,0.277,0.105,lintel-bot,0.302);
+    box(ALLOY,(i-11.5)*fin,(lintel+bot)/2,0.227,0.076,lintel-bot,0.197);
   }
   block(0,-0.5,0.21,entranceWidth,lintel+0.5,0.42);
   box(FRAME,door,1.4,0.211,span,2.81,0.164);
@@ -198,8 +203,9 @@ export function buildBlackett(world, data) {
   for(let i=-2;i<=2;i++) box(ALLOY,door+i*span/4,1.37,0.35,0.091,2.73,0.083);
   box(ALLOY,door,1.21,0.366,span,0.155,0.058);
   box(ALLOY,door,0.075,0.351,span,0.15,0.13);
-  box('#b4ab99',door,2.91,0.86,span+0.21,0.275,1.58);
+  box('#797b7b',door,2.91,0.86,span+0.21,0.275,1.58);
   box('#e5dcc9',door,3.054,0.86,span+0.26,0.05,1.63);
+  panel(door,2.926,1.657,span+.167,.244,896,384,1152,80);
   block(door,2.77,0.86,span+0.26,0.31,1.63);
   for (let i=-1;i<=1;i++) {
     const x=door+i*2.28;

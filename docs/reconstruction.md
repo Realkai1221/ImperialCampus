@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Prince Consort Road from Exhibition Road to Queen’s Gate](prince-consort.md) pairs the 16 sections of the walk with Street View. The [Sir Ernst Chain building notes](wolfson.md) cover the shared Chemistry entrance and stepped roof opposite the library.
+
 [Two walks to Queen’s Gate](west-walks.md) compares the upper route from Dalby Court and the street route from Exhibition Road with their reference views. See [Sherfield](sherfield.md), [Huxley](huxleyLink.md), [Imperial College Road](road.md) and [169 Queen’s Gate](mansion.md) for the modelling details.
 
 [Walk from Exhibition Road through reception and Dalby Court to Queen’s Lawn](walk.md). The comparison includes an indoor panorama, the City & Guilds bridge, the covered passage and both sides of the lawn terrace.

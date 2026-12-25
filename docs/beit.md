@@ -2,6 +2,8 @@
 
 Start at [Beit Hall](https://imperial-simulator.pages.dev/#beit-arch) on Prince Consort Road. Walk through the fanlight gateway and stop [under the vault](https://imperial-simulator.pages.dev/#beit-vault) to frame the Union clock in the arch. Beyond the cycle shelters the path crosses [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad). Turn round on the northern terrace for the two gables, seven dormers and small keystones around the inner arch.
 
+The [view from Prince Consort Road](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4998215,-0.1780678&heading=353&pitch=18) shows the radial ironwork, the circular plaque to the left and the alternating arched windows and roundels. The street model adds concentric rings, raised keystones and sills, a darker foot to the stonework and streaks under the projecting course. Fine details of the plaque and carving are simplified.
+
 ## Plan and heights
 
 The reference frame in [beit.js](../web/src/beit.js) starts at the OpenStreetMap footpath node (−81.9, −171.4) in the existing simulator's east and south coordinates, in metres. The passage follows the mapped footpath to (−82.9, −181.9). The Union entrance is at (−87.6, −225.51). The earlier automatic frontage marker at (−101.35, −169.32) picked a straight section of the street elevation about 19.6 m west of the passage.

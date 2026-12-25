@@ -21,6 +21,8 @@ The model averages the differing north and south roof profiles into a symmetric 
 
 ## South Steps
 
+[From the crossing](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4999066,-0.1770488&heading=338&pitch=7), the first flight stands to the west of the zebra. Two banner poles rise from planted beds. The [street model](../web/src/consortRoad.js) continues the stair balustrades around the foot of these beds. Their length, planting and lettering are approximate.
+
 In the Hall’s local frame, the long axis runs south towards Prince Consort Road. The mapped paving narrows from about 23 m at the upper terrace to about 12 m below the crossing. Five short OpenStreetMap staircase lines identify the three lower flights and the paired routes around the statue. The simulator keeps these as map paths and builds steps across the width of the paved area. The east–west crossing stays open between the landings.
 
 LiDAR samples along the axis give about 4.6 m above the datum near the foot, 5.7 m on the first long landing, 6.8 m on the next and 7.1 m on the crossing. On either side of the monument they rise to about 8.1 m. The model raises some surfaces by a few tenths of a metre to clear the smoothed 4 m terrain grid. Each tread doubles as a walking surface, with barriers at the stone rails and plinth. Step counts, lamp spacing and the detailing of the monument base are estimates from the frontal photograph. The original simplified statue remains in place.

@@ -322,11 +322,35 @@ export function buildChemistry(world,data) {
         box(steel,x+dx-.24,landing+1.167,-.404,.039,2.322,.056);
       }
     }
-    sign(0,u,landing+2.848,-.422,2.627,.433);
-    box('#858987',u,landing+3.217,-1.36,6.619,.179,2.44);
-    box('#555e60',u,landing+3.168,-2.581,6.637,.093,.041);
+    // One recessed entrance serves Chemistry and Sir Ernst Chain. The
+    // projecting glazed link bears on a round post east of the steps.
+    box('#355061',u,landing+2.818,-.418,5.721,.527,.052);
+    sign(0,u,landing+2.818,-.454,5.581,.466);
+    const pier=-56.231;
+    turned('#b9c0bf',pier,floor,-4.138,[[0,.222],[.16,.222],[.28,.16],[4.93,.16]],solid,16);
+    block(pier,-4.138,.352,.352,-2,landing+3.22);
+    box('#9c9f9c',u,landing+3.217,-2.312,6.619,.19,4.422);
+    box('#565f60',u,landing+3.168,-4.537,6.637,.115,.051);
+    for(let j=0;j<=5;j++) box('#787e7e',u+(j-2.5)*1.226,landing+3.11,-2.39,.021,.023,4.184);
+    // Side planes against the projecting concrete and the glass return.
+    for(const x of [u-3.239,u+3.239]){
+      box('#728383',x,8.51,-2.31,.111,7.041,4.35);
+      for(const v of [-4.444,-3.023,-1.602]) {
+        box(steel,x,8.529,v,.174,7.053,.056);
+      }
+    }
+    for(let j=0;j<6;j++) {
+      const x=u+(j-2.5)*1.082;
+      for(let k=0;k<2;k++) {
+        const y=landing+5.077+k*3.492;
+        panel(roomPane(k?'#699094':'#607f85',j===2||j===3),x,y,-4.463,1.071,3.481,glass);
+        box('#535d5f',x,y+1.737,-4.51,1.086,.067,.143);
+      }
+      box('#5c6b6c',x-.538,8.472,-4.499,.054,7.038,.121);
+    }
+    box('#b8b6ad',u,12.04,-2.32,6.611,.211,4.45);
     block(u,-.241,6.66,.312);
-    block(u,-1.366,6.64,2.45,landing+3.11,landing+3.32);
+    block(u,-2.323,6.64,4.453,landing+3.11,12.149);
   }
 
   function fleming() {
@@ -686,8 +710,9 @@ export function buildChemistry(world,data) {
     const cv=document.createElement('canvas');
     cv.width=2048; cv.height=512;
     const g=cv.getContext('2d');
-    g.fillStyle='#fff'; g.textAlign='center'; g.font='bold 307px Arial';
-    g.fillText('Chemistry',256,367,474);
+    g.fillStyle='#355061'; g.fillRect(0,0,512,512);
+    g.fillStyle='#fff'; g.textAlign='center'; g.font='bold 256px Arial';
+    g.fillText('Chemistry  /  Sir Ernst Chain Building',256,351,495);
     for(let i=1;i<=2;i++) {
       const x=i*512;
       g.fillStyle='#f8f8f4';g.fillRect(x,0,512,512);
@@ -704,6 +729,7 @@ export function buildChemistry(world,data) {
     g.fillStyle='#f6eedc';g.fillText('CHEMISTRY SIDE',1793,351,490);
     const map=new THREE.CanvasTexture(cv);
     map.colorSpace=THREE.SRGBColorSpace;
+    map.anisotropy=8;
     signs.add(group,'Chemistry Side and wayfinding',new THREE.MeshLambertMaterial({map,alphaTest:.32}));
   }
   return group;

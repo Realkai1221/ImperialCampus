@@ -15,7 +15,7 @@ const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a3
 const SKIP = new Set(["Queen's Tower", "Imperial College Main Entrance", "Imperial College Union", "Royal School of Mines",
   'City & Guilds Building', 'Imperial College Business School',
   'ACE Extension', 'Sherfield Building', 'William Penney Laboratory',
-  'Sir Ernst Chain Building - Wolfson Laboratories',
+  'Sir Ernst Chain Building - Wolfson Laboratories', 'Roderic Hill Building',
   'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library',
   'Chemistry Building', 'Chemistry RCS1', 'Sir Alexander Fleming Building', 'Skempton Building',
   'Bessemer Building', 'Electrical & Electronic Engineering Building', 'Faculty Building']);

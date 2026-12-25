@@ -4,6 +4,8 @@ The campus data contains the tall laboratory spine and rooftop plant. The 62.4 m
 
 ## Photographic references
 
+* [Looking east from the street](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4997373,-0.1792478&heading=137&pitch=18) shows the grey relief and narrow metal fins above a blue strip naming the laboratory.
+
 * [Imperial College London, Physics alumni news](https://www.imperial.ac.uk/news/247653/physics-alumnus-creates-martin-richardson-phd/) shows the long elevation, plain end wall, roof overhang, paired pivoting windows, tall green aprons at the west end and set-back brick storeys.
 * [Imperial College London Video Archive, Dr Harold R Allen](https://blogs.imperial.ac.uk/videoarchive/dr-harold-r-allen-1983/) provides another view of the whole building from the road.
 * [Gautam Agarwal, My Physics interview at Imperial College London](https://medium.com/unisition/my-physics-interview-at-imperial-college-london-2e3c8b39a3f7) provides the close view of the fins, frieze, low canopy, offset automatic doors and small right-hand plaque.

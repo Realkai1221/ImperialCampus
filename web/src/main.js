@@ -598,6 +598,7 @@ async function main() {
       hudTimer = 0.3;
       refreshTimeUI();
       world.beitClock?.(shownMinutes());
+      world.musicClock?.(shownMinutes());
       if (state !== 'title') {
         const lab = env.label();
         $('time').textContent = lab.time;

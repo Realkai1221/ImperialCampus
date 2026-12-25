@@ -1,6 +1,6 @@
 # Imperial College Road
 
-Start on [Exhibition Road](exhibition.md) between the [Dyson School](dyson.md) and the [City & Guilds laboratories](mechanical.md). Walk west past the coach stop and the gatehouse. Unwin Road branches north just before [Skempton](skempton.md). At Queen’s Tower, the side path on the right leads onto [Queen’s Lawn](lawn.md). Continue past [Chemistry](chemistry.md) between the Library and Wolfson to reach Falmouth Gate and the public approach to Queen’s Gate.
+Start on [Exhibition Road](exhibition.md) between the [Dyson School](dyson.md) and the [City & Guilds laboratories](mechanical.md). Walk west past the coach stop and the gatehouse. Unwin Road branches north just before [Skempton](skempton.md). At Queen’s Tower, the side path on the right leads onto [Queen’s Lawn](lawn.md). Continue past [Chemistry](chemistry.md) between the Library and [Wolfson](wolfson.md) to reach Falmouth Gate and the public approach to Queen’s Gate.
 
 ## What informed the reconstruction
 

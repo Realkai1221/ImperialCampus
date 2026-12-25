@@ -1,10 +1,12 @@
 // Imperial College Road, from the library to Queen's Gate.
 import * as THREE from 'three';
-import { BOX, CYL, part, mergeParts, buildingUniforms } from './geom.js';
+import { BOX, CYL, part, mergeParts } from './geom.js';
+import { addWolfson, laboratoryGlass, prepareWolfson } from './wolfson.js';
 import { masonryMaterial } from './queenstower.js';
 import { roomPane, sashGlass } from './glazing.js';
 
 export function prepareWestRoad(data) {
+  prepareWolfson(data);
   for (const b of data.buildings) {
     const [x,z]=b.r[0];
     if(x===-122.5 && z===95.6) Object.assign(b,{w:0,c:'#a74c39',rc:'#525663'});
@@ -188,52 +190,6 @@ function library(ctx) {
   for(const u of [-16.1,-6.6,2.9,12.4]) bed(u,2.66,8.96,.26,.442);
 }
 
-function wolfson(ctx) {
-  const face=frame({...ctx,glass:ctx.mirror},-85.3,63.25,Math.atan2(5.5,44.8)-Math.PI);
-  const {trim,stone,pane}=face;
-  const bay=45.14/25;
-  trim('#333a3d',0,13,.09,45.14,26,.155);
-  for(let i=0;i<25;i++){
-    const u=(i-12)*bay;
-    if(i>2) {
-      stone(i%3?'#c5b7ab':'#cdbeb5',u,.751,.213,bay-.018,2.13,.31);
-      trim('#555150',u,-.28,.223,bay,.44,.345);
-    }
-    for(let k=0;k<6;k++){
-      const y=1.79+k*4;
-      pane(roomPane(['#638083','#557781','#5e737a','#49636f'][(i+3*k)%4],(i+2*k)%7===1),u,y+1.57,.231,bay-.02,3.12,.097);
-      pane(roomPane('#8b9fa4',false),u,y+3.53,.235,bay-.02,.806,.103);
-      trim('#1c282c',u,y+3.128,.32,bay,.058,.104);
-    }
-    trim('#20272a',u+bay/2,13.88,.34,.078,24.28,.31);
-    trim('#768285',u+bay/2,13.88,.50,.029,24.28,.018);
-  }
-  for(let j=0;j<=6;j++) trim('#2c3236',0,1.79+4*j,.34,45.19,.113,.19);
-  trim('#9ba7aa',0,25.96,.21,45.26,.156,.61);
-  // Glazed returns beside the canopy.
-  for(let i=0;i<3;i++) {
-    const x=(i-12)*bay;
-    pane('#334451',x,.91,.29,bay-.05,3.62,.18);
-    trim(lead,x+bay*.5,.91,.4,.082,3.62,.17);
-  }
-  const u=-20.31;
-  const y=ctx.world.heightAt(...face.at(u,1.27));
-  for(const side of [-1,1]) {
-    const leaf=u+side*.541;
-    trim('#172329',leaf,y+1.32,.523,1.082,2.644,.067);
-    pane('#3d4b50',leaf,y+1.32,.569,1,2.5,.038);
-    trim('#cad3d3',u+side*.133,y+1.18,.684,.034,.564,.054);
-    for(const h of [.89,1.46]) trim('#b9c3c2',u+side*.133,y+h,.633,.041,.042,.118);
-    trim('#bdc7c9',leaf,y+1.04,.604,1,.045,.021);
-  }
-  trim(lead,u,y+2.65,.485,4.13,.134,.41);
-  trim('#dfe2df',u,y+2.855,1.156,4.27,.217,1.93);
-  trim('#626869',u,y+2.766,2.117,4.29,.044,.078);
-  trim(blue,u,y+3.381,.541,4.21,.828,.085);
-  plaque(ctx,face,u,y+3.381,.594,4.15,.737,['Sir Ernst Chain Building','Wolfson Laboratories']);
-  stone('#b2b1aa',u,y-.038,.832,3.85,.235,1.56);
-}
-
 function plaque(ctx,f,u,y,v,w,h,lines,light=false) {
   const canvas=document.createElement('canvas');
   canvas.width=512; canvas.height=Math.ceil(512*h/w);
@@ -322,7 +278,7 @@ export function buildWestRoad(world) {
   const ctx={world,group,brick:[],stone:[],glass:[],mirror:[],detail:[],bars:[],transform:new THREE.Object3D(),bushes:[]};
   residence(ctx);
   library(ctx);
-  wolfson(ctx);
+  addWolfson(ctx,frame);
   gates(ctx);
   world.addShrubs(ctx.bushes);
   const mat=sashGlass(new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffce89',emissiveIntensity:0}),low);
@@ -336,59 +292,9 @@ export function buildWestRoad(world) {
     group.add(new THREE.Mesh(mergeParts(batch),material));
   }
   for(const mesh of group.children){mesh.castShadow=!low && mesh.material!==mat; mesh.receiveShadow=true;}
-  const reflection=new THREE.Mesh(mergeParts(ctx.mirror),laboratoryGlass());
+  const reflection=new THREE.Mesh(mergeParts(ctx.mirror),laboratoryGlass(low));
   reflection.name='Wolfson · library reflection';
   reflection.receiveShadow=true;
   group.add(reflection);
   return group;
-}
-
-// Project a reflected ray onto the library elevation across the carriageway.
-// The slit windows shift behind Wolfson's transoms as the viewer moves.
-// This stays in the original colour pass, including on mobile.
-function laboratoryGlass() {
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true});
-  mat.customProgramCacheKey=()=>'wolfson-library-1';
-  mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,buildingUniforms);
-    const decl='varying vec3 labPoint;\n';
-    shader.vertexShader=decl+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nlabPoint=position;');
-    shader.fragmentShader=decl+`uniform vec3 uSkyHorizon,uSkyTop,uSunDir,uSunCol;
-      uniform float uNight,uSunAmt;
-    `+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-      #include <emissivemap_fragment>
-      vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      vec2 axis=vec2(.99241,-.12297), south=vec2(-axis.y,axis.x);
-      vec2 delta=labPoint.xz-vec2(-88.2,43.95);
-      float cosine=max(.035,-dot(ray.xz,south));
-      float path=(dot(delta,south)-.53)/cosine;
-      vec2 hit=vec2(dot(axis,delta+ray.xz*path),labPoint.y+ray.y*path);
-      // Slight bow and tint variations between sealed units.
-      float wave=sin(dot(labPoint.xz,axis)*3.47+labPoint.y*.8);
-      hit+=vec2(wave,cos(labPoint.y*1.57))*.028;
-      float pixel=clamp(max(fwidth(hit.x),fwidth(hit.y)),.016,.7);
-      float window=abs(fract(hit.x/1.713)-.5);
-      float panel=smoothstep(.116-pixel*.32,.123+pixel*.32,window);
-      float transom=step(4.7,hit.y)*step(hit.y,15.74);
-      float lintel=step(3.7,hit.y)*step(hit.y,4.7)+step(15.74,hit.y)*step(hit.y,16.);
-      vec3 wall=mix(vec3(.117,.164,.186),vec3(.79,.722,.616),
-        clamp(mix(.24*step(window,.027),panel,transom)+lintel,0.,1.));
-      float mask=(1.-smoothstep(23.84-pixel,23.99+pixel,abs(hit.x)))*
-        (1.-smoothstep(19.7-pixel,19.8+pixel,hit.y));
-      vec3 sky=mix(uSkyHorizon,uSkyTop,sqrt(max(ray.y,0.)));
-      vec3 exterior=mix(sky*mix(.19,1.,smoothstep(1.,12.,hit.y)),wall*uSkyHorizon,mask);
-      exterior*=mix(.32,1.,smoothstep(-1.,12.,hit.y));
-      float lit=step(.001,diffuseColor.r);
-      float blind=smoothstep(.171,.227,diffuseColor.g);
-      float spandrel=step(.31,diffuseColor.g);
-      float edge=pow(clamp(1.-cosine,0.,1.),3.);
-      diffuseColor.r=max(diffuseColor.r,.74*diffuseColor.g);
-      diffuseColor.rgb*=.24+.26*spandrel;
-      totalEmissiveRadiance+=exterior*vec3(.83,.942,1.)*(.40+.34*edge+.017*wave)
-        + uSkyHorizon*blind*.054 + vec3(1.,.65,.32)*uNight*lit*.43
-        + uSunCol*uSunAmt*pow(max(dot(ray,uSunDir),0.),320.);
-    `);
-  };
-  return mat;
 }

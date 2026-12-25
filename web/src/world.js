@@ -8,6 +8,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
+import { levelConsortRoad } from './consortRoad.js';
 import { planeMaterial, planeTrunk } from './planeTrees.js';
 
 const AREA_KINDS = ['park', 'grass', 'garden', 'pitch', 'water', 'paved', 'parking', 'wood', 'construction', 'playground', 'track'];
@@ -716,6 +717,7 @@ export class World {
       const h = new Float32Array(terrain.heights.length);
       for (let i = 0; i < h.length; i++) h[i] = terrain.heights[i] / 10;
       this.terrain = { ...terrain.meta, h };
+      levelConsortRoad(this.terrain);
     }
     this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
     // roads and paths laid over sloping ground: drawn in order on top of it, never hiding anything else
@@ -1680,6 +1682,7 @@ export class World {
     const street = road ? this.data.names[road.n] : '';
     // Include the bays on the section with widened block paving.
     if (street==='Imperial College Road' && road.d<=(x>=-67 && x<135 ? 5.5 : 0)) return street;
+    if (street==='Prince Consort Road' && road.d<=4.8) return street;
     if (street==='Exhibition Road' && road.d<=0) return street;
     return best?.n || street;
   }

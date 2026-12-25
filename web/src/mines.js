@@ -5,12 +5,60 @@ import { roomPane, sashGlass } from './glazing.js';
 import { BOX, part, mergeParts } from './geom.js';
 import { masonryMaterial } from './queenstower.js';
 
-const STONE = '#e4ddce', LIGHT = '#f3ebdb', EDGE = '#c8bdab', SHADE = '#ac9e8a';
-const METAL = '#373738', FRAME = '#ede8da', SLATE = '#555965';
+const STONE = '#d8d6d0', LIGHT = '#e9e7df', EDGE = '#bdbab2', SHADE = '#938f88';
+const METAL = '#313338', FRAME = '#e1ded6', SLATE = '#555965';
 const arch = new THREE.TorusGeometry(1, .045, 5, 28, Math.PI);
 const ring = new THREE.TorusGeometry(1, .19, 5, 12);
 const ball = new THREE.SphereGeometry(1, 9, 7);
 const dark = ['#405064', '#334659', '#44515a', '#4c5964', '#62707a'];
+
+// North-facing Portland stone. Keep the tower's mineral grain and coursing, then
+// shade the sheltered ledges in metres so the stains stay put when the sun moves.
+function minesStone() {
+  const mat = masonryMaterial(false, 'mines-portland-1');
+  const courses = mat.onBeforeCompile;
+  mat.onBeforeCompile = shader => {
+    courses(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    {
+      float x = abs(vLp.x), y = vLp.y, z = vLp.z;
+      float u = abs(vLn.x) > .7 ? z : vLp.x;
+      float px = max(.001,fwidth(y));
+      float joint = abs(fract(y/.62 + .5) - .5) * .62;
+      float seam = 1. - smoothstep(.006, .022 + .5*px, joint);
+      float wash = mottling(vec2(u * 6., y * .31));
+      float rain = mottling(vec2(u * 28., y * .69));
+      float grit = clamp(wash*.86 + rain*.53 - .31, 0., 1.);
+      float grime = .15 * grit + .32 * seam * min(1.,.026/px);
+      // Splashback on the granite base and blackened mortar beneath the sill.
+      grime += .28 * (1. - smoothstep(-.12,.44 + grit*.75,y));
+      grime += .25 * (1. - smoothstep(0.,.38 + grit*.29,abs(y-1.82)));
+      if (z > 5.49 && x < 7.8) {
+        // The carved figures shed water down the two ends of the plinth.
+        float run = smoothstep(.35,1.35,abs(x-5.53));
+        grime += .1 + (.13 + .33 * grit) * run;
+        grime += .36 * (1. - smoothstep(.0,.27+grit,abs(y-4.83)));
+      } else if (x > 7.) {
+        float bay = abs(mod(x - (x < 20.48 ? 8.47 : 22.58) + 2.16,4.32) - 2.16);
+        float jamb = 1. - smoothstep(.12,.46,abs(bay-1.36));
+        float sill = min(abs(y-8.52),abs(y-14.02));
+        grime += .24 * jamb * (.36 + grit);
+        grime += (.15 + grit*.21) * (1. - smoothstep(.02,.42,sill));
+        grime += .17 * (1. - smoothstep(.12,1.5,abs(y-19.24)));
+      } else if (z < 4.7) {
+        grime += .34 * (1. - smoothstep(.85,4.7,z));
+      }
+      diffuseColor.rgb *= 1. - vec3(1.,.97,.92) * min(.68,grime) * (1.-abs(vLn.y));
+    }`);
+  };
+  return mat;
+}
+
+// A turned cap and a pear-shaped opal glass, shared by the iron wall brackets.
+const lathe = points => new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)), 8);
+const shade = lathe([[0,0],[.18,0],[.17,.04],[.08,.10],[.04,.16],[0,.16]]);
+const globe = lathe([[0,-.34],[.073,-.3],[.15,-.16],[.15,-.07],[.12,0],[0,0]]);
+const bar = new THREE.PlaneGeometry(1,1);
 
 export function buildMines(L, world) {
   const group = new THREE.Group();
@@ -48,9 +96,21 @@ export function buildMines(L, world) {
       box(FRAME,x+sign*w/6,y,z+.22,.077,h,.08);
     }
     box(FRAME,x,y+h*.2,z+.235,w,.085,.095);
-    if (low) return;
-    for (const ratio of [-.33,-.16,.02,.35]) box('#d5d3ca',x,y+h*ratio,z+.225,w,.028,.038);
-    for (const ratio of [-1/3,0,1/3]) box('#cccac1',x+w*ratio,y,z+.21,.027,h,.056);
+    // Narrow putty bars on the outer glass. Flat strips keep the full grid
+    // visible on mobile at two triangles each, behind the deeper timber sashes.
+    if (!low || h>4) {
+      for (const t of [-.33,-.16,.02,.35]) ornament(bar,'#c9c6bc',x,y+h*t,z+.204,w,.034,1);
+      for (const t of [-1/3,0,1/3]) ornament(bar,'#d0cdc3',x+w*t,y,z+.207,.032,h,1);
+    }
+  }
+  function wallLamp(x,z) {
+    const iron = '#25282b';
+    box(iron,x,4.07,z+.50,.17,.64,.10);
+    box(iron,x,4.33,z+.93,.06,.065,.90);
+    box(iron,x,4.05,z+.88,.042,.045,.91,0,0,-.64);
+    box(iron,x,4.28,z+1.34,.068,.27,.068);
+    ornament(shade,iron,x,4.04,z+1.34,1);
+    glazing.push(part(globe,'#eadcc2',{x,y:4.04,z:z+1.34}));
   }
   function pediment(x,y,z,round) {
     box(EDGE,x,y,z,3,.24,.62);
@@ -95,6 +155,8 @@ export function buildMines(L, world) {
       }
     }
     for(let k=0;k<3;k++) bay(a*(8.47+4.32*k),face,true,k);
+    wallLamp(a*14.95,face);
+    for(const k of [1,6,9]) wallLamp(a*(24.74+k*4.32),side);
     for(let k=0;k<11;k++) {
       const x=a*(22.58+k*4.32);
       bay(x,side,false,k);
@@ -105,7 +167,7 @@ export function buildMines(L, world) {
     }
     box(SLATE,mid,22.36,1.12,49.15,5.58,.42,0,0,-.49);
     for (let j=0;j<29;j++) {
-      box(j%3===0?STONE:LIGHT,a*19.53,.305+j*.612,face+.17,1.89,.549,.79);
+      box(j%3===0?EDGE:STONE,a*19.53,.305+j*.612,face+.17,1.89,.549,.79);
     }
     for(let j=0;j<48;j++) box(EDGE,a*(20.85+j*1.02),19.32,side+.54,.44,.63,.95);
     for (const [y,d,h,col] of [[17.94,.79,.25,EDGE],[18.51,.72,.78,STONE],[19.01,.96,.23,LIGHT],[19.76,1.24,.25,LIGHT],[20.02,1.35,.19,EDGE],[20.25,1.47,.27,LIGHT]]) {
@@ -119,12 +181,12 @@ export function buildMines(L, world) {
       [5.44,3.72,.43,2.63,EDGE],[6.45,2.21,2.45,1.66,STONE],[7.66,2.51,.22,1.94,LIGHT]]) {
       block(mx,y,face+d/2-.14,w,h,d,col);
     }
-    box(EDGE,mx,3.25,7.015,2.94,2.23,.21);
-    box(LIGHT,mx,3.25,7.135,2.63,1.91,.11);
+    block(mx,3.25,7.015,2.94,2.23,.21,SHADE);
+    block(mx,3.25,7.135,2.63,1.91,.11,EDGE);
     // The recessed panels, fluted stone console and two narrow side pilasters.
     for (const q of [-1,1]) {
       for (const y of [2.19,4.27]) box(LIGHT,mx+q*1.32,y,7.20,.38,.16,.174);
-      box(STONE,mx+q*1.31,3.23,7.19,.204,1.99,.17);
+      block(mx+q*1.31,3.23,7.19,.204,1.99,.17,STONE);
       box(EDGE,mx+q*1.31,3.23,7.29,.041,1.9,.03);
     }
     if (!low) {
@@ -214,7 +276,7 @@ export function buildMines(L, world) {
   const vault = new THREE.SphereGeometry(radius,32,10,0,Math.PI,0,Math.PI/2);
   vault.scale(1,1,-1);
   // Inward-facing half dome above the curved window wall.
-  const dome = new THREE.Mesh(vault,new THREE.MeshLambertMaterial({color:'#b1a48e',side:THREE.DoubleSide}));
+  const dome = new THREE.Mesh(vault,new THREE.MeshLambertMaterial({color:'#8b8273',side:THREE.DoubleSide}));
   dome.position.set(0,spring,centre); dome.receiveShadow=true; group.add(dome);
   const soffit=new THREE.CylinderGeometry(radius,radius,face-centre,32,1,true,Math.PI/2,Math.PI);
   const lip=new THREE.Mesh(soffit,dome.material);
@@ -341,6 +403,9 @@ export function buildMines(L, world) {
     ink.fillStyle='#e0d7c7';ink.fillRect(u,v,px,py);
     ink.font='68px Georgia, serif';ink.textAlign='center';ink.textBaseline='middle';
     ink.fillStyle='#7c7164';ink.fillText(text,u+px/2,v+py/2+3,px-35);
+    inlay(x,y,z,w,h,u,v,px,py);
+  }
+  function inlay(x,y,z,w,h,u,v,px,py) {
     const start=positions.length/3;
     for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]) {
       positions.push(x+(a-.5)*w,y+(b-.5)*h,z);
@@ -352,7 +417,27 @@ export function buildMines(L, world) {
   for (const q of [-1,1]) plaque(q<0?'WERNHER':'BEIT',q*5.53,6.86,6.36,1.66,.386,q<0?0:512,128,512,128);
   for (const [i,name] of ['COODE','WHEATSTONE','KELVIN','SIEMENS','PERCY','MURCHISON'].entries()) {
     const x = (i<3?-1:1)*(8.47+4.32*(i<3?2-i:i-3));
-    plaque(name,x,14.96,face+.04,2.62,.55,(i%3)*640,256+128*Math.floor(i/3),640,128);
+    plaque(name,x,14.96,face+.04,2.62,.55,(i%3)*504,256+128*Math.floor(i/3),504,128);
+  }
+  // The 1909 foundation slab below Wernher is a single stone. Engrave an
+  // abbreviated dedication after londonremembers.com/memorials/imperial-college-foundation-stone.
+  inlay(-5.53,3.25,7.197,2.55,1.87,1520,128,528,384);
+  ink.fillStyle='#aca79d';
+  ink.fillRect(1520,128,528,384);
+  for(let i=0;i<528;i++) {
+    const edge=Math.abs(i-264)/264;
+    const rain=.5+.26*Math.sin(i*.17)+.24*Math.sin(i*1.73);
+    ink.fillStyle=`rgba(53,51,46,${.15*rain+.32*edge**4})`;
+    ink.fillRect(1520+i,128,1,384);
+    ink.fillRect(1520+i,128,1,18+rain*55);
+  }
+  for(const [text,y,size] of [
+    ['THIS STONE WAS LAID BY',205,23],['HIS MAJESTY',244,27],['EDWARD VII',293,42],
+    ['ON THE 8TH DAY OF JULY 1909',354,23],['ROYAL SCHOOL OF MINES',420,28]
+  ]) {
+    ink.font=`${size}px Georgia, serif`;
+    ink.fillStyle='#c3bdae';ink.fillText(text,1784,y+1.6,445);
+    ink.fillStyle='#706c65';ink.fillText(text,1784,y,445);
   }
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const lettering=new THREE.BufferGeometry();
@@ -379,9 +464,10 @@ export function buildMines(L, world) {
     box(METAL,a*3.1,1.85,6.145,.077,.077,3.32,0,0,.476);
   }
   const lit = new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffd6a3',emissiveIntensity:0});
-  sashGlass(lit,low);
+  // This north-facing facade reflects Albert Court even without a shadow map.
+  sashGlass(lit);
   world.nightHooks.push(n=>{lit.emissiveIntensity=.235*n;});
-  for(const [parts,mat] of [[stone,masonryMaterial(false,'mines-ashlar')],[trim,world.propMat],[glazing,lit]]) {
+  for(const [parts,mat] of [[stone,minesStone()],[trim,world.propMat],[glazing,lit]]) {
     const mesh=new THREE.Mesh(mergeParts(parts),mat);
     mesh.receiveShadow=true; mesh.castShadow=!low && mat!==lit;
     group.add(mesh);

@@ -1,12 +1,18 @@
 # Royal School of Mines
 
-Open the [entrance](https://imperial-simulator.pages.dev/#mines) or look west along [Prince Consort Road](https://imperial-simulator.pages.dev/#goldsmiths-wing). Walk between the memorials to see the concave glazing behind the arch. The dark window frames turn in seven segments. The half-dome is a separate curved surface, so the view changes as you climb.
+Open the [entrance](https://imperial-simulator.pages.dev/#mines) or look west along [Prince Consort Road](https://imperial-simulator.pages.dev/#goldsmiths-wing). Walk between the memorials to see the concave glazing behind the arch. The recessed window wall turns in seven segments. The half-dome is a separate curved surface, so the view changes as you climb.
 
 ## Reference views
 
 - [Street View from Prince Consort Road](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4999738,-0.1757295&heading=173&pitch=13&fov=91) shows the entrance in context, including the relative projections of the wings, centre block, memorials, street lamps and pavement. The panorama viewed during modelling was dated October 2026. The link may resolve to newer imagery.
 - [The full elevation](https://commons.wikimedia.org/wiki/File:Royal_School_of_Mines.jpg) and [the approach from the west](https://commons.wikimedia.org/wiki/File:Royal_School_of_Mines_entrance_front_side,_Prince_Consort_Road,_looking_east_in_early_spring.jpg) informed the window rhythm, rusticated end piers, dormers, parapet and cornice.
 - [Entrance detail](https://commons.wikimedia.org/wiki/File:Royal_School_of_Mines_entrance.jpg) informed the tall cut-out, glazing and memorial groups. [London Remembers](https://www.londonremembers.com/memorials/imperial-college-beit) records Wernher to the left and Beit to the right of the door and the order of the inscriptions. The model includes the centre six window names. Their placement and lettering are approximate.
+
+## Details at pavement level
+
+[The street view facing the entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4999738,-0.1757295&heading=171&pitch=23&fov=90) and [Imperial’s photograph](https://www.imperial.ac.uk/news/230735/the-department-materials-rises-3rd-uk/) guided the off-white glazing bars, grey limestone and teardrop lamps on iron brackets. Both wings retain their small panes and moving reflections at low graphics quality. The reflections approximate the buildings across the road.
+
+A procedural material darkens the stone joints, the base of each wing and the sheltered edges beneath [the seated figures](https://www.victorianweb.org/victorian/art/architecture/london/112b.html). Rain streaks and lamp spacing are estimates. The left plinth carries an abbreviated inscription from the [1909 foundation stone](https://www.londonremembers.com/memorials/imperial-college-foundation-stone).
 
 ## Scale and access
 

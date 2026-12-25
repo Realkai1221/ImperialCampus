@@ -117,6 +117,17 @@ export function buildBeit(world, data) {
       if (joints) stroke(SHADOW,x+r*Math.cos(a),y+r*Math.sin(a),x+t*Math.cos(a),y+t*Math.sin(a),z+0.01,0.018);
     }
   }
+  function keystone(x,y,depth) {
+    const wedge=(d,w,h)=>[point(x-w*.71,y,d),point(x+w*.71,y,d),
+      point(x+w,y+h,d),point(x-w,y+h,d)];
+    const front=wedge(depth,.281,.746),rear=wedge(.139,.306,.79);
+    for(let i=0;i<4;i++)solid.face(i===2 ? LIGHT : SHADOW,[rear[i],rear[(i+1)%4],front[(i+1)%4],front[i]]);
+    solid.face('#d0c9bd',front);
+    box('#c2b9ac',x,y+.64,depth,.563,.108,.141);
+    box('#aba399',x,y+.529,depth,.492,.074,.064);
+    disc('#aea597',x,y+.263,depth+.011,.133);
+    disc(PORTLAND,x,y+.27,depth+.022,.096);
+  }
   // White joinery with projecting sills and a mix of lit and unlit rooms.
   function sash(x,y,z,w,h,cols = 3,rows = 4,frameCol = WHITE,head = false) {
     const mid = y+h/2, seed = Math.sin(x*7.7+y*19.6);
@@ -203,7 +214,26 @@ export function buildBeit(world, data) {
     }
     arch(inside ? LIGHT : '#cfc4ae',0,spring,0.13,R,inside ? 0.46 : 0.55,15,true);
     if (!inside) {
+      keystone(0,spring+R-.063,.362);
+      // Plaque to the west, raised imposts either side of the vault.
+      disc('#91877a',-3.053,2.196,.044,.414);
+      disc('#23262e',-3.053,2.196,.068,.382);
+      panel('#ae3541',-3.053,2.287,.079,.616,.069,trim);
+      for(let k=0;k<3;k++)panel(WHITE,-3.053,2.174-k*.065,.085,.393-k*.05,.023,trim);
+      for(const s of [-1,1]){
+        box('#aaa397',s*2.012,.289,.144,.667,.581,.359);
+        box('#b6b0a5',s*2.012,.612,.146,.735,.116,.399);
+        box(SHADOW,s*2.013,spring-.136,.134,.661,.07,.255);
+        box('#d0ccc3',s*2.014,spring-.052,.16,.773,.131,.391);
+      }
       // Black radial fanlight above the open leaves.
+      for(const r of [.39,.477,1.302,1.436])arch(IRON,0,spring,.039,r,.035,28);
+      for(let j=0;j<18;j++){
+        const a=(j+.5)*Math.PI/18;
+        const x=1.369*Math.cos(a), y=spring+1.369*Math.sin(a);
+        disc('#252626',x,y,.057,.062);
+        disc('#998870',x,y,.058,.031);
+      }
       for (let j=1;j<18;j++) {
         const t = j*Math.PI/18;
         stroke(IRON,0,spring,R*Math.cos(t),spring+R*Math.sin(t),0.01,0.026);
@@ -250,12 +280,12 @@ export function buildBeit(world, data) {
       for (let k=0; k<32; k++) {
         const x = R+0.59 + k*1.18 + (i%2)*0.59;
         if (x+0.59>len) continue;
-        const col = ['#d8d0bf','#d3cab8','#dfd7c6','#d9d1bf'][(k*7+i*13+Math.floor(k*i/3))%4];
+        const col = ['#cfcbc3','#c7c3ba','#d4d0c8','#cdc8c0'][(k*7+i*13+Math.floor(k*i/3))%4];
         panel(col,x*side,y,0.013,1.167,0.444,trim);
       }
     }
   }
-  panel('#b85d3c',-0.88,(6.8+roof)/2,0,76.5,roof-6.8,bricks);
+  panel('#b05d49',-0.88,(6.8+roof)/2,0,76.5,roof-6.8,bricks);
   for (const [y,h,d] of [[6.8,0.19,0.36],[8.21,0.24,0.22],[15.58,0.3,0.24],[roof-1.02,0.4,0.4],[roof,0.14,0.31]]) {
     box(y===roof ? IRON : PORTLAND,-0.88,y,0.05,76.5,h,d);
   }
@@ -263,11 +293,17 @@ export function buildBeit(world, data) {
     for (let k=1; k<=2; k++) {
       const x = s*k*8.4;
       sash(x,1.73,0.06,3.16,1.75,6,3,WHITE,true);
-      arch('#c7bba7',x,3.48,0.16,1.65,0.54,13,true);
+      arch('#c0baaf',x,3.48,0.16,1.65,0.54,13,true);
+      keystone(x,5.08,.277);
+      box('#877f75',x,1.532,.124,3.67,.126,.288);
+      box('#d3cec5',x,1.631,.144,3.79,.125,.346);
+      for(const s of [-1,1])box('#c3bdb2',x+s*1.875,3.425,.126,.638,.146,.317);
       for (const d of [-1,1]) for (let j=0;j<3;j++) box('#cbbfab',x+d*1.94,1.75+0.75*j,0.065,0.53,0.34,0.13);
     }
     for (let k=0;k<3;k++) {
       const x=s*(k+0.5)*8.4;
+      disc('#ada699',x,4.5,.025,.854);
+      disc('#d9d5cd',x,4.5,.032,.79);
       disc('#4a535a',x,4.5,0.045,0.71);
       for (const r of [0.16,0.58,0.7]) for (const sign of [-1,1]) {
         for (let j=0;j<12;j++) {
@@ -598,9 +634,27 @@ export function buildBeit(world, data) {
   const glass = new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffcd89',emissiveIntensity:0.015});
   sashGlass(glass, world.quality==='low');
   world.nightHooks.push(n => { glass.emissiveIntensity = 0.015+0.59*n; });
-  solid.addTo(group,world.propMat,'Stonework, vault and shelters');
+  // Positions are local to the hall. Limit the damp band and runoff to
+  // the ashlar facing the street, leaving the courtyard and clock untouched.
+  const stone=new THREE.MeshLambertMaterial({vertexColors:true});
+  stone.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 vHall;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vHall=position;');
+    shader.fragmentShader='varying vec3 vHall;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      if(vHall.z>=-.01 && vHall.y<6.8 && diffuseColor.r>.3){
+        float u=vHall.x, h=vHall.y;
+        float streak=.5+.21*sin(u*23.+.3*h)+.18*sin(u*4.2)+.11*sin(u*11.-.8*h);
+        float key=abs(mod(u+4.2,8.4)-4.2);
+        float runoff=exp(-.84*key*key)*smoothstep(4.8,6.75,h);
+        float baseDamp=1.-smoothstep(.1,.94+.28*streak,h);
+        float joints=1.-smoothstep(0.,.065,abs(fract((h+.49)/.458)-.5));
+        diffuseColor.rgb*=1.-(.11+.34*streak)*runoff-(.34+.23*streak)*baseDamp-.068*joints-.049*streak;
+      }`);
+  };
+  solid.addTo(group,stone,'Stonework, vault and shelters');
   bricks.addTo(group,brickMaterial(),'Brick elevations');
-  const details = trim.addTo(group,world.propMat,'Leaded lights and ironwork',false);
+  const details = trim.addTo(group,stone,'Leaded lights and ironwork',false);
   // Update eight vertices only when the selected London minute changes.
   let lastMinute;
   world.beitClock = minutes => {
