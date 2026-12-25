@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { part, mergeParts, BOX, CYL, ringOf } from './geom.js';
 
+import { sashGlass } from './glazing.js';
 import { buildExhibition } from './exhibition.js';
 import { buildDyson } from './dyson.js';
 import { buildBlackett } from './blackett.js';
@@ -87,6 +88,7 @@ export function campusEntrances(world, data) {
   });
   addBessemerBox(world, data, parts);
   addHuxleyEntrance(world, data, parts, group);
+  addHuxleyFrames(world, data, group);
   addWalkways(world, data, parts);
   addEthosCanopy(world, data, parts);
   addTotems(world, data, parts, group);
@@ -97,6 +99,7 @@ export function campusEntrances(world, data) {
   doors.castShadow = world.quality !== 'low';
   doors.receiveShadow = true;
   const lobbyMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffd49a', emissiveIntensity: 0.05 });
+  sashGlass(lobbyMat, world.quality==='low');
   const lobbies = new THREE.Mesh(mergeParts(glass), lobbyMat);
   lobbies.receiveShadow = true;
   const sg = new THREE.BufferGeometry();
@@ -394,6 +397,56 @@ const PARASOL = new THREE.ConeGeometry(1.45, 0.55, 4, 1);
 // From photos (Wikimedia Commons): the ground floor is set back under the concrete upper floors. North to south: a dark
 // mosaic-tiled pier, the reception window, a pier with a concrete honeycomb screen, three steps up to two blue revolving
 // doors and a glass door, and a pier carrying "180" and the blue name sign. Lights are set into the soffit.
+// The Queen's Gate elevation has individual, deep precast surrounds. Follow
+// each stepped footprint using the same centred bay spacing as BuildingBuilder.
+function addHuxleyFrames(world, data, group) {
+  const id = data.facades.findIndex(f => f.name === 'Huxley Building');
+  if (id < 0) return;
+  const {bay,ww,y0,y1} = data.facades[id];
+  const transforms = [];
+  for (const b of data.buildings) {
+    if (b.fs !== id || b.m > 30) continue;
+    const ring = ringOf(b.r[0]);
+    const floor = b.f;
+    for (let i=0; i<ring.length; i++) {
+      const [x,z] = ring[i], [endX,endZ] = ring[(i+1)%ring.length];
+      const length = Math.hypot(endX-x,endZ-z);
+      const ux = (endX-x)/length, uz = (endZ-z)/length;
+      if (uz > -.94 || x > -170 || length < 3) continue;
+      for (let j=0; j<Math.floor(length/bay); j++) {
+        const u = length%bay/2 + (j+.5)*bay;
+        for (let k=2; (k+y1)*floor <= b.h; k++) {
+          if ((k+y0)*floor < (b.m || 0)) continue;
+          const mat = new THREE.Matrix4().makeRotationY(Math.atan2(uz,-ux));
+          mat.setPosition(x+ux*u+uz*.056, b.b+(k+(y0+y1)/2)*floor, z+uz*u-ux*.056);
+          transforms.push(mat);
+        }
+      }
+    }
+  }
+  if (!transforms.length) return;
+  const outline = (path,w,h) => {
+    path.moveTo(-w,-h); path.lineTo(w,-h); path.lineTo(w,h);
+    path.lineTo(-w,h); path.closePath();
+    return path;
+  };
+  const outer = outline(new THREE.Shape(), bay/2-.049, 1.71);
+  outer.holes.push(outline(new THREE.Path(), bay*ww/2+.016, 1.562));
+  const profile = new THREE.ExtrudeGeometry(outer,{
+    depth:.203, bevelThickness:.046, bevelSize:.035, bevelSegments:1,
+    bevelEnabled:world.quality!=='low',
+  });
+  const frames = new THREE.InstancedMesh(profile,new THREE.MeshLambertMaterial({color:'#dfddd5'}),transforms.length);
+  frames.name = 'Huxley · precast window surrounds';
+  transforms.forEach((m,i) => {
+    frames.setMatrixAt(i,m);
+    frames.setColorAt(i,new THREE.Color().setScalar(.91+.08*Math.sin(i*7.52)));
+  });
+  frames.receiveShadow = true;
+  frames.castShadow = world.quality !== 'low';
+  group.add(frames);
+}
+
 function addHuxleyEntrance(world, data, parts, group) {
   const e = (data.entrances || []).find((x) => x.n === 'Huxley Building');
   if (!e) return;
@@ -412,6 +465,12 @@ function addHuxleyEntrance(world, data, parts, group) {
     if (d < wd) { wd = d; wall = w; }
   }
   if (!wall || wd > 3) return;
+  // Continuous pale spandrel above the dark entrance and at the first setback.
+  const middle = ((wall.mx-e.x)*c - (wall.mz-e.z)*s);
+  for (const y of [5.38,9.42]) {
+    box('#cdcac2',middle,y-base,.064,wall.L,.4,.164);
+    box('#908d88',middle,y-base-.212,.108,wall.L,.041,.105);
+  }
   const n = Math.max(1, Math.round(wall.L / 6.2));
   const cols = [];
   for (let k = 0; k <= n; k++) {
@@ -422,7 +481,7 @@ function addHuxleyEntrance(world, data, parts, group) {
   const south = cols.find((u) => u > 0.4), north = cols.filter((u) => u < south - 0.5).pop();
   const north2 = cols.filter((u) => u < north - 0.5).pop();
   if (south === undefined || north === undefined) return;
-  const PIER = '#33373b', BLUE = '#2456a8', GLASS = '#3b4a55', CONCRETE = '#c4c0b8', STEP = '#a19d95';
+  const PIER = '#4c4c4f', BLUE = '#2456a8', GLASS = '#3b4a55', CONCRETE = '#c4c0b8', STEP = '#a19d95';
   const FLOOR = 0.45, TOP = 4.2, R = -1.4; // floor inside, soffit height, the set-back wall
   // piers and glass run on up behind the soffit, which is higher where the pavement slopes (and the piers stop just
   // short of the face above, so the two never fight)
@@ -445,7 +504,10 @@ function addHuxleyEntrance(world, data, parts, group) {
   for (const u of revs) {
     parts.push(part(CYL(0.72, 0.72, 2.35, 16, true), GLASS, { ...at(u, FLOOR + 1.175, R + 0.1), ry: e.a }));
     parts.push(part(CYL(0.78, 0.78, 0.2, 16), BLUE, { ...at(u, FLOOR + 2.45, R + 0.1), ry: e.a }));
-    box('#9aa3ab', u, FLOOR + 1.1, R + 0.1, 0.04, 2.2, 1.4); // a door wing, seen through the drum
+    box('#a7b3bf', u, FLOOR + 1.19, R + .83, .042, 2.34, .04);
+    for (const y of [.05,1.03,2.27]) {
+      parts.push(part(CYL(.728,.728,.044,16,true), y===1.03?'#bcc3c4':BLUE, { ...at(u,FLOOR+y,R+.1),ry:e.a }));
+    }
     for (const du of [-0.7, 0.7]) box(BLUE, u + du, FLOOR + 1.2, R + 0.18, 0.08, 2.4, 0.08); // the drum's blue edges
   }
   box('#9aa3ab', swing - 0.3, FLOOR + 1.1, R + 0.12, 0.04, 0.5, 0.04);
@@ -466,6 +528,44 @@ function addHuxleyEntrance(world, data, parts, group) {
     for (const u of [r0 + 0.05, rm, r1 - 0.05]) box(BLUE, u, (FLOOR + TOP) / 2, R + 0.1, 0.1, TOP - FLOOR, 0.08);
     box(BLUE, rm, FLOOR + 2.3, R + 0.1, rw, 0.1, 0.08);
   }
+  // Blue directory case and the printed campus plan beside the entrance.
+  const info = south + 1.67;
+  box(PIER,info,HI/2,-.72,1.89,HI,1.38);
+  box('#1d4c94',info,1.9,.034,1.13,2.02,.11);
+  // Reuse the plan at this scale too. Feed the actual campus footprints to
+  // the directory and put the blue location dot on the west entrance.
+  const board = document.createElement('canvas');
+  board.width=512;board.height=880;
+  const ink=board.getContext('2d');
+  ink.fillStyle='#18427a';ink.fillRect(0,0,512,880);
+  ink.fillStyle='white';ink.font='bold 53px Arial';ink.fillText('IMPERIAL',28,73);
+  ink.font='30px Arial';ink.fillText('South Kensington',28,161);
+  ink.fillStyle='#e6e6df';ink.fillRect(22,212,468,466);
+  ink.save();ink.beginPath();ink.rect(22,212,468,466);ink.clip();
+  ink.translate(242,508);ink.scale(.97,.97);
+  for(const b of data.buildings) {
+    if (b.m || Math.abs(b.r[0][0])>325 || Math.abs(b.r[0][1])>380) continue;
+    ink.beginPath();
+    for(const ring of b.r) {
+      ink.moveTo(ring[0],ring[1]);
+      for(let i=2;i<ring.length;i+=2)ink.lineTo(ring[i],ring[i+1]);
+      ink.closePath();
+    }
+    ink.fillStyle=data.facades[b.fs]?.name==='Huxley Building'?'#1b3e79':'#88a7bb';
+    ink.fill('evenodd');
+  }
+  ink.fillStyle='#cf432c';ink.beginPath();ink.arc(e.x,e.z,8,0,2*Math.PI);ink.fill();
+  ink.restore();
+  ink.fillStyle='#ef7759';ink.fillRect(32,722,19,19);
+  ink.fillStyle='white';ink.font='26px Arial';ink.fillText('You are here',67,742);
+  ink.font='18px Arial';ink.fillText('© OpenStreetMap contributors',32,842);
+  const map=new THREE.CanvasTexture(board);
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const directory=new THREE.Mesh(new THREE.PlaneGeometry(1.035,1.91),new THREE.MeshLambertMaterial({map}));
+  const pin = at(info,1.9,.1);
+  directory.position.set(pin.x,pin.y,pin.z); directory.rotation.y=e.a;
+  directory.name='Huxley · campus directory';
+  group.add(directory);
   // round lights in the soffit
   for (const u of [d0 + 1, dm, d1 - 1, north - 3.4, north - 5.4]) parts.push(part(CYL(0.16, 0.16, 0.05, 12), '#eae6dc', { ...at(u, TOP - 0.03, R / 2), ry: e.a }));
   // "180" and the name sign on the south pier

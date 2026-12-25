@@ -2,6 +2,7 @@
 // Prince Consort Road. The footpath node, not the midpoint of a wall segment,
 // fixes the centre of the passage. See docs/beit.md for photographs and scale.
 import * as THREE from 'three';
+import { roomPane, sashGlass } from './glazing.js';
 import { BuildingBuilder, FlatBuilder, SURF, ringOf, rgb } from './geom.js';
 
 const PORTLAND = '#dfd7c6', LIGHT = '#f2ecdc', SHADOW = '#978d81', IRON = '#25282b';
@@ -118,11 +119,11 @@ export function buildBeit(world, data) {
   }
   // White joinery with projecting sills and a mix of lit and unlit rooms.
   function sash(x,y,z,w,h,cols = 3,rows = 4,frameCol = WHITE,head = false) {
-    const mid = y+h/2, seed = Math.sin(x*7.7+y*19.6), mat = seed>0.24 ? lit : trim;
+    const mid = y+h/2, seed = Math.sin(x*7.7+y*19.6);
     const pane = y>12 ? (seed<-0.2 ? '#617380' : '#728697') : (seed<-0.3 ? '#34404a' : '#495965');
     panel('#473931',x,mid,z,w+0.11,h+0.12);
     panel(frameCol,x,mid,z+0.02,w,h);
-    panel(pane,x,mid,z+0.04,w-0.12,h-0.12,mat);
+    panel(roomPane(pane,seed>0.24),x,mid,z+0.04,w-0.12,h-0.12,lit);
     if (y>4 && seed< -0.74 && !head) {
       // A minority of residences have blinds drawn or curtains at the sides.
       const drop = h*(0.22 + (1+seed)*1.2);
@@ -137,7 +138,7 @@ export function buildBeit(world, data) {
     for (let j=1; j<cols; j++) panel(frameCol,x+w*(j/cols-0.5),mid,z+0.052,j%2===0 ? 0.053 : 0.027,h,trim);
     for (let j=1; j<rows; j++) panel(frameCol,x,y+h*j/rows,z+0.058,w,j===Math.floor(rows/2) ? 0.068 : 0.028,trim);
     if (head) {
-      disc(pane,x,y+h,z+0.04,w/2,false,mat);
+      disc(roomPane(pane,seed>0.24),x,y+h,z+0.04,w/2,false,lit);
       arch(frameCol,x,y+h,z+0.065,w/2-0.06,0.065);
       panel(frameCol,x,y+h,z+0.07,w,0.06,trim);
       for (let k=1;k<=Math.floor(w/1.22);k++) {
@@ -595,6 +596,7 @@ export function buildBeit(world, data) {
     sign(z<-30 ? 3 : 2,-side*0.42,1.67,0.05,0.65,1.27);
   }
   const glass = new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffcd89',emissiveIntensity:0.015});
+  sashGlass(glass, world.quality==='low');
   world.nightHooks.push(n => { glass.emissiveIntensity = 0.015+0.59*n; });
   solid.addTo(group,world.propMat,'Stonework, vault and shelters');
   bricks.addTo(group,brickMaterial(),'Brick elevations');

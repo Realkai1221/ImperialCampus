@@ -7,7 +7,8 @@ import {
 } from './geom.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
-import { buildStreets, RoadIndex, offRoadRuns } from './streets.js';
+import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
+import { planeMaterial, planeTrunk } from './planeTrees.js';
 
 const AREA_KINDS = ['park', 'grass', 'garden', 'pitch', 'water', 'paved', 'parking', 'wood', 'construction', 'playground', 'track'];
 const AREA_STYLE = {
@@ -31,9 +32,9 @@ const BARRIER_STYLE = [
   { h: 0.9, t: 0.45, c: '#a39b8c' }, // retaining wall
 ];
 export const SEASONS = {
-  spring: { crowns: ['#8fbf5a', '#7fb24f', '#9cc766', '#86b955', '#a7cf72'], scale: 0.95 },
-  summer: { crowns: ['#5f8f45', '#6b9a4c', '#557f3d', '#4f7a3a', '#668f47'], scale: 1.0 },
-  autumn: { crowns: ['#c7862f', '#d49a3a', '#b9692b', '#a8562a', '#cfae4a', '#8a8f3e', '#6b8a40', '#b87a3a'], scale: 0.95 },
+  spring: { crowns: ['#95b971', '#88aa63', '#9ebd73', '#8bad68', '#a4c07f'], scale: 0.95 },
+  summer: { crowns: ['#6b875e', '#738f65', '#5e7b57', '#607952', '#6f885f'], scale: 1.0 },
+  autumn: { crowns: ['#bf873e', '#c89749', '#b57039', '#a36038', '#c5a553', '#89894a', '#748b4c', '#b57b40'], scale: 0.95 },
   winter: { crowns: ['#6f6459', '#786b5e', '#665c53', '#7e7366'], scale: 0.9, bare: true },
 };
 
@@ -137,7 +138,7 @@ function bareCrownGeometry(v) {
   return geo;
 }
 
-/** The main limbs of a bare tree, for a crown of radius 1 above a trunk top at the origin. */
+/** The main limbs, for a crown of radius 1 above a trunk top at the origin. */
 function limbGeometry(sides) {
   const parts = [];
   const up = new THREE.Vector3(0, 1, 0);
@@ -145,6 +146,9 @@ function limbGeometry(sides) {
     const dir = new THREE.Vector3().subVectors(to, from);
     const len = dir.length();
     const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1, true);
+    // Branch bark follows the length of each fork, starting above the dark root zone.
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 2 + 0.37 * parts.length + uv.getY(i) * len);
     g.translate(0, len / 2, 0);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.normalize()));
     g.translate(from.x, from.y, from.z);
@@ -155,9 +159,14 @@ function limbGeometry(sides) {
     const a = (k / K) * Math.PI * 2 + 0.4 * Math.sin(k * 2.3);
     const out = 0.5 + 0.12 * Math.sin(k * 1.7);
     const end = new THREE.Vector3(Math.cos(a) * out, 0.9 + 0.12 * Math.cos(k * 2.9), Math.sin(a) * out);
-    add(new THREE.Vector3(0, 0, 0), end, 0.05, 0.014);
-    // two smaller branches from part way up each limb, spreading out towards the twigs
     const mid = end.clone().multiplyScalar(0.55);
+    if (sides > 3) {
+      mid.x += 0.09 * Math.cos(a + k);
+      mid.z += 0.09 * Math.sin(a + k);
+      add(new THREE.Vector3(), mid, 0.054, 0.034);
+      add(mid, end, 0.034, 0.014);
+    } else add(new THREE.Vector3(), end, 0.05, 0.014);
+    // two smaller branches from part way up each limb, spreading out towards the twigs
     for (const da of [-0.55, 0.55]) {
       const b = a + da;
       add(mid, new THREE.Vector3(Math.cos(b) * (out + 0.32), mid.y + 0.42, Math.sin(b) * (out + 0.32)), 0.022, 0.007);
@@ -322,8 +331,11 @@ const leafColourShader = (variation) => (shader) => {
     .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= max(vec3(0.2), 1.0 + vTint * uLeafVar);')
     // sunlight through the leaves when you look towards the sun past them
     .replace('#include <opaque_fragment>', `{
-    float through = max(dot(normalize(-vViewPosition), normalize((viewMatrix * vec4(uSunDirW, 0.0)).xyz)), 0.0);
-    outgoingLight += diffuseColor.rgb * uSunCol * (pow(through, 4.0) * 0.3);
+    vec3 sun = normalize((viewMatrix * vec4(uSunDirW, 0.0)).xyz);
+    float through = max(dot(normalize(-vViewPosition), sun), 0.0);
+    float backlit = max(0.0, -dot(normal, sun));
+    vec3 transmitted = diffuseColor.rgb * vec3(1.11, 1.02, 0.84);
+    outgoingLight += transmitted * uSunCol * (0.06 * backlit + pow(through, 4.0) * 0.27);
   }
   #include <opaque_fragment>`);
 };
@@ -475,6 +487,28 @@ const PROPS = {
     part(CYL(0.02, 0.27, 0.32, 4), '#1e2023', { y: 5.36, ry: Math.PI / 4 }),
     part(CYL(0.015, 0.04, 0.3, 6), '#1e2023', { y: 5.66 }),
   ]),
+  // The black column beside the eastern memorial on Prince Consort Road.
+  lampR: () => mergeParts([
+    part(CYL(.136,.199,1.57,12),'#24252a',{y:.785}),
+    part(CYL(.064,.116,8.31,10),'#36363a',{y:5.625}),
+    ...[.15,1.56,1.68,4.15,9.61,9.76].map((y,i)=>
+      part(CYL(i<3?.178:.125,i<3?.178:.125,.067,12),'#46464b',{y})),
+    part(CYL(.32,.12,.16,10),'#33363a',{y:9.88}),
+    part(CYL(.28,.39,.17,12),'#323436',{y:10.48}),
+    part(CYL(.06,.28,.142,12),'#27272a',{y:10.628}),
+    part(CYL(.022,.056,.26,8),'#26282c',{y:10.816}),
+    ...[-1,1].map(x=>part(BOX,'#313338',{x:x*.265,y:10.18,sx:.032,sy:.48,sz:.05})),
+  ]),
+  // Exhibition Road's tapered lighting masts, with flush fittings and a dark
+  // base. A narrow band of glazing emits from the same height as the fittings.
+  lampM: () => mergeParts([
+    part(CYL(.20,.24,.55,12), '#626568', {y:.275}),
+    part(CYL(.126,.195,9.57,12), '#8a8e92', {y:5.30}),
+    part(CYL(.054,.126,8.24,10), '#a1a6ab', {y:14.2}),
+    part(BOX, '#64686a', {y:3.84, z:.19, sx:.23,sy:.55,sz:.086}),
+    ...[.58,3.52,4.19,9.82,10.14,11.43].map((y,i) =>
+      part(CYL(i>2?.14:.193,i>2?.14:.193,.043,12),'#4f5355',{y})),
+  ]),
   lamp: () => mergeParts([
     part(CYL(0.05, 0.08, 5.2, 6), '#2b2e34', { y: 2.6 }),
     part(CYL(0.13, 0.15, 0.5, 8), '#2b2e34', { y: 0.25 }),
@@ -512,6 +546,8 @@ const PROPS = {
 
 // the part of each kind of lamp that lights up: where it sits on the post, and its shape
 const LAMP_HEADS = {
+  lampR: { off: [0, 10.18, 0], geo: CYL(.275,.25,.46,12) },
+  lampM: { off: [0, 10, 0], geo: CYL(.134,.134,.21,12) },
   lamp: { off: [0, 4.94, 0.5], geo: new THREE.BoxGeometry(0.34, 0.22, 0.34) },
   lampH: { off: [0, 4.02, 0], geo: new THREE.SphereGeometry(0.23, 12, 8) },
   lampL: { off: [0, 4.98, 0], geo: new THREE.BoxGeometry(0.3, 0.46, 0.3) },
@@ -775,7 +811,8 @@ export class World {
       }
       if (r.k <= 2 || r.k === 8) {
         R('road').surface = r.k === 8 ? SURF.diamond : r.u === SURF.setts ? SURF.setts : SURF.asphalt;
-        R('road').ribbon(pts, r.w, 0.06, rgb(r.u === SURF.setts ? SETTS : ROAD_COLOR[r.k]));
+        if (r.k === 8 && T) paveExhibitionRoad(R('road'), pts, r.w, 0.06, rgb(ROAD_COLOR[8]), T);
+        else R('road').ribbon(pts, r.w, 0.06, rgb(r.u === SURF.setts ? SETTS : ROAD_COLOR[r.k]));
       } else {
         const surf = r.u || PATH_SURF[r.k] || SURF.paving;
         R('path').surface = surf;
@@ -1086,11 +1123,11 @@ export class World {
     const leaves = leafAtlas();
     const leafMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
     leafMat.onBeforeCompile = leafColourShader(leafVariation);
-    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v3';
+    leafMat.customProgramCacheKey = () => 'imperial-leaf-cards-v4';
     // hedges and shrubs are evergreen: the same leaves all year, with a little variation
     const shrubMat = new THREE.MeshLambertMaterial({ map: leaves, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
     shrubMat.onBeforeCompile = leafColourShader({ value: new THREE.Vector3(0.07, 0.06, -0.03) });
-    shrubMat.customProgramCacheKey = () => 'imperial-leaf-shrubs-v2';
+    shrubMat.customProgramCacheKey = () => 'imperial-leaf-shrubs-v3';
     const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaves, alphaTest: 0.5, side: THREE.DoubleSide });
     leafDepth.onBeforeCompile = leafCardShader;
     leafDepth.customProgramCacheKey = () => 'imperial-leaf-cards-depth-v2';
@@ -1169,12 +1206,13 @@ export class World {
       this.treeBase[i] = s > g + 0.5 ? s + 0.5 : g - 0.1;
       this.treeH[i] = Math.max(3, T[i * 4 + 2] - (s - g));
     }
-    const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
-    trunkGeo.translate(0, 0.5, 0);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: '#74675a' });
-    this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
-    // spring to autumn: leaf cards in clumps
     const low = this.quality === 'low';
+    const trunkMat = planeMaterial(low);
+    this.trunks = new THREE.InstancedMesh(planeTrunk(low), trunkMat, n);
+    const distantTrunk = new THREE.CylinderGeometry(0.14, 0.235, 1, 5, 1, true);
+    distantTrunk.translate(0, 0.5, 0);
+    this.farTrunks = new THREE.InstancedMesh(distantTrunk, trunkMat, n);
+    // spring to autumn: leaf cards in clumps
     const { leafMat, leafDepth } = this.leafMaterials();
     this.leafVariant = new Uint8Array(n);
     const leafCounts = new Array(LEAF_VARIANTS).fill(0);
@@ -1198,7 +1236,7 @@ export class World {
       mesh.customDepthMaterial = bareDepth;
       return mesh;
     });
-    for (const m of [this.trunks, this.limbs, ...this.leafCrowns, ...this.bareCrowns]) {
+    for (const m of [this.trunks, this.farTrunks, this.limbs, ...this.leafCrowns, ...this.bareCrowns]) {
       m.castShadow = this.quality !== 'low';
       m.receiveShadow = true;
       this.skipFarShadow(m);
@@ -1221,6 +1259,8 @@ export class World {
     const S = SEASONS[name] || SEASONS.summer;
     if (this.season === name) return;
     this.limbs.count = this.treeBase.length;
+    this.trunks.count = this.treeBase.length;
+    this.farTrunks.count = 0;
     this.season = name;
     leafVariation.value.fromArray(LEAF_VARIATION[name] || LEAF_VARIATION.summer);
     const T = this.data.trees;
@@ -1232,12 +1272,12 @@ export class World {
     for (let i = 0; i < n; i++) {
       const x = T[i * 4], z = T[i * 4 + 1], h = this.treeH[i], cr = T[i * 4 + 3] * S.scale, y0 = this.treeBase[i];
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
-      q.identity();
+      q.setFromAxisAngle(Y, r1 * Math.PI * 2);
       const th = S.bare ? Math.max(1.6, h - cr * 1.75) : Math.max(1.5, h - cr * 1.2);
       this.trunks.setMatrixAt(i, m.compose(p.set(x, y0, z), q, s.set(1 + cr * 0.05, th, 1 + cr * 0.05)));
-      q.setFromAxisAngle(Y, r1 * Math.PI * 2);
-      const ls = S.bare ? cr : cr * 0.68; // under leaves the limbs stay inside the crown
-      this.limbs.setMatrixAt(i, m.compose(p.set(x, y0 + th - 0.15, z), q, s.set(ls, ls, ls)));
+      const ls = S.bare ? cr : cr * 0.83; // under leaves the limbs stay inside the crown
+      const fork = S.bare ? th : Math.max(1.5, th - cr * 0.22);
+      this.limbs.setMatrixAt(i, m.compose(p.set(x, y0 + fork - 0.15, z), q, s.set(ls, ls, ls)));
       // the twigs: from just below the top of the trunk to the top of the tree, as wide as the drawing's proportions
       const bh = h - th + cr * 0.1 + 0.25, bw = (2 * bh) / BARE_H;
       const v = this.bareVariant[i];
@@ -1263,41 +1303,73 @@ export class World {
     // Keep the full set across season changes. A compact visible subset is
     // uploaded on camera moves, without changing tree locations or crown sizes.
     this.branchTransforms = this.limbs.instanceMatrix.array.slice();
+    this.trunkTransforms = this.trunks.instanceMatrix.array.slice();
+    this.farTrunks.boundingSphere = this.trunks.boundingSphere.clone();
     this.detailAnchor = null;
     const bare = !!S.bare;
     for (const mesh of this.bareCrowns) mesh.visible = bare;
     for (const mesh of this.leafCrowns) mesh.visible = !bare;
   }
 
-  // Trunks and crowns remain visible to the horizon. The smaller branch
-  // cylinders disappear behind leaves or become subpixel in the distance.
+  // Keep the flared foot and trunk bend close to the viewer. Further away the silhouette
+  // fits a simpler taper, and the small branches disappear behind leaves or become subpixel.
   updateTreeDetail({x,z}) {
     const prev = this.detailAnchor;
     if (prev && (x-prev.x)**2 + (z-prev.z)**2 < 100) return;
     this.detailAnchor = {x,z};
     const radius = (this.quality === 'low' ? 110 : 185) * (this.season === 'winter' ? 2 : 1);
-    const src = this.branchTransforms, attr = this.limbs.instanceMatrix;
-    let count = 0;
+    const trunkRadius = this.quality === 'low' ? 65 : 95;
+    const src = this.branchTransforms;
+    let count = 0, near = 0, far = 0;
     for (let i=0; i<src.length; i+=16) {
-      if ((src[i+12]-x)**2 + (src[i+14]-z)**2 > radius*radius) continue;
-      attr.array.set(src.subarray(i,i+16),count++*16);
+      const d2 = (src[i+12]-x)**2 + (src[i+14]-z)**2;
+      if (d2 <= radius*radius) this.limbs.instanceMatrix.array.set(src.subarray(i,i+16),count++*16);
+      if (this.trunkTransforms) {
+        const matrix = this.trunkTransforms.subarray(i, i + 16);
+        if (d2 <= trunkRadius * trunkRadius) this.trunks.instanceMatrix.array.set(matrix, near++ * 16);
+        else this.farTrunks.instanceMatrix.array.set(matrix, far++ * 16);
+      }
     }
-    this.limbs.count = count;
-    attr.clearUpdateRanges();
-    if (count) attr.addUpdateRange(0,count*16);
-    attr.needsUpdate = true;
+    const upload = (mesh, n) => {
+      mesh.count = n;
+      const attr = mesh.instanceMatrix;
+      attr.clearUpdateRanges();
+      if (n) attr.addUpdateRange(0, n * 16);
+      attr.needsUpdate = true;
+    };
+    upload(this.limbs, count);
+    if (this.trunkTransforms) {
+      upload(this.trunks, near);
+      upload(this.farTrunks, far);
+    }
   }
 
   // ---------------------------------------------------------------- furniture
   buildFurniture() {
     const F = this.data.furniture;
     const kinds = this.data.furnitureKinds;
+    const entry = this.data.entrances?.find(e=>e.n==='Imperial College Main Entrance');
     const byKind = new Map();
     const qt = this.data.landmarks.queensTower;
     for (let i = 0; i < F.length; i += 4) {
       let kind = kinds[F[i]];
       // Lower, paired lanterns line the axial path inside Beit Quadrangle.
       if (kind === 'lamp' && F[i+1] > -89 && F[i+1] < -85 && F[i+2] > -212 && F[i+2] < -191) continue;
+      // Correct the side of the steps for this one mapped lamp. Use the
+      // same transformed point for its stem, luminous head and wet pavement.
+      const mines = this.data.landmarks.rsmEntrance;
+      if (kind==='lamp' && mines && Math.hypot(F[i+1]-77.9,F[i+2]+172.1)<.3) {
+        const u=-4.86, v=10.93, c=Math.cos(mines.a), s=Math.sin(mines.a);
+        if (!byKind.has('lampR')) byKind.set('lampR',[]);
+        byKind.get('lampR').push([mines.x+c*u+s*v,mines.z-s*u+c*v,mines.a]);
+        continue;
+      }
+      if (kind === 'lamp' && entry) {
+        const dx=F[i+1]-entry.x, dz=F[i+2]-entry.z;
+        const setback=dx*Math.sin(entry.a)+dz*Math.cos(entry.a);
+        if (setback>7 && setback<20 && Math.abs(dz)<125) kind='lampM';
+        if (Math.abs(setback)<.5 && Math.abs(dz)<38) continue; // inside the curtain wall
+      }
       if (kind === 'lamp' && qt) {
         const dq = Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z), x = F[i + 1];
         if (dq < 75) kind = 'lampH';

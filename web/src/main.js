@@ -1,6 +1,7 @@
 // Imperial Simulator: boot, game states, HUD and the main loop.
 import * as THREE from 'three';
 import { CampusGuide, places, readView, landing } from './guide.js';
+import { campusRenderer } from './photography.js';
 import { World } from './world.js';
 import { prepareCampus, buildLandmarks } from './landmarks.js';
 import { Env, londonMonth, seasonFor, fmtMinutes, londonNowMinutes, sunTimes } from './env.js';
@@ -133,6 +134,7 @@ async function main() {
     env.setupMaterials(scene);
     world.farShadowCamera = env.csm.lights[2].shadow.camera;
   }
+  const draw = campusRenderer(renderer, scene, camera, settings.quality);
   const rig = new CameraRig(camera, world);
   const input = new Input(canvas);
   const mapImg = new MapImage(world);
@@ -614,7 +616,7 @@ async function main() {
     mp.update(dt);
     if (state === 'play' || state === 'menu' || state === 'map' || (state === 'time' && timeReturn === 'play')) mini.draw(player, rig.yaw, dash.target, mp.others());
 
-    renderer.render(scene, camera);
+    draw();
     if (snapRequested) { snapRequested = false; savePhoto(); }
     if (!slowTipDone && state === 'play' && !document.hidden) {
       const raw = (now - perfPrev) / 1000;
@@ -657,7 +659,7 @@ async function main() {
   visitLink();
   addEventListener('hashchange', visitLink);
   requestAnimationFrame(frame);
-  window.imperialSim = { world, player, rig, env, scene, renderer, camera, dash, mp };
+  window.imperialSim = { world, player, rig, env, scene, renderer, camera, dash, mp, draw };
 }
 
 main().catch((e) => {

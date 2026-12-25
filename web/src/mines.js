@@ -1,6 +1,7 @@
 // Prince Consort Road. u runs west along the front, v points out into the street.
 // The original mapped block stays behind this skin, including its roof plant and collider.
 import * as THREE from 'three';
+import { roomPane, sashGlass } from './glazing.js';
 import { BOX, part, mergeParts } from './geom.js';
 import { masonryMaterial } from './queenstower.js';
 
@@ -34,7 +35,7 @@ export function buildMines(L, world) {
   const block = (x,y,z,w,h,d,col=STONE) => box(col,x,y,z,w,h,d,0,0,0,stone);
   const ornament = (shape, col, x,y,z,sx,sy=sx,sz=sx,rz=0) =>
     trim.push(part(shape,col,{x,y,z,sx,sy,sz,rz}));
-  const lite = (x,y,z,w,h,i) => box(dark[i % dark.length], x,y,z,w,h,.065,0,0,0,glazing);
+  const lite = (x,y,z,w,h,i) => box(roomPane(dark[i % dark.length], (i+Math.round(x))%3===0), x,y,z,w,h,.065,0,0,0,glazing);
   const low = world.quality === 'low';
   function windowBay(x, y, z, w, h, i) {
     // The dark reveal, light inner frame and projecting stone surround are separate planes.
@@ -120,12 +121,30 @@ export function buildMines(L, world) {
     }
     box(EDGE,mx,3.25,7.015,2.94,2.23,.21);
     box(LIGHT,mx,3.25,7.135,2.63,1.91,.11);
+    // The recessed panels, fluted stone console and two narrow side pilasters.
+    for (const q of [-1,1]) {
+      for (const y of [2.19,4.27]) box(LIGHT,mx+q*1.32,y,7.20,.38,.16,.174);
+      box(STONE,mx+q*1.31,3.23,7.19,.204,1.99,.17);
+      box(EDGE,mx+q*1.31,3.23,7.29,.041,1.9,.03);
+    }
+    if (!low) {
+      for (let j=-3;j<=3;j++) box(LIGHT,mx+j*.122,1.08,7.415,.071,.98,.122,j*.041);
+      for (let j=-6;j<=6;j++) box(EDGE,mx+j*.28,4.58,7.174,.115,.182,.18);
+    }
     // A short pedestal, lapels, collar and head in pale relief.
     block(mx,7.85,5.89,1.58,.27,1.21,LIGHT);
     ornament(ball,EDGE,mx,8.19,5.86,.91,.4,.48);
     ornament(ball,STONE,mx,8.51,5.94,.27,.41,.31);
     ornament(ball,STONE,mx,8.94,5.95,.365,.49,.39);
     ornament(ball,EDGE,mx,9.18,5.91,.379,.28,.374);
+    // Folded lapels run down to the projecting waist of the portrait.
+    ornament(ball,STONE,mx,8.03,6.06,.55,.39,.39);
+    ornament(ball,SHADE,mx,8.33,6.35,.08,.14,.065);
+    if (!low) for(const q of [-1,1]){
+      ornament(ball,LIGHT,mx+q*.12,8.43,6.31,.095,.156,.082,-q*.58);
+      ornament(ball,EDGE,mx+q*.26,8.14,6.4,.071,.344,.076,-q*.58);
+      ornament(ball,LIGHT,mx+q*.13,9.08,6.29,.118,.039,.061,-q*.16);
+    }
     ornament(ball,LIGHT,mx,8.88,6.32,.08,.13,.089);
     ornament(ball,EDGE,mx,8.74,6.29,.175,.044,.048);
     for(const q of [-1,1]) {
@@ -145,7 +164,25 @@ export function buildMines(L, world) {
       ornament(ball,LIGHT,mx+q*1.29,5.23,7.18,.185,.092,.244);
       ornament(ball,STONE,mx+q*1.71,6.32,6.69,.144,.49,.198,-q*.2);
       ornament(ball,STONE,mx+q*1.5,6.08,6.92,.13,.34,.168,-q*1.17);
-      if(!low)for(let k=-1;k<2;k++) ornament(ball,LIGHT,mx+q*(1.48+k*.11),6.5,6.795,.067,.485,.058,-q*.34);
+      if (!low) {
+        // Small swept ridges follow the drapery between the knees and feet.
+        for(let k=-2;k<=2;k++){
+          const r=k*.078;
+          const path=new THREE.CatmullRomCurve3([
+            new THREE.Vector3(mx+q*(1.49+r),6.83,6.68),
+            new THREE.Vector3(mx+q*(1.24+r),6.39+r*.6,6.97),
+            new THREE.Vector3(mx+q*(.93+r),6.11+r*.76,7.14),
+            new THREE.Vector3(mx+q*(.64+r),5.88+r,7.19),
+            new THREE.Vector3(mx+q*(.52+r),5.58,7.08),
+          ]);
+          trim.push(part(new THREE.TubeGeometry(path,9,.05,5,false),k%2 ? EDGE : STONE));
+        }
+        ornament(ball,STONE,mx+q*1.67,7.13,6.836,.16,.193,.095);
+        ornament(ball,SHADE,mx+q*1.61,7.205,6.897,.096,.037,.028);
+        ornament(ball,STONE,mx+q*1.61,7.105,6.914,.066,.098,.059);
+        ornament(ball,LIGHT,mx+q*1.79,7.29,6.65,.205,.127,.206);
+        for(let k=0;k<4;k++) ornament(ball,EDGE,mx+q*(1.55+k*.072),7.43-k*.025,6.71,.087,.092,.094);
+      }
     }
     // Paired giant order framing the arch.
     for(const u of [4.19,6.24]) {
@@ -154,7 +191,14 @@ export function buildMines(L, world) {
       for(const [y,w,h] of [[2.42,1.98,.34],[16.91,1.72,.23],[17.44,2.02,.65],[17.88,2.22,.21]]) {
         box(LIGHT,x,y,face+.55,w,h,.87);
       }
-      for(const q of [-1,1]) ornament(ring,EDGE,x+q*.77,17.41,face+1.01,.26);
+      for(const q of [-1,1]) {
+        ornament(ring,EDGE,x+q*.77,17.41,face+1.01,.26);
+        ornament(ball,STONE,x+q*.77,17.41,face+1.04,.132,.126,.082);
+      }
+      if (!low) {
+        for(let k=-4;k<=4;k++) box(EDGE,x+k*.164,17.42,face+1.008,.077,.28,.033);
+        for(const y of [16.81,17.14,17.69,17.8]) box(y>17.5?LIGHT:EDGE,x,y,face+.82,1.97,.077,.48);
+      }
     }
   }
   // Arched soffit and a concave seven-sided drum. Each return window is actually turned towards the centre.
@@ -170,23 +214,67 @@ export function buildMines(L, world) {
   const vault = new THREE.SphereGeometry(radius,32,10,0,Math.PI,0,Math.PI/2);
   vault.scale(1,1,-1);
   // Inward-facing half dome above the curved window wall.
-  const dome = new THREE.Mesh(vault,new THREE.MeshLambertMaterial({color:'#c6baa7',side:THREE.DoubleSide}));
+  const dome = new THREE.Mesh(vault,new THREE.MeshLambertMaterial({color:'#b1a48e',side:THREE.DoubleSide}));
   dome.position.set(0,spring,centre); dome.receiveShadow=true; group.add(dome);
   const soffit=new THREE.CylinderGeometry(radius,radius,face-centre,32,1,true,Math.PI/2,Math.PI);
   const lip=new THREE.Mesh(soffit,dome.material);
   lip.rotation.x=Math.PI/2; lip.position.set(0,spring,(centre+face)/2); lip.receiveShadow=true;group.add(lip);
+  // From the pavement you see the underside of a half-dome. Model the ribs
+  // along its actual curvature so they shorten in perspective from the stairs.
+  const vaultPoint = (a,t,r) => new THREE.Vector3(
+    r*Math.sin(a)*Math.cos(t), spring+r*Math.sin(t), centre-r*Math.cos(a)*Math.cos(t));
+  function rib(a0,a1,t0,t1,round,d,col) {
+    const points = [];
+    const n = round ? 28 : 12;
+    for(let i=0;i<=n;i++) points.push(vaultPoint(
+      a0+(a1-a0)*i/n,t0+(t1-t0)*i/n,radius-.036));
+    const shape = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),n,d,5,false);
+    trim.push(part(shape,col));
+  }
+  if (!low) {
+    for(let k=0;k<=9;k++) {
+      const a = Math.PI*(k/9-.5);
+      rib(a,a,.02,1.39,false,.038,'#b4a58e');
+    }
+    for(const t of [.055,.45,.94,1.36]) {
+      rib(-Math.PI/2,Math.PI/2,t,t,true,.048,'#b7a993');
+      rib(-Math.PI/2,Math.PI/2,t+.032,t+.032,true,.027,STONE);
+    }
+    // Wedge joints and keystone margins following the face of the archivolt.
+    for(let i=1;i<24;i++){
+      const a=i*Math.PI/24;
+      box(SHADE,3.44*Math.cos(a),spring+3.44*Math.sin(a),face+.132,.36,.027,.083,a);
+    }
+  }
+  const fan = new THREE.CircleGeometry(.58,16,0,Math.PI);
+  const hood = new THREE.TorusGeometry(.625,.065,5,16,Math.PI);
   const segment=Math.PI/7;
   for(let i=-3;i<=3;i++) {
     const a=-i*segment, co=Math.cos(a), si=Math.sin(a);
     const panel=(col,u,y,out,w,h,d,list=trim) =>
       box(col,u*co+si*(out-3.32),y,centre-u*si+co*(out-3.32),w,h,d,0,a,0,list);
     panel(EDGE,0,7.36,-.12,1.59,12.95,.28,stone);
-    for(const [y,h] of [[3.04,2.71],[8.42,3.57],[12.22,2.25]]) {
+    for(const [y,h] of [[3.04,2.71],[8.42,3.57],[11.93,1.67]]) {
       panel(i===0 && y<4 ? '#242b31' : dark[(i+3)%dark.length],0,y,.045,1.16,h,.085,glazing);
       for(const offset of [-.575,0,.575]) panel(FRAME,offset,y,.12,.062,h,.08);
       for(let k=0;k<=4;k++) panel(FRAME,0,y+h*(k/4-.5),.13,1.21,.047,.07);
     }
+    const archY=12.765;
+    glazing.push(part(fan,dark[(i+3)%dark.length],{
+      x:si*(.087-3.32),y:archY,z:centre+co*(.087-3.32),ry:a,
+    }));
+    trim.push(part(hood,LIGHT,{
+      x:si*(.114-3.32),y:archY,z:centre+co*(.114-3.32),ry:a,
+    }));
+    panel(FRAME,0,13.05,.123,.052,.58,.073);
+    panel(FRAME,0,13.05,.127,1.03,.046,.074);
     for (const y of [4.56,5.84,10.42,13.63]) panel(LIGHT,0,y,.13,1.55,.19,.26);
+    if (!low) {
+      for(const y of [4.33,4.8,5.66,6.1,10.2,10.69,13.47])
+        panel(y<5?EDGE:STONE,0,y,.125,1.55,.066,.199);
+      for (let j=0;j<7;j++) panel('#999589',0,9.55+j*.084,.138,1.14,.038,.073);
+      panel(SHADE,.63,7.66,.02,.048,12.37,.086);
+    }
     panel(LIGHT,.747,7.66,.11,.122,12.37,.25);
   }
   for (const a of [-1,1]) {
@@ -200,7 +288,17 @@ export function buildMines(L, world) {
     box('#efd290',a*2.49,4.73,2.33,.23,.49,.34,0,0,0,glazing);
   }
   block(0,4.69,1.01,2.74,.23,.58,LIGHT);
-  ornament(ring,STONE,0,5.6,.96,.47);
+  box('#433e38',0,5.19,1.04,1.74,.63,.11);
+  box('#756451',0,5.21,1.107,1.57,.45,.041);
+  ornament(ring,EDGE,0,5.97,1.07,.49);
+  ornament(ball,STONE,0,5.97,1.08,.387,.41,.095);
+  for(const side of [-1,1]) {
+    box(EDGE,side*.99,5.16,1.05,.14,.86,.22);
+    box(LIGHT,side*.78,5.66,1.08,.95,.14,.22,-side*.19);
+    for(const y of [4.06,5.09]) box(METAL,side*2.49,y,2.28,.1,.082,.58);
+    box(METAL,side*2.49,5.11,2.33,.44,.098,.46);
+    ornament(ball,METAL,side*2.49,5.22,2.34,.092,.134,.095);
+  }
   rect(-1.18,1.18,0,1.12);
   for (const a of [-1,1]) {
     rect(...(a>0?[1.18,2.47]:[-2.47,-1.18]),0,1.64);
@@ -212,7 +310,23 @@ export function buildMines(L, world) {
     [20.23,.92,.24,LIGHT],[21.24,1.56,.32,LIGHT],[21.53,1.75,.24,EDGE],[21.82,1.94,.35,LIGHT],
     [22.19,.93,.34,EDGE],[23.32,1.01,.25,LIGHT]]) box(col,0,y,face+d/2-.11,41.55,h,d);
   for(let j=-22;j<=22;j++) box(EDGE,j*.91,20.76,face+.63,.4,.66,1.25);
-  for(let j=-48;j<=48;j++) box(STONE,j*.42,22.72,face+.37,.17,.91,.24);
+  for(let j=-48;j<=48;j++) {
+    const x=j*.42;
+    box(STONE,x,22.72,face+.37,.135,.91,.24);
+    if(!low) {
+      for(const y of [22.41,23.04]) box(LIGHT,x,y,face+.37,.227,.122,.31);
+      box(STONE,x,22.63,face+.37,.20,.178,.264);
+    }
+  }
+  if(!low) {
+    for(let j=-62;j<=62;j++) box(STONE,j*.33,20.41,face+.94,.162,.195,.32);
+    for(let j=-22;j<=22;j++) {
+      const x=j*.91;
+      box(LIGHT,x,20.59,face+1.07,.35,.114,.48);
+      box(LIGHT,x,21.03,face+1.18,.48,.125,.54);
+      box('#877966',x,20.77,face+1.267,.245,.236,.029);
+    }
+  }
   for(let j=-2;j<=2;j++) {
     box(STONE,j*9.82,22.72,face+.41,1.42,1.56,.95);
     box(LIGHT,j*9.82,23.49,face+.41,1.7,.22,1.27);
@@ -250,13 +364,14 @@ export function buildMines(L, world) {
 
   // One physical tread per step, with the same transform as the walking surface.
   function step(z,depth,y) {
-    box('#bcb4a8',0,y-1.56,z,7.02,3.12,depth);
+    box('#978d82',0,y-1.56,z,7.02,3.12,depth);
     world.addPlatform({x:toWorld(0,z)[0],z:toWorld(0,z)[1],a:-L.a,hu:3.51,hv:depth/2+.002,y:base+y});
   }
   for(let j=0;j<10;j++) {
     const z=7.56-j*.31;
     step(z,.31,(j+1)*.16);
-    box('#d8cfc0',0,(j+1)*.16-.03,z+.15,6.95,.06,.065);
+    if(!low) for(let k=-1;k<=1;k++) box('#716c63',k*1.8+(j%2?.34:-.34),(j+1)*.16,z,.018,.006,.284);
+    box('#beb4a5',0,(j+1)*.16-.03,z+.15,6.95,.06,.065);
   }
   step(2.36,4.49,1.6);
   for(const a of [-1,1]) {
@@ -264,6 +379,7 @@ export function buildMines(L, world) {
     box(METAL,a*3.1,1.85,6.145,.077,.077,3.32,0,0,.476);
   }
   const lit = new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffd6a3',emissiveIntensity:0});
+  sashGlass(lit,low);
   world.nightHooks.push(n=>{lit.emissiveIntensity=.235*n;});
   for(const [parts,mat] of [[stone,masonryMaterial(false,'mines-ashlar')],[trim,world.propMat],[glazing,lit]]) {
     const mesh=new THREE.Mesh(mergeParts(parts),mat);

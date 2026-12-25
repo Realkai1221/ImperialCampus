@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Compare five street-level renders with their Google Maps viewpoints](photography.md). The comparison notes describe which details changed and where the model relies on estimates.
+
 ## Reference projects
 
 The starting point was [ImperialCampus](https://github.com/Realkai1221/ImperialCampus). The [MCS simulator](https://github.com/Realkai1221/MCS-Simulator) supplied a useful way of reviewing a campus. Give a place a stable link, check it at eye level and from above, then walk the route using the actual collision model. A good aerial outline can conceal a misplaced arch or a blocked path.

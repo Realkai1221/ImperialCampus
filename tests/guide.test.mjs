@@ -146,3 +146,24 @@ test('the Dalby Court camera clears the canopy of the deck planters',()=>{
     assert.ok(Math.hypot(trees[i]-x,trees[i+1]-z) > trees[i+3]);
   }
 });
+
+test('Huxley precast surrounds project beyond the glass with an open centre',()=>{
+  const frames=campus.getObjectByName('Huxley · precast window surrounds');
+  assert.ok(frames.isInstancedMesh && frames.count>=45);
+  const m=new THREE.Matrix4();
+  let firstRow=0;
+  for(let i=0;i<frames.count;i++) {
+    frames.getMatrixAt(i,m);
+    assert.ok(m.elements.every(Number.isFinite));
+    if(Math.abs(m.elements[13]-7.288)<.001) firstRow++;
+  }
+  assert.equal(firstRow,45);
+  frames.getMatrixAt(0,m);
+  const rayAt=x=>{
+    const start=new THREE.Vector3(x,0,.8).applyMatrix4(m);
+    const direction=new THREE.Vector3(0,0,-1).transformDirection(m);
+    return new THREE.Raycaster(start,direction,0,1).intersectObject(frames);
+  };
+  assert.equal(rayAt(0).length,0);
+  assert.ok(rayAt(.70)[0].distance<.63);
+});

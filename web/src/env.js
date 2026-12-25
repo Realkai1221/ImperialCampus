@@ -94,8 +94,8 @@ const SKY = [
   [-8, '#0a1430', '#1e2848'],
   [-2, '#22356b', '#c77a6a'],
   [4, '#3d64a8', '#f0b38c'],
-  [12, '#4f86c6', '#c8dcef'],
-  [40, '#3f7cc4', '#c0d7ee'],
+  [12, '#346db0', '#dfecfc'],
+  [40, '#2d63a1', '#cedff2'],
 ];
 const ca = new THREE.Color(), cb = new THREE.Color();
 function skyAt(altDeg, out1, out2) {
@@ -144,6 +144,7 @@ export class Env {
       time: { value: 0 },
     };
     const skyMat = new THREE.ShaderMaterial({
+      defines: quality === 'low' ? { LIGHT_SKY: 1 } : {},
       uniforms: this.uniforms,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt;
@@ -156,29 +157,47 @@ export class Env {
         }
         float fbm(vec2 p) {
           float a = 0.5, s = 0.0;
-          for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
+          for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = mat2(1.624,1.218,-1.218,1.624)*p + vec2(17.1, 9.2); a *= 0.515; }
           return s;
         }
         void main(){
           vec3 d = normalize(vDir);
           vec3 sd = normalize(sunDir);
-          vec3 c = d.y > 0.0 ? mix(horizon, top, pow(clamp(d.y, 0.0, 1.0), 0.55)) : mix(horizon, bottom, clamp(-d.y * 3.0, 0.0, 1.0));
+          vec3 c = d.y > 0.0 ? mix(horizon, top, 1.0 - pow(1.0-clamp(d.y,0.,1.), 2.8)) : mix(horizon, bottom, clamp(-d.y * 3.0, 0.0, 1.0));
           float s = max(dot(d, sd), 0.0);
           // warm band along the horizon on the sun's side at sunrise and sunset
           float az = max(dot(normalize(d.xz + 1e-5), normalize(sd.xz + 1e-5)), 0.0);
           c += glowCol * glowAmt * pow(1.0 - clamp(abs(d.y), 0.0, 1.0), 7.0) * (0.35 + 0.65 * pow(az, 3.0));
-          // clouds drifting on a layer overhead, thinning towards the horizon
+          // Two projected cloud layers. Compare a nearby sunward sample to
+          // pick up the bright rim of a bank and retain cooler, denser bases.
           float cov = 0.0;
           if (d.y > 0.0 && cloud > 0.02) {
-            vec2 uv = d.xz / (d.y + 0.1) * 0.75 + vec2(time * 0.0045, time * 0.0018);
-            float n = fbm(uv * 1.7);
-            float th = 1.0 - cloud * 0.92;
-            cov = smoothstep(th - 0.07, th + 0.13, n) * smoothstep(0.0, 0.2, d.y);
-            float body = clamp((n - th) * 3.0 + 0.3, 0.0, 1.0);
-            vec3 cc = mix(cloudDark, cloudLit, body) + sunCol * pow(s, 5.0) * 0.45 * sunAmt;
-            c = mix(c, cc, cov * 0.95);
+            // Compress the projection near the horizon. A small curl breaks
+            // up the radial streaks produced by a flat infinite sky plane.
+            vec2 ray = d.xz / (.34 + .66 * d.y);
+            vec2 warp = vec2(vnoise(ray*8.5+time*.006),vnoise(ray*10.1+11.+time*.008));
+            ray += (warp-.5)*.066;
+            vec2 uv = ray * 2.62 + vec2(23.6,14.2) + vec2(.0051,.0019) * time;
+            float n = fbm(uv) + .029*(vnoise(uv*35.)-.5);
+            float limit = .704 - cloud * .452;
+            float fade = smoothstep(.012,.21,d.y);
+            float edge = smoothstep(limit-.066,limit+.061,n);
+            float shade = smoothstep(limit-.04,limit+.24,n);
+            float rim = .5;
+            #ifndef LIGHT_SKY
+              float lit = fbm(uv + .11 * sd.xz + .045 * d.xz);
+              rim = clamp(.46 + 3.6 * (n-lit),.0,1.);
+              float cirrus = fbm(ray * vec2(3.1,5.8) + vec2(.002,.0006)*time);
+              c = mix(c,cloudLit,fade*.21*smoothstep(.51,.78,cirrus));
+            #endif
+            cov = edge * fade;
+            vec3 body = mix(cloudDark,cloudLit,clamp(.45 + .75*rim - .59*shade,0.,1.));
+            body += sunCol * sunAmt * (.16+.66*pow(s,6.))*(1.-shade);
+            c = mix(c,body,cov);
           }
-          c += sunCol * (pow(s, 900.0) * 4.0 + pow(s, 14.0) * 0.35) * sunAmt * (1.0 - cov * 0.85);
+          // Small solar disc and broad forward scattering in the damp air.
+          float disc = smoothstep(.999972,.999994,s);
+          c += sunCol * (disc*12. + pow(s,480.)*1.3 + pow(s,10.)*.38) * sunAmt * (1.-cov*.94);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -340,21 +359,23 @@ export class Env {
     U.glowCol.value.set(altDeg < 1 ? '#ff7a4d' : '#ffa765');
     // clouds: live cover, lit white by day, warm at sunset, dark at night
     U.cloud.value = THREE.MathUtils.clamp(this.cloud * 0.95 + this.rain * 0.1, 0, 1);
-    U.time.value = performance.now() / 1000;
+    U.time.value += dt;
     const dayLit = ca.set('#ffffff').lerp(cb.set('#ffc49a'), lowSun * 0.8);
     U.cloudLit.value.copy(dayLit).lerp(cb.set('#2a3142'), night);
     U.cloudLit.value.lerp(ca.set('#b9bfc7').lerp(cb.set('#232833'), night), grey * 0.7);
-    U.cloudDark.value.copy(U.cloudLit.value).multiplyScalar(0.68).lerp(U.horizon.value, 0.25);
+    U.cloudDark.value.copy(U.cloudLit.value).multiplyScalar(0.49).lerp(U.horizon.value, 0.23);
+
+    U.cloudLit.value.multiplyScalar(1 + (1-night) * (1-grey) * .52);
 
     // lights
     const day = 1 - night;
     const sunUp = THREE.MathUtils.smoothstep(altDeg, -2, 8);
     this.sun.color.set(altDeg < 10 ? '#ffc08a' : '#fff3dc');
-    this.sun.intensity = (2.5 * (1 - grey * 0.72)) * sunUp + 0.14 * night;
+    this.sun.intensity = (2.82 * (1 - grey * 0.90)) * sunUp + 0.14 * night;
     if (sunUp < 0.05) { this.sun.color.set('#9fb3d9'); }
-    this.hemi.intensity = 0.63 + day * (1.0 + grey * 0.5); // London streets are never fully dark
-    this.hemi.color.copy(U.top.value).lerp(ca.set('#ffffff'), 0.45);
-    this.hemi.groundColor.set('#999282').lerp(cb.set('#50526a'), night);
+    this.hemi.intensity = 0.63 + day * (1.55 + grey * 0.38); // London streets are never fully dark
+    this.hemi.color.copy(U.top.value).lerp(ca.set('#ffffff'), 0.45 + .13*day);
+    this.hemi.groundColor.set('#b9aa98').lerp(cb.set('#50526a'), night);
 
     const dir = sunUp >= 0.05 ? this.sunDir : this.moonDir.set(-this.sunDir.x, Math.abs(this.sunDir.y) + 0.4, -this.sunDir.z).normalize();
     const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2;
@@ -371,8 +392,8 @@ export class Env {
     // fog
     const f = this.scene.fog;
     f.color.copy(U.horizon.value);
-    f.near = 220 - grey * 120 - this.rain * 50 - w.fog * 100;
-    f.far = 1500 - grey * 650 - this.rain * 250 - w.fog * 500;
+    f.near = Math.max(0, 52 - grey * 25 - this.rain * 15 - w.fog * 30);
+    f.far = Math.max(95, 1050 - grey * 360 - this.rain * 205 - w.fog * 540);
 
     // stars
     this.starMat.opacity = night * (1 - grey) * 0.9;

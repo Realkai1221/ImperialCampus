@@ -116,11 +116,99 @@ export const buildingUniforms = {
   uSunAmt: { value: 1 },
 };
 
+// A small field of raw values. The same mip chain gives us everything from
+// weathered patches several metres wide to the grain of a precast panel.
+let facadeGrain;
+function grainTexture() {
+  if (facadeGrain) return facadeGrain;
+  const bytes = new Uint8Array(256 * 256);
+  let seed = 9769;
+  for (let i = 0; i < bytes.length; ++i) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    bytes[i] = seed >>> 24;
+  }
+  const tex = new THREE.DataTexture(bytes, 256, 256, THREE.RedFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return (facadeGrain = tex);
+}
+
+const FACADE_DETAIL = `
+// The integral of a strip across one pixel. Pass the footprint of the
+// *unwrapped* coordinate so a mullion stays fine at the edge of a bay.
+float facadeStrip(float x, float halfWidth, float pixel) {
+  float h = 0.5 * pixel;
+  return clamp((min(h, halfWidth - x) + min(h, halfWidth + x)) / pixel, 0.0, 1.0);
+}
+float winHash(vec3 p) {
+  vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+#ifndef FACADE_LOW
+uniform sampler2D uFacadeGrain;
+float aggregate(vec2 p) {
+  return texture2D(uFacadeGrain, p / 256.0).r - 0.5;
+}
+#endif
+
+// A soft image of the street opposite, projected along the reflection ray.
+// Use a common plane for the whole elevation so the image travels across panes.
+vec3 streetReflection(vec2 ray, float incidence, float detail, float footprint) {
+  float y = vWin.y - vGnd;
+  vec2 hit = vec2(vWin.x, y) + ray * 24.0;
+  vec2 cell = hit / vec2(2.65, 3.5);
+  float block = winHash(vec3(floor(cell.x / 4.0), 1.0, 21.0));
+  float roof = 14.0 + 7.0 * block;
+  float focus = smoothstep(0.16, 0.53, incidence) * detail;
+  vec2 edge = abs(fract(cell) - 0.5);
+  float opening = (1.0 - smoothstep(0.15, 0.30, edge.x)) * (1.0 - smoothstep(0.21, 0.36, edge.y));
+  vec3 opposite = mix(vec3(0.42, 0.29, 0.22), vec3(0.58, 0.56, 0.51), block);
+  float value = 1.0 - 0.65 * opening;
+#ifndef FACADE_LOW
+  float sash = 1.0 - smoothstep(0.01, 0.05, min(edge.x, edge.y));
+  value += 0.24 * sash * opening - 0.16 * smoothstep(0.37, 0.47, edge.y);
+  value += 0.25 * opening * winHash(vec3(floor(cell), 8.0));
+#endif
+  opposite *= mix(0.84, value, focus) * (0.32 + 0.68 * smoothstep(-1.0, 15.0, hit.y));
+  opposite = mix(vec3(0.19, 0.20, 0.21), opposite, smoothstep(-0.8, 0.0, hit.y));
+  float skyY = max(0.0, ray.y * incidence);
+  vec3 sky = mix(uSkyHorizon, uSkyTop, sqrt(min(1.0, skyY)));
+  float blur = 0.25 + footprint * 4.0 + 4.0 * (1.0 - focus);
+  float skyline = mix(17.5, roof, focus);
+  return mix(opposite * uSkyHorizon, sky, smoothstep(skyline - blur, skyline + blur, hit.y));
+}
+
+#ifndef FACADE_LOW
+// Intersect the refracted view with a simple room. The wall, soffit, strip
+// lights and floor move in perspective behind the frames as the player walks.
+float roomLight(vec2 p, vec2 size, vec2 ray, float seed, float pixel, float on) {
+  vec2 toEdge = mix(p, size - p, step(vec2(0.0), ray));
+  vec2 distanceToWall = toEdge / max(abs(ray), vec2(0.001));
+  float depth = 3.8 + 2.2 * seed;
+  float t = min(min(distanceToWall.x, distanceToWall.y), depth);
+  vec2 hit = p + ray * t;
+  float level = hit.y / size.y;
+  float b = 0.19 + 0.43 * level;
+  float ceiling = step(size.y - 0.001, hit.y);
+  float recess = smoothstep(0.0, 0.55, depth - t);
+  b *= 0.59 + 0.41 * recess;
+  b += ceiling * 0.2;
+  float fixture = facadeStrip(hit.x - 0.5 * size.x, min(0.54, 0.31 * size.x), pixel)
+                * facadeStrip(mod(t, 2.6) - 1.3, 0.09, pixel);
+  return b + 2.3 * ceiling * fixture * on;
+}
+#endif`;
+
 export function makeBuildingMaterial(low = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, buildingUniforms);
     if (low) shader.fragmentShader = '#define FACADE_LOW\n' + shader.fragmentShader;
+    else shader.uniforms.uFacadeGrain = { value: grainTexture() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aWin;\nattribute float aTop;\nattribute vec4 aFac;\nattribute vec4 aFac2;\nattribute vec3 aCol2;\nattribute float aGnd;\nattribute vec3 aCol3;\nvarying vec3 vCol3;\nvarying vec4 vWin;\nvarying float vTop;\nvarying vec4 vFac;\nvarying vec4 vFac2;\nvarying vec3 vCol2;\nvarying float vGnd;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWin = aWin;\n  vTop = aTop;\n  vFac = aFac;\n  vFac2 = aFac2;\n  vCol2 = aCol2;\n  vGnd = aGnd;\n  vCol3 = aCol3;');
@@ -141,14 +229,22 @@ varying vec4 vFac2;
 varying vec3 vCol2;
 varying float vGnd;
 varying vec3 vCol3;
-float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-  float winLit = 0.0;
-  float winMask = 0.0;
-  float winGlass = 0.0;
-  float winV = 0.5;     // height within the window, 0 at the sill to 1 at the head
-  float winSeed = 0.0;  // one random number per window, for its room's light
+${FACADE_DETAIL}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   float st = floor(vWin.w + 0.5);
+  vec2 pixel = fwidth(vWin.xy) + 0.0001;
+  float footprint = max(pixel.x, pixel.y);
+#ifndef FACADE_LOW
+  vec2 surfaceUV = vWin.xy;
+  float patina = aggregate(surfaceUV * 0.47);
+  float grain = aggregate(surfaceUV * 63.0) + 0.44 * aggregate(surfaceUV * 13.0);
+  float runoff = aggregate(surfaceUV * vec2(8.5, 0.92));
+  // Quiet variations on the roof membranes and blank end elevations.
+  if (st < 0.5) {
+    float marks = vWin.z > 0.0 ? 0.10 * runoff : 0.12 * aggregate(surfaceUV * 0.12);
+    diffuseColor.rgb *= 1.0 + 0.15 * patina + 0.27 * grain + marks;
+  }
+#endif
   if (st > 0.5) {
     // facade styles: 1 plain, 2 glass curtain wall, 3 white stucco terrace, 4 red brick, 5 Portland stone,
     // 6 1960s concrete with ribbon windows
@@ -167,8 +263,8 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     float tx = vWin.x / bay;
     float col = floor(tx);
     float fx = fract(tx);
-    float ax = fwidth(tx) + 1e-4;
-    float ay = fwidth(ty) + 1e-4;
+    float ax = pixel.x / bay;
+    float ay = pixel.y / fh;
     float far = clamp((max(ax, ay) - 0.12) * 5.0, 0.0, 1.0);
     float near = 1.0 - far;
     float x0 = 0.27, x1 = 0.73, y0 = 0.30, y1 = 0.85;
@@ -178,8 +274,12 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     else if (stone > 0.5) { x0 = 0.31; x1 = 0.69; y0 = 0.20; y1 = 0.86; if (level == 0.0) { y0 = 0.28; } }
     else if (conc > 0.5) { x0 = -1.0; x1 = 2.0; y0 = 0.38; y1 = 0.88; }
     float gMode = vFac2.y, tMode = vFac2.z, pMode = vFac2.w;
+    bool huxley = camp > 0.5 && pMode > 4.5;
     float campTop = camp * tMode * step(floor((vTop - 0.3) / fh) - 0.5, level); // the top storey, when it differs
     float campGround = camp * gMode * (1.0 - step(fh * 1.15, vWin.y - vGnd)); // the floor at street level here
+    // Huxley's recessed lobby occupies its own mesh up to the soffit. Keep
+    // the upper grid level even where the pavement rises along Queen's Gate.
+    if (huxley) campGround = vTop < 2.3 * fh ? gMode : 0.0;
     // tm 3: a curtain wall from the second floor up (Sherfield), over a first floor of ribbon windows
     float campCW = camp * step(2.5, tMode) * step(1.95, (vWin.y - vGnd) / fh);
     if (camp > 0.5) {
@@ -202,56 +302,42 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
     }
     float top = vTop - vWin.y; // metres below the top of the wall
     float band = step(0.6, vWin.y) * smoothstep(0.6, 1.0, top);
+    if (huxley) {
+      // Omit clipped bays at the ends of the concrete grid and basement
+      // lights almost entirely buried by the rising pavement.
+      band *= step(0.0, col) * step(col + 0.5, vFac2.x) * step(1.0, level);
+    }
     float m = wx * wy * band;
     vec3 wallCol = diffuseColor.rgb;
     vec3 trim = mix(wallCol, vec3(0.93, 0.91, 0.86), 0.75); // light stone or painted trim
-#ifndef FACADE_LOW
-    // wall texture: brick courses, ashlar joints, rustication; fades out with distance so it does not shimmer
-    float tex = 1.0;
-    float cy = vWin.y / 0.075;
-    float aC = fwidth(cy);
-    float texNear = 1.0 - smoothstep(0.25, 0.6, aC);
-    if (brick > 0.5) {
-      float row = floor(cy);
-      float bx = vWin.x / 0.225 + 0.5 * mod(row, 2.0);
-      float aB = fwidth(bx);
-      float mort = 1.0 - smoothstep(0.0, 0.14 + aC, fract(cy)) * smoothstep(0.0, 0.06 + aB, fract(bx));
-      float jit = winHash(vec3(floor(bx), row, 3.0)) - 0.5;
-      tex = mix(1.0 + jit * 0.12, 1.22, mort) * texNear + (1.0 - texNear);
-    } else if (stone > 0.5 || stucco > 0.5) {
-      // ashlar joints (stone) or lined render (stucco), deep rustication on the ground floor
-      float bh = level == 0.0 ? 0.45 : 0.6;
-      float sy = vWin.y / bh;
-      float sx = vWin.x / 1.2 + 0.5 * mod(floor(sy), 2.0);
-      float aS = fwidth(sy), aX = fwidth(sx);
-      float jn = 1.0 - smoothstep(0.0, 0.05 + aS, fract(sy));
-      float jv = (1.0 - smoothstep(0.0, 0.03 + aX, fract(sx))) * (level == 0.0 ? 0.0 : 1.0);
-      float depth = level == 0.0 ? 0.78 : (stone > 0.5 ? 0.93 : 0.95);
-      float sNear = 1.0 - smoothstep(0.2, 0.5, aS);
-      tex = mix(1.0, depth, max(jn, jv) * sNear);
-      if (stone > 0.5) tex *= 1.0 + (winHash(vec3(floor(sx), floor(sy), 5.0)) - 0.5) * 0.05 * sNear;
-    } else if (conc > 0.5) {
-      // board-marked concrete and weathering streaks under the windows
-      float streak = winHash(vec3(floor(vWin.x / 0.4), col, 7.0));
-      tex = 1.0 - 0.05 * streak * smoothstep(y0, 0.0, fy) * near;
-    }
-    diffuseColor.rgb *= tex;
-#endif
+    // The red and buff masonry bays (Beit, Dyson, Eastside) have stone or
+    // metal spandrels. Mines uses the same arched base with Portland stone.
+    bool clay = camp > 0.5 && wallCol.r > 1.3 * wallCol.g;
+    bool ashlar = camp > 0.5 && gMode > 2.5 && pMode == 1.0;
     if (camp > 0.5) {
       // piers in the main colour, spandrel bands (or panels) in the second colour
-      float inRow = step(y0, fy) * step(fy, y1);
+      float inRow = wy;
       vec3 cMain = wallCol, cSec = vCol2;
       vec3 c = mix(cSec, cMain, inRow);
-      if (pMode > 0.5 && pMode < 1.5) {
+      if (pMode > 0.5 && pMode < 1.5 && !ashlar) {
         // a grid of cladding panels: a joint round every bay, fine vertical ribbing
         c = cSec;
         float jx = min(fx, 1.0 - fx) * bay, jy = min(fy, 1.0 - fy) * fh;
-        float joint = 1.0 - smoothstep(0.0, 0.025 + fwidth(jx) * 1.5, min(jx, jy));
+        float joint = max(facadeStrip(jx, 0.013, pixel.x), facadeStrip(jy, 0.013, pixel.y));
         float rib = 0.5 + 0.5 * sin(vWin.x / 0.13 * 6.2832);
-        c *= (1.0 - 0.22 * joint * near) * (1.0 - 0.05 * rib * near);
+        c *= 1.0 - 0.56 * joint * near - 0.12 * rib * (1.0 - smoothstep(0.03, 0.07, pixel.x));
+      } else if (huxley) {
+        // Charcoal spandrels run from the head of one window to the next
+        // sill. Precast vertical ribs continue either side of these panels.
+        vec3 panel = vec3(0.064, 0.076, 0.086);
+        float seam = facadeStrip((fy - 0.16) * fh, 0.012, pixel.y);
+        panel *= 1.0 - 0.50 * seam - 0.18 * (1.0 - smoothstep(0.0, 0.13, abs(fy - y0) * fh));
+        float fullBay = step(0.0, col) * step(col + 0.5, vFac2.x);
+        c = mix(cMain, panel, wx * fullBay);
       } else if (pMode > 3.5) {
         // horizontal metal louvres between the window bands
-        c = cSec * (1.0 - 0.1 * (0.5 + 0.5 * sin((vWin.y - vGnd) / 0.11 * 6.2832)) * near);
+        float blade = sin((vWin.y - vGnd) / 0.11 * 6.2832);
+        c = cSec * (0.89 + 0.28 * blade * (1.0 - smoothstep(0.02, 0.055, pixel.y)));
       } else if (pMode > 1.5 && pMode < 2.5) {
         // projecting fins between the bays, pale with a shadow at their edge
         float fe = min(fx, 1.0 - fx);
@@ -261,26 +347,55 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
         c *= 1.0 - 0.28 * edge * near;
         m *= 1.0 - fin;
       }
-      if (pMode > 2.5) {
+      if (pMode > 2.5 && pMode < 3.5) {
         // a 'pixelated' curtain wall: every pane a different blue, some of them opaque panels
         float nPane = vFac2.x + 1.0;
-        float pane = floor(clamp((fx - x0) / max(x1 - x0, 1e-3), 0.0, 0.999) * nPane);
+        float pane = floor((x0 < 0.0 ? fx : clamp((fx - x0) / (x1 - x0), 0.0, 0.999)) * nPane);
         float r1 = winHash(vec3(col * 7.0 + pane, level, 11.0)), r2 = winHash(vec3(col * 7.0 + pane, level, 23.0));
-        c = mix(cSec, cMain, r2) * (0.75 + 0.5 * r1);
+        c = mix(cSec, cMain, r2) * (0.65 + 0.7 * r1);
         m *= mix(0.25, 0.7, step(0.38, r1));
       }
       if (campGround > 2.5) {
         // rusticated stone: deep horizontal joints every 45 cm
         c = cSec;
         float g = fract((vWin.y - vGnd) / 0.45);
-        c *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.06 + fwidth((vWin.y - vGnd) / 0.45), min(g, 1.0 - g))) * near;
+        c *= 1.0 - 0.38 * facadeStrip(min(g, 1.0 - g) * 0.45, 0.014, pixel.y) * near;
       } else if (campGround > 1.5) c = vec3(0.15, 0.16, 0.17);
       else if (campGround > 0.5) c = cMain * 0.5;
       if (campTop > 0.5 && tMode < 1.5) c = cSec;
       // the edge of each floor slab: a thin pale line
       float slab = (1.0 - smoothstep(0.0, 0.1 + ay * fh, fy * fh)) * near * (1.0 - step(0.5, campGround)) * step(0.5, vWin.y - vGnd);
-      diffuseColor.rgb = mix(c, cMain * 1.08, slab * 0.45);
+      diffuseColor.rgb = huxley ? c : mix(c, cMain * 1.08, slab * 0.45);
     }
+#ifndef FACADE_LOW
+    // Running bond. Apply brick to the piers only where the wall has bands.
+    if (brick > 0.5 || (clay && campGround < 0.5)) {
+      vec2 units = vWin.xy / vec2(0.225, 0.075);
+      units.x += 0.5 * mod(floor(units.y), 2.0);
+      vec2 d = abs(fract(units + 0.5) - 0.5) * vec2(0.225, 0.075);
+      float mortar = max(facadeStrip(d.x, 0.005, pixel.x), facadeStrip(d.y, 0.005, pixel.y));
+      float variation = winHash(vec3(floor(units), 3.0)) - 0.5;
+      vec3 fired = diffuseColor.rgb * (1.0 + variation * vec3(0.29, 0.45, 0.52));
+      vec3 lime = mix(diffuseColor.rgb, vec3(0.54, 0.48, 0.38), 0.55);
+      float resolve = (1.0 - smoothstep(0.027, 0.066, footprint)) * (clay ? wy : 1.0);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(fired, lime, mortar), resolve);
+    } else if (stone + stucco > 0.5 || (ashlar && campGround < 0.5)) {
+      float blockH = level == 0.0 ? 0.45 : 0.6;
+      vec2 units = vWin.xy / vec2(1.2, blockH);
+      units.x += 0.5 * mod(floor(units.y), 2.0);
+      vec2 d = abs(fract(units + 0.5) - 0.5) * vec2(1.2, blockH);
+      float joint = facadeStrip(d.y, level == 0.0 ? 0.015 : 0.006, pixel.y);
+      if (level > 0.0) joint = max(joint, facadeStrip(d.x, 0.005, pixel.x));
+      float tint = stucco > 0.5 ? 0.0 : winHash(vec3(floor(units), 5.0)) - 0.5;
+      diffuseColor.rgb *= 1.0 + (0.085 * tint - 0.34 * joint) * (1.0 - smoothstep(0.11, 0.4, footprint));
+    }
+    // Scattered aggregate, staining below the sill and weathering along the foot.
+    float stain = (0.43 - runoff) * (1.0 - smoothstep(0.0, 1.35, abs(y0 - fy) * fh));
+    float exposure = 1.0 - smoothstep(0.0, 1.05, vWin.y - vGnd + patina * 0.38);
+    float roughness = (glass > 0.5 || (camp > 0.5 && pMode == 1.0 && !ashlar)) ? 0.52 : 1.0;
+    diffuseColor.rgb *= 1.0 + roughness * (patina * vec3(0.15, 0.13, 0.10)
+                       + grain * 0.26 + 0.07 * runoff - 0.17 * stain * near - 0.22 * exposure);
+#endif
     // projecting trim: string course above the ground floor, cornice at the top, lintels and sills
     float ledge = 0.0;
     if (stucco + stone + brick > 0.5 && vTop > fh * 1.8) {
@@ -292,7 +407,7 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       diffuseColor.rgb = mix(diffuseColor.rgb, trim, ledge * mix(0.6, 1.0, brick));
       diffuseColor.rgb *= 1.0 - 0.35 * clamp(sh, 0.0, 1.0) * near;
     }
-    if ((conc + glass + camp > 0.5) && vTop > 4.0) {
+    if ((conc + glass + camp > 0.5) && vTop > 4.0 && !huxley) {
       // parapet coping: a pale band along the top of the wall with a shadow line under it
       float cope = step(0.05, top) * (1.0 - step(0.42, top));
       float csh = step(0.42, top) * (1.0 - step(0.52, top));
@@ -321,82 +436,98 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       diffuseColor.rgb = mix(diffuseColor.rgb, wallCol * 1.12, fin * band);
       m *= 1.0 - fin;
     }
-    // glazing: sash bars on period buildings, mullions on concrete and glass
-    vec3 frameCol = vec3(0.92, 0.91, 0.88);
-    float bars = 0.0;
-    if (stucco + brick + stone > 0.5) {
-      float lx = (fx - x0) / (x1 - x0);
-      float ly = (fy - y0) / (y1 - y0);
-      float bw = 0.035 + fwidth(lx);
-      float bh2 = 0.025 + fwidth(ly);
-      bars = max(1.0 - smoothstep(0.0, bw, abs(lx - 0.5)), 1.0 - smoothstep(0.0, bh2, abs(ly - 0.5)));
-      if (stucco + brick > 0.5) bars = max(bars, max(1.0 - smoothstep(0.0, bw, abs(lx - 0.25)), 1.0 - smoothstep(0.0, bw, abs(lx - 0.75))) * step(0.5, ly));
-      if (stone > 0.5) frameCol = vec3(0.30, 0.30, 0.32);
-    } else if (conc > 0.5) {
-      float mx = fract(fx * 3.0);
-      bars = 1.0 - smoothstep(0.0, 0.04 + fwidth(mx), min(mx, 1.0 - mx));
-      frameCol = vec3(0.28, 0.29, 0.30);
-    } else if (camp > 0.5) {
-      // mullions (vFac2.x per window, more on a glazed ground floor) and an opening-light transom
-      float n = campGround > 0.5 && campGround < 1.5 ? 3.0 : vFac2.x;
-      float lx = x0 < 0.0 ? fx : (fx - x0) / max(x1 - x0, 1e-3);
-      float ly = (fy - y0) / max(y1 - y0, 1e-3);
-      float q = fract(lx * (n + 1.0));
-      float bw = (0.03 + fwidth(lx)) * (n + 1.0);
-      bars = n > 0.5 ? 1.0 - smoothstep(0.0, bw, min(q, 1.0 - q)) : 0.0;
-      bars = max(bars, (1.0 - smoothstep(0.0, 0.025 + fwidth(ly), abs(ly - 0.74))) * step(0.5, n));
-      frameCol = vCol3;
-      if (campTop > 0.5 && tMode > 1.5) { float qq = fract(fx * 2.0); bars = max(bars, 1.0 - smoothstep(0.0, 0.05 + fwidth(qq), min(qq, 1.0 - qq))); }
-    } else if (glass > 0.5) {
-      // transom at the floor line inside the glass
-      float tr = 1.0 - smoothstep(0.0, 0.02 + ay, abs(fy - 0.5));
-      bars = tr * 0.6;
-      frameCol = vec3(0.32, 0.36, 0.40);
-    }
-    bars *= m * near;
-    float campAvg = clamp(min(vFac.y, 1.0) * (vFac.w - vFac.z), 0.1, 0.8);
-    m = mix(m, mix(mix(mix(0.28, 0.62, glass), 0.5, conc), campAvg, camp) * band, far);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uWinColor, m * mix(0.85, 0.72, glass) * (1.0 - bars));
-    diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, bars);
+    // At long range average unresolved panes into the wall.
+    float average = clamp((min(1.0, x1) - max(x0, 0.0)) * (y1 - y0), 0.08, 0.85);
+    m = mix(m, average * band, far);
     if (glass > 0.5) {
-      // spandrels and mullions of a curtain wall read as dark metal, not wall colour
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(wallCol, vec3(0.25, 0.29, 0.33), 0.6), (1.0 - m) * band * 0.7);
     }
-    float lcol = conc > 0.5 ? floor(vWin.x / 1.2) : col;
-    winLit = step(winHash(vec3(level, lcol, floor(vTop * 7.0) + vWin.z * 3.0)), 0.34) * m * (1.0 - bars);
-    winMask = m * (1.0 - bars);
-    winGlass = glass;
-    winV = clamp((fy - y0) / max(y1 - y0, 0.05), 0.0, 1.0);
-    winSeed = winHash(vec3(level + 7.1, lcol + 3.3, floor(vTop * 7.0) + vWin.z * 3.0));
-  }`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  if (winLit > 0.001 && uNight > 0.001) {
-    // every room is lit differently: warm lamps, office white or cool LED, some brighter than others
-    vec3 lc = winSeed < 0.45 ? uLitColor : winSeed < 0.8 ? vec3(1.0, 0.9, 0.74) : vec3(0.84, 0.9, 1.0);
-    float b = 0.6 + 0.65 * fract(winSeed * 7.13);
-    // the light comes from the ceiling: brighter near the window head, darker low down behind desks and sills
-    float g = mix(0.45, 1.2, smoothstep(0.0, 1.0, winV));
-    // a third of the rooms have their blinds partly down, which glow evenly
-    if (fract(winSeed * 13.7) < 0.33) {
-      float blind = step(1.0 - fract(winSeed * 3.71) * 0.85, winV);
-      g = mix(g, 0.72, blind);
-      lc = mix(lc, lc * vec3(1.0, 0.94, 0.82), blind);
+    if (m > 0.001) {
+      vec3 V = normalize(vViewPosition);
+      vec3 R = (vec4(reflect(-V, normal), 0.0) * viewMatrix).xyz;
+      vec3 N = (vec4(normal, 0.0) * viewMatrix).xyz;
+      float incidence = clamp(dot(normal, V), 0.10, 1.0);
+      // For a wall (dx,dz) the outward normal is (dz,-dx). Recover the
+      // signed projections of the ray onto its two texture axes.
+      vec2 ray = vec2(dot(R.xz, vec2(-N.z, N.x)), R.y) / incidence;
+      vec2 opening = vec2(min(x1, 1.0) - max(x0, 0.0), y1 - y0) * vec2(bay, fh);
+      vec2 uv = vec2(fx - max(0.0, x0), fy - y0) * vec2(bay, fh);
+      bool ribbon = x0 < 0.0;
+      float curtain = max(glass, camp * step(0.8, y1 - y0) * step(0.9, opening.x / bay));
+      // Project through the reveal. The visible jamb switches sides when
+      // crossing a window. Continuous glass has no masonry between panes.
+      float inset = mix(0.125, 0.02, curtain) * near;
+      uv += ray * inset;
+      vec2 edge = min(uv, opening - uv);
+      vec2 clear = smoothstep(-0.6 * pixel, 0.6 * pixel, edge);
+      float inside = (ribbon ? 1.0 : clear.x) * clear.y;
+      float lip = (1.0 - inside) * m * near;
+      float revealLight = edge.y < edge.x && uv.y < 0.0 ? 0.90 : 0.44;
+      diffuseColor.rgb *= 1.0 - (1.0 - revealLight) * lip;
+      m *= mix(inside, 1.0, far);
+      vec2 w = uv / opening;
+      // Bars are measured in metres and filtered before repeated pane edges.
+      vec3 frameCol = vec3(0.92, 0.91, 0.88);
+      float bars = 0.0;
+      if (stucco + brick + stone > 0.5) {
+        vec2 mid = abs(uv - 0.5 * opening);
+        bars = max(facadeStrip(mid.x, 0.019, pixel.x), facadeStrip(mid.y, 0.034, pixel.y));
+        if (stucco + brick > 0.5) bars = max(bars, facadeStrip(mid.x - 0.25 * opening.x, 0.011, pixel.x) * step(0.5, w.y));
+        if (stone > 0.5) frameCol = vec3(0.30, 0.30, 0.32);
+      } else if (huxley) {
+        bars = facadeStrip(uv.y - 0.5 * opening.y, 0.032, pixel.y);
+        frameCol = vCol3;
+      } else if (conc + camp + glass > 0.5) {
+        float count = conc > 0.5 ? 3.0 : camp > 0.5 ? 1.0 + vFac2.x : 1.0;
+        if (campGround > 0.5 && campGround < 1.5) count = 4.0;
+        if (campTop > 0.5 && tMode > 1.5) count = max(count, 2.0);
+        float centre = glass > 0.5 ? 0.5 : 0.74;
+        float dist = abs(fract(w.x * count + 0.5) - 0.5) * opening.x / count;
+        bars = facadeStrip(dist, count < 1.5 ? 0.011 : 0.024, pixel.x);
+        if (count > 1.5 || glass > 0.5) bars = max(bars, facadeStrip(uv.y - centre * opening.y, 0.026, pixel.y));
+        frameCol = camp > 0.5 ? vCol3 : vec3(0.25, 0.28, 0.30);
+      }
+      float rim = facadeStrip(edge.y - 0.018, 0.018, pixel.y);
+      if (!ribbon) rim = max(rim, facadeStrip(edge.x - 0.018, 0.018, pixel.x));
+      bars = max(rim, bars) * near;
+      float shadow = mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.18, ribbon ? edge.y : min(edge.x, edge.y)), near);
+      diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * (0.76 + 0.24 * shadow), m * bars);
+      float pane = m * (1.0 - bars);
+      float seed = winHash(vec3(level + 7.1, col + 3.3, floor(vTop * 7.0)));
+      float occupied = mix(1.0 - step(0.34, winHash(vec3(level, col, floor(vTop * 4.0) + 11.0))), 0.34, far);
+      float shade = fract(seed * 13.7);
+      float blindLine = opening.y * (0.13 + shade * 1.95);
+      float blind = (1.0 - step(0.41, shade)) * smoothstep(blindLine - pixel.y, blindLine + pixel.y, uv.y) * near;
+      float blinds = 1.0;
+      float bounce = 0.21 + 0.55 * clamp(w.y, 0.0, 1.0);
+#ifndef FACADE_LOW
+      blinds += 0.22 * sin(uv.y * 125.6637) * (1.0 - smoothstep(0.008, 0.026, pixel.y));
+      float bays = bay < 2.1 ? 2.0 : 1.0;
+      vec2 roomSize = vec2(bays * bay, fh);
+      vec2 p = vec2(fract(tx / bays), fy) * roomSize;
+      bounce = roomLight(p, roomSize, ray, seed, footprint * 2.0, occupied);
+#endif
+      bounce = mix(bounce, 0.47, far);
+      float variation = mix(0.65 + 0.75 * fract(seed * 7.13), 1.0, far);
+      vec3 room = uWinColor * bounce * variation;
+      room = mix(room, vec3(0.17, 0.168, 0.148) * blinds, blind);
+      diffuseColor.rgb = mix(diffuseColor.rgb, room * shadow, pane);
+
+      // Transmission of room lights and reflection of the street share the
+      // same frame mask. Occupied rooms still catch daylight on the glass.
+      vec3 lamp = seed < 0.45 ? uLitColor : seed < 0.8 ? vec3(1.0, 0.9, 0.74) : vec3(0.84, 0.9, 1.0);
+      lamp *= variation * occupied * mix(bounce, 0.52 * blinds, blind) * (0.048 + 1.54 * uNight);
+      vec3 reflected = streetReflection(ray, incidence, near, footprint);
+      vec3 tint = mix(vec3(0.80, 0.91, 1.0), vec3(0.66, 0.96, 0.91), curtain);
+      float fresnel = pow(1.0 - incidence, 4.0);
+      float glint = pow(max(dot(R, uSunDir), 0.0), 420.0) * uSunAmt;
+      float reflectance = mix(0.20 + 0.10 * curtain, 0.87, fresnel);
+      reflected *= tint * reflectance * (1.0 + 0.33 * (seed - 0.5) * near);
+      totalEmissiveRadiance += pane * shadow * (lamp + reflected + uSunCol * glint * 3.8);
     }
-    totalEmissiveRadiance += lc * winLit * uNight * 1.5 * b * g;
-  }
-  if (winMask > 0.001) {
-    // glass reflects the sky (more at grazing angles) and catches the sun
-    vec3 V = normalize(vViewPosition);
-    vec3 N = normalize(normal);
-    vec3 R = normalize((vec4(reflect(-V, N), 0.0) * viewMatrix).xyz);
-    float fres = 0.06 + 0.94 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
-    vec3 sky = R.y > 0.0 ? mix(uSkyHorizon, uSkyTop, pow(R.y, 0.55)) : uSkyHorizon * 0.45;
-    float glint = pow(max(dot(R, normalize(uSunDir)), 0.0), 350.0) * uSunAmt;
-    vec3 refl = sky * mix(0.22, 0.85, fres) + uSunCol * glint * 5.0;
-    totalEmissiveRadiance += refl * winMask * mix(0.6, 0.9, winGlass) * (1.0 - winLit * uNight);
   }`);
   };
-  m.customProgramCacheKey = () => `imperial-buildings-v4-${low ? 'low' : 'full'}`;
+  m.customProgramCacheKey = () => `imperial-buildings-v5-${low ? 'low' : 'full'}`;
   return m;
 }
 
@@ -415,7 +546,9 @@ export class BuildingBuilder {
   useSpec(spec) {
     this.spec = spec;
     this.curA = spec ? [spec.bay || 3, spec.ww ?? 0.5, spec.y0 ?? 0.3, spec.y1 ?? 0.85] : [3, 0.5, 0.3, 0.85];
-    this.curB = spec ? [spec.mul || 0, spec.gm || 0, spec.tm || 0, spec.pm || 0] : [0, 0, 0, 0];
+    // Mode 5 is the Queen's Gate grid. Its single horizontal rail leaves
+    // the mullion count available for the number of complete bays per edge.
+    this.curB = spec ? [spec.mul || 0, spec.gm || 0, spec.tm || 0, spec.name === 'Huxley Building' ? 5 : spec.pm || 0] : [0, 0, 0, 0];
     this.curC = spec && spec.c2 ? rgb(spec.c2) : [0.8, 0.8, 0.8];
     this.curF = spec && spec.fc ? rgb(spec.fc) : [0.19, 0.2, 0.21];
   }
@@ -453,9 +586,10 @@ export class BuildingBuilder {
       flip = down ? ny > 0 : ny < 0;
     }
     if (flip) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
-    this.v(a[0], a[1], a[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
-    this.v(b[0], b[1], b[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
-    this.v(c[0], c[1], c[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
+    // Planar metric coordinates keep the grain continuous over roof triangles.
+    this.v(a[0], a[1], a[2], nx, ny, nz, col, a[0], a[2], 0, 0, 0);
+    this.v(b[0], b[1], b[2], nx, ny, nz, col, b[0], b[2], 0, 0, 0);
+    this.v(c[0], c[1], c[2], nx, ny, nz, col, c[0], c[2], 0, 0, 0);
   }
 
   /** Vertical walls around a ring. Outer rings have positive area, so the outward normal is (dz, -dx).
@@ -478,6 +612,7 @@ export class BuildingBuilder {
       if (L < 0.05) continue;
       const nx = dz / L, nz = -dx / L;
       const u0 = -((L % bay) / 2), u1 = u0 + L;
+      if (this.curB[3] === 5) this.curB[0] = Math.floor(L / bay);
       let s = L < 1.2 ? 0 : style;
       let eb = cb, et = ct;
       if (blank && L < blank) { // a blank end wall (no windows), in its own colour when given

@@ -8,14 +8,14 @@
 import * as THREE from 'three';
 import { part, mergeParts, BOX, CYL, ringArea } from './geom.js';
 
-const STONE = '#e4ddcf';
-const STONE_LIGHT = '#ede8dd';
-const STONE_DARK = '#cfc6b4';
+const STONE = '#e1d7c5';
+const STONE_LIGHT = '#efe7d7';
+const STONE_DARK = '#bfb4a0';
 const PAVING = '#d2ccc0';
-const BRICK = '#a9543c';
-const COPPER = '#7cb39d';
-const COPPER_DARK = '#5f9481';
-const GOLD = '#c9a54a';
+const BRICK = '#ad6047';
+const COPPER = '#c07c57';
+const COPPER_DARK = '#874b37';
+const GOLD = '#edc064';
 const DARK = '#29292e';
 const WOOD = '#5b3a22';
 const IRON = '#26272b';
@@ -28,11 +28,28 @@ const ARCH_HEAD = new THREE.CylinderGeometry(1, 1, 1, 14, 1, false, Math.PI / 2,
 const ARCH_MOULD = new THREE.TorusGeometry(1, 0.08, 4, 14, Math.PI);
 
 // ---------------------------------------------------------------- joints drawn by the shader
-const JOINTS = /* glsl */ `
+const STONE_NOISE = /* glsl */ `
 varying vec3 vLp;
 varying vec3 vLn;
-float jointLine(float d, float w, float px) { return 1.0 - smoothstep(w, w + px * 1.5, d); }
+float mineral(vec2 cell) {
+  vec3 h = fract(cell.xyx * vec3(.1031, .11369, .13787));
+  h += dot(h, h.yzx + 19.19);
+  return fract((h.x + h.y) * h.z);
+}
+float mottling(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mineral(i), mineral(i + vec2(1,0)), f.x),
+             mix(mineral(i + vec2(0,1)), mineral(i + vec2(1,1)), f.x), f.y);
+}
 `;
+
+function localCoordinates(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vLp;\nvarying vec3 vLn;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLp = transformed;\n  vLn = objectNormal;');
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${STONE_NOISE}`);
+}
 
 /** A vertex-coloured material that draws brick courses (or, with brick false, stone blocks) in model space. */
 export function masonryMaterial(brick, key) {
@@ -44,11 +61,8 @@ export function masonryMaterial(brick, key) {
 
 function stoneShader(brick) {
   return (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLp;\nvarying vec3 vLn;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLp = transformed;\n  vLn = objectNormal;');
+    localCoordinates(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${JOINTS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 n = normalize(vLn);
@@ -61,20 +75,49 @@ function stoneShader(brick) {
     float row = floor(b / ch);
     float aa = a + mod(row, 2.0) * cw * 0.5;
     float col = floor(aa / cw);
-    float jb = abs(fract(b / ch + 0.5) - 0.5) * ch;
-    float ja = abs(fract(aa / cw + 0.5) - 0.5) * cw;
-    float px = max(length(fwidth(vLp)), 1e-4);
-    float w = ${brick ? '0.006' : '0.006'};
-    float line = max(jointLine(jb, w, px), jointLine(ja, w, px));
-    float vis = 1.0 - smoothstep(w * 1.5, w * 8.0, px);
-    float h = fract(sin(dot(vec2(row, col), vec2(12.9898, 78.233))) * 43758.5453);
+    vec2 dist = (fract(vec2(aa / cw, b / ch) + 0.5) - 0.5) * vec2(cw,ch);
+    float px = max(length(fwidth(vLp)) * .7, 1e-4);
+    float w = ${brick ? '.005' : '.007'};
+    // Integrate across the pixel footprint so mortar tapers away in the distance.
+    float edge = min(abs(dist.x), abs(dist.y));
+    float line = clamp((w + .5 * px - edge) / px, 0., min(1., 2. * w / px));
+    float vis = 1.0 - smoothstep(ch * .35, ch, px);
+    float h = (mineral(vec2(row, col)) - .5) * vis;
     ${brick
-      ? 'diffuseColor.rgb *= 0.86 + 0.22 * h;\n    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.5, 0.43), line * vis * 0.85);'
-      : 'diffuseColor.rgb *= 0.95 + 0.07 * h;\n    diffuseColor.rgb *= 1.0 - 0.3 * line * vis;'}
-    // a little soot under the ledges and low down, as Portland stone weathers
-    diffuseColor.rgb *= 0.9 + 0.1 * smoothstep(-1.0, 6.0, vLp.y);
+      ? 'diffuseColor.rgb *= 1.0 + vec3(.34,.42,.52) * h;\n    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.49,.405,.31), line * vis * .75);'
+      : 'diffuseColor.rgb *= 1.0 + vec3(.115,.14,.175) * h;\n    diffuseColor.rgb *= 1.0 - .46 * line * vis;'}
+    // Mineral grain, rain streaks on vertical faces and darker sheltered soffits.
+    vec2 uv = vec2(a,b);
+    float wash = mottling(uv * (level ? vec2(1.2) : vec2(2.5,.29)));
+    float sand = (mottling(uv * 53.) - .5) * (1. - smoothstep(.01,.045,px));
+    float broad = mottling(uv * .39);
+    diffuseColor.rgb *= .866 + .14 * broad + .1 * wash + .16 * sand;
+    diffuseColor.rgb *= (.82 + .18 * smoothstep(-1., 4., vLp.y)) * (1. - .22 * max(-n.y, 0.));
   }`);
   };
+}
+
+// Newly re-sheeted copper. Thin standing seams divide the eight larger ribs.
+function copperMaterial() {
+  const m = new THREE.MeshPhongMaterial({ vertexColors: true, specular: '#e9b58c', shininess: 26 });
+  m.onBeforeCompile = (shader) => {
+    localCoordinates(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    {
+      float radius = length(vLp.xz);
+      float a = atan(vLp.z, vLp.x + 1e-6) / (2. * PI);
+      vec2 sheet = vec2(a * 48., vLp.y * .8);
+      float seamDist = abs(fract(sheet.x + .5) - .5) * radius * (2. * PI / 48.);
+      float px = max(.001, length(fwidth(vLp)));
+      float seam = clamp((.013 + .5 * px - seamDist) / px, 0., min(1., .026 / px));
+      float roll = mineral(floor(sheet)) - .5;
+      float patina = mottling(sheet * vec2(2.6,.6)) - .5;
+      float panels = smoothstep(2., 2.5, radius) * (1. - smoothstep(.35, .75, px));
+      diffuseColor.rgb *= 1. + panels * (vec3(.14,.23,.27) * roll + .16 * patina - .42 * seam);
+    }`);
+  };
+  m.customProgramCacheKey = () => 'tower-copper-v1';
+  return m;
 }
 
 /** Queen's Tower and its terraces. Returns a group in world space; adds walkable steps, the gallery and colliders. */
@@ -95,7 +138,7 @@ export function buildQueensTower(L, world) {
   const low = Math.min(P, lawn.s, lawn.e, lawn.w, g0) - 0.5;
   const H = (h) => g0 + h; // a height on the tower, from its foot
 
-  const stone = [], brick = [], plain = [], glow = [];
+  const stone = [], brick = [], plain = [], glow = [], copper = [];
   const box = (arr, hex, x, y, z, sx, sy, sz, ry = 0) => arr.push(part(BOX, hex, { x, y, z, sx, sy, sz, ry }));
   // on face k (0 south, 1 east, 2 north, 3 west) of a square of half-size hs: u along it, d out from it
   const face = (k, hs, u, d) => {
@@ -104,28 +147,61 @@ export function buildQueensTower(L, world) {
   };
   const fbox = (arr, hex, k, hs, u, y, d, w, h, t) => arr.push(part(BOX, hex, { ...face(k, hs, u, d), y, sx: w, sy: h, sz: t }));
   const ring4 = (arr, hex, half, y0, y1) => box(arr, hex, 0, (y0 + y1) / 2, 0, half * 2, y1 - y0, half * 2);
-  /** A dark arched opening (y0 to the crown at y1) with a stone moulding round its head. */
-  const arch = (k, hs, u, y0, y1, w, mould = true) => {
+  // Cut round-headed openings in the full thickness of each wall. Opposite
+  // pairs meet at butt joints, so the returns don't flicker in oblique views.
+  const arcade = (hs, foot, top, depth, bays) => {
+    ring4(plain, DARK, hs - depth, foot, top);
+    for (let k = 0; k < 4; k++) {
+      const half = hs - (k % 2) * depth;
+      const profile = new THREE.Shape();
+      profile.moveTo(-half, 0);
+      for (const [u, crown, w] of bays(k)) {
+        const r = w / 2, spring = crown - r - foot;
+        profile.lineTo(u - r, 0);
+        profile.lineTo(u - r, spring);
+        profile.absarc(u, spring, r, Math.PI, 0, true);
+        profile.lineTo(u + r, 0);
+      }
+      profile.lineTo(half, 0);
+      profile.lineTo(half, top - foot);
+      profile.lineTo(-half, top - foot);
+      profile.closePath();
+      const wall = new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled:false, curveSegments:10 });
+      stone.push(part(wall, STONE, { ...face(k, hs, 0, -depth), y:foot }));
+      wall.dispose();
+    }
+  };
+  const arch = (k, hs, u, y0, y1, w, depth = 0) => {
     const r = w / 2, ys = y1 - r;
-    fbox(plain, DARK, k, hs, u, (y0 + ys) / 2, 0.01, w, ys - y0, 0.04);
-    plain.push(part(ARCH_HEAD, DARK, { ...face(k, hs, u, 0.01), y: ys, sx: r, sy: r, sz: 0.04 }));
-    if (mould) {
-      stone.push(part(ARCH_MOULD, STONE_LIGHT, { ...face(k, hs, u, 0.05), y: ys, sx: r + 0.08, sy: r + 0.08, sz: 1 }));
-      for (const sd of [-1, 1]) fbox(stone, STONE_LIGHT, k, hs, u + sd * (r + 0.08), (y0 + ys) / 2, 0.05, 0.16, ys - y0, 0.1);
+    if (!depth) {
+      fbox(plain, DARK, k, hs, u, (y0 + ys) / 2, 0.01, w, ys - y0, 0.04);
+      plain.push(part(ARCH_HEAD, DARK, { ...face(k, hs, u, 0.01), y:ys, sx:r, sy:r, sz:.04 }));
+    }
+    stone.push(part(ARCH_MOULD, STONE_LIGHT, { ...face(k, hs, u, 0.05), y: ys, sx: r + 0.08, sy: r + 0.08, sz: 1 }));
+    for (const sd of [-1, 1]) {
+      fbox(stone, STONE_LIGHT, k, hs, u + sd * (r + 0.08), (y0 + ys) / 2, 0.05, 0.16, ys - y0, 0.1);
+      if (depth) {
+        fbox(stone, STONE_LIGHT, k, hs, u + sd * (r + .16), ys, .09, .37, .16, .28);
+        fbox(stone, STONE_DARK, k, hs, u + sd * (r + .04), (y0+ys)/2, -.04, .12, ys-y0, .15);
+      }
     }
   };
   // Each reveal has its own glass, transom, round head and projecting sill.
-  const windowArch = (k, hs, u, foot, crown, w) => {
-    arch(k, hs, u, foot, crown, w);
+  const windowArch = (k, hs, u, foot, crown, w, depth) => {
+    arch(k, hs, u, foot, crown, w, depth);
     const r = w/2, spring = crown-r, h = spring-foot;
-    const trim = '#857e72', pane = '#475160';
-    plain.push(part(ARCH_HEAD, pane, { ...face(k, hs, u, .044), y:spring, sx:r*.96, sy:r*.96, sz:.02 }));
-    fbox(plain, pane, k, hs, u, foot+h/2, .044, w-.08, h, .02);
+    const trim = '#998f7e', pane = '#526072', back = hs - depth;
+    plain.push(part(ARCH_HEAD, pane, { ...face(k, back, u, .044), y:spring, sx:r*.96, sy:r*.96, sz:.02 }));
+    fbox(plain, pane, k, back, u, foot+h/2, .044, w-.08, h, .02);
+    // Steely skylight in the top panes, darker reflected buildings lower down.
+    for (let j=0; j<4; j++) {
+      fbox(plain, ['#343b40', '#3a444b', '#41505a', '#465562'][j], k, back, u, foot+(j+.5)*h/5, .055, w-.08, h/5, .008);
+    }
     for (const dx of [-.25,0,.25]) {
       const height = h + Math.sqrt(r*r - (w*dx)**2);
-      fbox(plain, trim, k, hs, u+w*dx, foot+height/2, .068, dx ? .034 : .078, height, .036);
+      fbox(plain, trim, k, back, u+w*dx, foot+height/2, .068, dx ? .034 : .078, height, .036);
     }
-    for (let j=1;j<=5;j++) fbox(plain, trim, k, hs, u, foot+j*h/5, .075, w, j===5 ? .1 : .038, .041);
+    for (let j=1;j<=5;j++) fbox(plain, trim, k, back, u, foot+j*h/5, .075, w, j===5 ? .1 : .038, .041);
     fbox(stone, STONE_LIGHT, k, hs, u, foot-.1, .1, w+.52, .19, .38);
     fbox(stone, STONE_DARK, k, hs, u, foot-.25, .06, w+.31, .1, .24);
     fbox(stone, STONE_LIGHT, k, hs, u, crown+.07, .14, .26, .32, .29);
@@ -195,7 +271,11 @@ export function buildQueensTower(L, world) {
 
   // ------------------------------------------------ the base: what is left of the Imperial Institute's centre
   const R = H(11.4); // its roof terrace, at the foot of the shaft
-  ring4(stone, STONE, PS, low, R - 0.8);
+  const sill = D+4.39, crown = R-1.27, recess = .39;
+  ring4(stone, STONE, PS, low, sill);
+  arcade(PS, sill, R-.8, recess, k => k === 2
+    ? [[-4.65,crown,1.7], [4.65,crown,1.7]]
+    : [[-4.65,crown,1.7], [0,crown,2.3], [4.65,crown,1.7]]);
   ring4(stone, STONE_DARK, PS + 0.15, D - 0.05, D + 0.27); // plinth course
   for (let k = 0; k < 4; k++) {
     for (const sd of [-1, 1]) {
@@ -208,7 +288,7 @@ export function buildQueensTower(L, world) {
       for (const [y,w,h,d] of [[.21,1.15,.28,.39],[.42,1.03,.15,.34],[1.97,1.04,.15,.34],[3.5,1.13,.22,.41]]) {
         fbox(stone, STONE_LIGHT, k, PS, sd*2.4, D+y, .07, w,h,d);
       }
-      windowArch(k, PS+.05, u, D+4.39, R-1.27, 1.7);
+      windowArch(k, PS, u, sill, crown, 1.7, recess);
       // Stop the brick courses at the reveals.
       for (const [offset,width] of [[-.02,1.4],[3.47,.5],[6.05,.72],[7.39,1.54]]) {
         if (offset < 0 && k!==2) continue;
@@ -221,7 +301,7 @@ export function buildQueensTower(L, world) {
     if (k !== 2) {
       fbox(brick, BRICK, k, PS, 0, D+1.06, .014, 3.6, 1.61, .11);
       fbox(stone, STONE_LIGHT, k, PS, 0, D+1.91, .08, 3.77, .13, .23);
-      windowArch(k, PS+.05, 0, D+4.39, R-1.27, 2.3);
+      windowArch(k, PS, 0, sill, crown, 2.3, recess);
     }
   }
   corbels(PS + 0.1, R - 0.35, 0.22, 0.4, 0.5);
@@ -245,87 +325,161 @@ export function buildQueensTower(L, world) {
   for (const sd of [-1, 1]) fbox(stone, STONE_LIGHT, 2, PS, sd * 1.32, D + 1.7, 0.1, 0.44, 3.4, 0.2);
   fbox(stone, STONE_LIGHT, 2, PS, 0, D + 3.45, 0.12, 3.1, 0.5, 0.24);
   for (const sd of [-1, 1]) {
-    fbox(plain, IRON, 2, PS, sd * 2.38, D + 2.61, 0.4, 0.36, 0.55, 0.36);
-    fbox(glow, '#fff1c8', 2, PS, sd * 2.38, D + 2.61, 0.4, 0.26, 0.4, 0.38);
-    fbox(plain, IRON, 2, PS, sd * 2.38, D + 3.0, 0.25, 0.08, 0.08, 0.4);
+    // Iron wall brackets, tapered panes and pyramidal hoods.
+    const u = sd * 2.38, lamp = face(2, PS, u, .53);
+    fbox(plain, IRON, 2, PS, u, D + 2.81, .21, .12, .44, .12);
+    fbox(plain, IRON, 2, PS, u, D + 3.0, .38, .055, .055, .38);
+    for (const [y,rt,rb,h] of [[2.32,.15,.028,.11],[2.39,.18,.18,.055],[2.82,.225,.225,.063],[2.91,.03,.23,.14]]) {
+      plain.push(part(CYL(rt,rb,h,6), IRON, { ...lamp, y:D+y }));
+    }
+    glow.push(part(CYL(.202,.156,.41,6), '#fff0c9', { ...lamp, y:D+2.6 }));
+    for (let j=0;j<6;j++) {
+      const a = j*Math.PI/3;
+      const end = (r,y) => new THREE.Vector3(lamp.x+r*Math.sin(a), y, lamp.z+r*Math.cos(a));
+      plain.push(segment(IRON, end(.16,2.39), end(.206,2.82), .025, D));
+    }
   }
 
   // ------------------------------------------------ the shaft
   const SH = 6.2, S0 = R, S1 = H(53);
-  ring4(stone, STONE, SH, S0 - 0.2, S1);
+  ring4(stone, STONE, SH, S0 - .2, S0 + .3);
+  arcade(SH, S0 + .3, S0 + 5.6, .52, () => [[0, S0+5.2, 2.6]]);
+  ring4(stone, STONE, SH, S0 + 5.6, S1);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(stone, STONE_LIGHT, sx * (SH - 0.5), (S0 + S1) / 2, sz * (SH - 0.5), 1.6, S1 - S0, 1.6);
   for (let k = 0; k < 4; k++) {
-    for (const u of [-1.75, 1.75]) fbox(stone, STONE_LIGHT, k, SH, u, (S0 + 5.6 + S1) / 2, 0.03, 0.36, S1 - S0 - 5.6, 0.1); // panel strips
-    windowArch(k, SH, 0, S0 + 0.3, S0 + 5.2, 2.6);                                                                            // arch at its foot
+    const panelMid = (S0 + 5.6 + S1) / 2, panelH = S1 - S0 - 5.6;
+    for (const sd of [-1, 1]) {
+      fbox(stone, STONE_DARK, k, SH, sd*1.75, panelMid, .025, .58, panelH, .09);
+      fbox(stone, STONE_LIGHT, k, SH, sd*1.75, panelMid, .09, .37, panelH, .16);
+      fbox(stone, STONE_DARK, k, SH, sd*4.85, panelMid, .05, .2, panelH, .19);
+      fbox(stone, STONE_LIGHT, k, SH, sd*4.97, panelMid, .1, .16, panelH, .27);
+    }
+    windowArch(k, SH, 0, S0 + 0.3, S0 + 5.2, 2.6, .52);
     for (const y of [H(33.5), H(43.5)]) {                                                                             // small windows
       arch(k, SH, 0, y, y + 2.1, 0.8);
       fbox(stone, STONE_LIGHT, k, SH, 0, y - 0.12, 0.08, 1.3, 0.14, 0.2);
       fbox(stone, STONE_LIGHT, k, SH, 0, y + 2.45, 0.1, 1.4, 0.18, 0.24);
     }
   }
-  for (const y of [S0 + 5.7, H(21), H(30.5), H(40), H(48), H(50.6)]) ring4(brick, BRICK, SH + 0.32, y, y + 0.26); // red bands
+  // The brick bands follow the relief of the stone piers.
+  for (const y of [S0 + 5.7, H(21), H(30.5), H(40), H(48), H(50.6)]) {
+    for (let k = 0; k < 4; k++) {
+      fbox(brick, BRICK, k, SH, 0, y+.12, 0, 9.94, .24, .06);
+      for (const sd of [-1,1]) {
+        fbox(brick, BRICK, k, SH, sd*1.75, y+.12, .08, .48, .24, .23);
+        fbox(brick, BRICK, k, SH, sd*5.70, y+.12, .13, 1.64, .24, .38);
+      }
+    }
+  }
   // ------------------------------------------------ cornice, belfry and gallery
+  ring4(stone, STONE_DARK, SH + .35, H(52.29), H(52.45));
+  ring4(stone, STONE_LIGHT, SH + .5, H(52.45), H(52.76));
+  ring4(stone, STONE_DARK, SH + .29, H(52.76), H(53.65));
   corbels(SH + 0.3, H(53.3), 0.7, 0.6);
   ring4(stone, STONE_LIGHT, SH + 0.95, H(53.65), H(54.15));
+  ring4(stone, STONE_DARK, SH + 1, H(53.92), H(54.03));
   for (let k = 0; k < 4; k++) balustrade(k, SH + 0.7, -SH - 0.5, SH + 0.5, H(54.15), 0.9);
   const B = 5.6; // the belfry's half width, between the turrets
-  ring4(stone, STONE, B, H(54.1), H(64.6));
+  const bellFoot = H(55.76), bellCrown = H(62.4), bellR = 1.09;
+  const bells = [-1.61, 1.61];
+  ring4(stone, STONE, B, H(54.1), bellFoot);
+  arcade(B, bellFoot, H(64.6), .84, () => bells.map(u => [u, bellCrown, bellR*2]));
   for (let k = 0; k < 4; k++) {
-    for (const u of [-1.55, 1.55]) arch(k, B, u, H(56.0), H(62.4), 1.7);
-    stone.push(part(CYL(0.17, 0.2, 4.6, 8), STONE_LIGHT, { ...face(k, B, 0, 0.1), y: H(58.3) }));
+    for (const u of bells) {
+      arch(k, B, u, bellFoot, bellCrown, bellR*2, .84);
+      // Wooden louvres continue up into the curved heads, behind the stone returns.
+      for (let j=0; j<24; j++) {
+        const y = bellFoot + (j+.5)*.275, rise = Math.max(0, y-bellCrown+bellR);
+        const span = 2 * Math.sqrt(bellR*bellR - rise*rise);
+        const slat = part(BOX, ['#655247','#5f4f42','#6a584a'][j%3], { sx:span, sy:.095, sz:.37 });
+        const p = face(k, B, u, -.58);
+        slat.rotateX(.52).rotateY(p.ry).translate(p.x, y, p.z);
+        plain.push(slat);
+      }
+      fbox(plain, '#40352d', k, B, u, (bellFoot+bellCrown)/2, -.39, .083, bellCrown-bellFoot, .072);
+      fbox(stone, STONE_LIGHT, k, B, u, bellCrown+.1, .14, .35, .56, .3);
+      fbox(stone, STONE_LIGHT, k, B, u, bellFoot-.14, .15, 2.72, .28, .34);
+    }
+    for (const u of [-3.2,0,3.2]) {
+      stone.push(part(CYL(.223,.274,5.25,12), STONE_LIGHT, { ...face(k,B,u,.15), y:H(58.5) }));
+      for (const [y,w,h] of [[55.9,.78,.34],[56.15,.67,.16],[61.06,.66,.19],[61.27,.89,.24]]) {
+        fbox(stone, STONE_LIGHT, k, B, u, H(y), .13, w, h, w*.83);
+      }
+    }
     for (const y of [H(55.0), H(63.3)]) fbox(brick, BRICK, k, B, 0, y, 0.02, B * 2 - 2.2, 0.24, 0.08);
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * B, z = sz * B;
     stone.push(part(CYL(1.35, 1.35, H(70.2) - H(53), 8), STONE, { x, z, y: (H(53) + H(70.2)) / 2 }));
     for (let y = H(55.4); y < H(69.6); y += 0.95) brick.push(part(CYL(1.37, 1.37, 0.24, 8), BRICK, { x, z, y }));
+    for (const y of [54.25, 63.92, 66.82, 69.88]) {
+      stone.push(part(CYL(1.5,1.37,.21,8), STONE_LIGHT, { x, z, y:H(y) }));
+      stone.push(part(CYL(1.41,1.4,.1,8), STONE_DARK, { x, z, y:H(y+.14) }));
+    }
     // a small domed cupola on columns on top of each turret
     stone.push(part(CYL(1.5, 1.45, 0.3, 8), STONE_LIGHT, { x, z, y: H(70.35) }));
     for (let j = 0; j < 6; j++) {
       const a = (j / 6) * Math.PI * 2;
       stone.push(part(CYL(0.1, 0.12, 1.9, 6), STONE_LIGHT, { x: x + Math.cos(a) * 0.95, z: z + Math.sin(a) * 0.95, y: H(71.45) }));
     }
-    plain.push(part(CYL(0.75, 0.75, 1.9, 8), DARK, { x, z, y: H(71.45) }));
     stone.push(part(CYL(1.2, 1.2, 0.25, 8), STONE_LIGHT, { x, z, y: H(72.5) }));
     stone.push(part(HEMI, STONE_LIGHT, { x, z, y: H(72.6), sx: 1.1, sy: 1.1, sz: 1.1 }));
     stone.push(part(SPHERE, STONE_LIGHT, { x, z, y: H(73.9), sx: 0.22, sy: 0.22, sz: 0.22 }));
     stone.push(part(CYL(0.03, 0.07, 0.8, 5), STONE_LIGHT, { x, z, y: H(74.4) }));
   }
-  corbels(B, H(64.85), 0.55, 0.9);
+  ring4(stone, STONE_DARK, B+.08, H(64), H(65.35));
+  ring4(stone, STONE_LIGHT, B+.43, H(64.18), H(64.54));
+  corbels(B, H(64.91), .77, 1.25);
+  ring4(stone, STONE_DARK, SH + .64, H(65.24), H(65.45));
   ring4(stone, STONE_LIGHT, SH + 0.95, H(65.3), H(65.9));                         // the gallery's floor
   for (let k = 0; k < 4; k++) {
     for (const [u0, u1] of [[-SH + 0.6, SH - 0.6]]) balustrade(k, SH + 0.7, u0, u1, H(65.9), 1.05);
   }
   // the drum: a large arch on each side under a band with the inscription, then the dome
   const DR = 4.6;
-  ring4(stone, STONE, DR, H(64.6), H(72.4));
+  ring4(stone, STONE, DR, H(64.6), H(66.3));
+  arcade(DR, H(66.3), H(72.4), .64, () => [[0, H(70.7), 2.5]]);
   for (let k = 0; k < 4; k++) {
-    arch(k, DR, 0, H(66.3), H(70.7), 2.5);
+    windowArch(k, DR, 0, H(66.3), H(70.7), 2.5, .64);
     fbox(stone, STONE_LIGHT, k, DR, 0, H(71.0), 0.2, 3.6, 0.22, 0.5);             // hood over the arch
     fbox(plain, '#bdb3a0', k, DR, 0, H(71.6), 0.02, DR * 2 - 1.0, 0.5, 0.04);     // inscription band
-    for (const sd of [-1, 1]) fbox(brick, BRICK, k, DR, sd * 3.2, H(68.5), 0.01, 0.7, 0.22, 0.06);
+    for (const sd of [-1, 1]) {
+      fbox(stone, STONE_LIGHT, k, DR, sd*2.15, H(68.5), .05, .48, 5, .19);
+      for (const y of [66.36, 69.45, 70.84]) fbox(stone, STONE_LIGHT, k, DR, sd*2.15, H(y), .085, .74, .26, .23);
+      for (const y of [67.6,68.55,69.5]) fbox(brick, BRICK, k, DR, sd * 3.4, H(y), .01, 1.97, .22, .06);
+    }
   }
-  stone.push(part(CYL(4.95, 5.05, 0.5, 24), STONE_LIGHT, { y: H(72.65) }));
-  plain.push(part(HEMI, COPPER, { y: H(72.9), sx: 4.75, sy: 7.0, sz: 4.75 }));
+  ring4(stone, STONE_LIGHT, DR+.22, H(72.04), H(72.32));
+  ring4(stone, STONE_DARK, DR+.26, H(72.32), H(72.45));
+  stone.push(part(CYL(4.95, 5.05, .5, 40), STONE_LIGHT, { y: H(72.65) }));
+  copper.push(part(CYL(4.94,5.1,.19,48), COPPER_DARK, { y:H(72.93) }));
+  const dome = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI*2, 0, Math.PI/2);
+  copper.push(part(dome, COPPER, { y: H(72.9), sx: 4.75, sy: 7.0, sz: 4.75 }));
+  dome.dispose();
   // ribs over the dome
   for (let j = 0; j < 8; j++) {
     const a = (j / 8) * Math.PI * 2 + Math.PI / 8;
-    for (let t = 0; t < 6; t++) {
-      const p0 = ribPoint(a, t / 6), p1 = ribPoint(a, (t + 1) / 6);
-      plain.push(segment(COPPER_DARK, p0, p1, 0.11, H(72.9)));
+    for (let t = 0; t < 13; t++) {
+      const p0 = ribPoint(a, t / 16), p1 = ribPoint(a, (t + 1) / 16);
+      copper.push(segment(COPPER_DARK, p0, p1, .13, H(72.9)));
     }
   }
-  // the lantern: copper columns round a dark core, a small dome and the gilded finial
-  plain.push(part(CYL(1.7, 1.8, 0.45, 16), COPPER_DARK, { y: H(79.95) }));
-  plain.push(part(CYL(1.05, 1.05, 2.6, 12), DARK, { y: H(81.45) }));
+  // The open lantern, moulded copper cornice and regilded finial.
+  for (const [y,rt,rb,h,col] of [
+    [79.55,1.87,1.72,.31,COPPER], [79.79,1.68,1.87,.18,COPPER_DARK],
+    [80,1.69,1.67,.28,COPPER], [80.2,1.78,1.7,.14,COPPER_DARK],
+    [82.76,1.76,1.63,.22,COPPER], [82.95,1.86,1.76,.18,COPPER_DARK],
+    [83.1,1.59,1.86,.17,COPPER], [84.96,.29,.49,.22,COPPER_DARK],
+    [85.74,.14,.24,.28,GOLD], [86.35,.05,.14,2.3,GOLD],
+  ]) copper.push(part(CYL(rt,rb,h,24), col, { y:H(y) }));
   for (let j = 0; j < 8; j++) {
     const a = (j / 8) * Math.PI * 2;
-    plain.push(part(CYL(0.09, 0.1, 2.6, 6), COPPER, { x: Math.cos(a) * 1.4, z: Math.sin(a) * 1.4, y: H(81.45) }));
+    const x = Math.cos(a) * 1.4, z = Math.sin(a) * 1.4;
+    copper.push(part(CYL(.112,.144,2.6,8), COPPER, { x,z, y:H(81.45) }));
+    for (const y of [80.37,82.54]) copper.push(part(CYL(.21,.21,.26,8), COPPER_DARK, { x,z, y:H(y) }));
   }
-  plain.push(part(CYL(1.75, 1.65, 0.4, 16), COPPER_DARK, { y: H(82.95) }));
-  plain.push(part(HEMI, COPPER, { y: H(83.15), sx: 1.5, sy: 1.8, sz: 1.5 }));
-  plain.push(part(SPHERE, GOLD, { y: H(85.3), sx: 0.28, sy: 0.28, sz: 0.28 }));
-  plain.push(part(CYL(0.05, 0.14, 2.3, 6), GOLD, { y: H(86.35) }));
+  copper.push(part(HEMI, COPPER, { y: H(83.15), sx: 1.5, sy: 1.8, sz: 1.5 }));
+  copper.push(part(SPHERE, GOLD, { y: H(85.3), sx: .36, sy: .36, sz: .36 }));
 
   // ------------------------------------------------ planted pots by the door
   const shrubs = [];
@@ -342,15 +496,11 @@ export function buildQueensTower(L, world) {
   const group = new THREE.Group();
   group.position.set(L.x, 0, L.z);
   group.rotation.y = th;
-  const stoneMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  stoneMat.onBeforeCompile = stoneShader(false);
-  stoneMat.customProgramCacheKey = () => 'queens-tower-stone-v1';
-  const brickMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  brickMat.onBeforeCompile = stoneShader(true);
-  brickMat.customProgramCacheKey = () => 'queens-tower-brick-v1';
+  const stoneMat = masonryMaterial(false, 'queens-tower-stone-v2');
+  const brickMat = masonryMaterial(true, 'queens-tower-brick-v2');
   const glowMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffd08a', emissiveIntensity: 0 });
   world.nightHooks.push((n) => { glowMat.emissiveIntensity = n * 1.6; });
-  for (const [arr, mat] of [[stone, stoneMat], [brick, brickMat], [plain, new THREE.MeshLambertMaterial({ vertexColors: true })], [glow, glowMat]]) {
+  for (const [arr, mat] of [[stone, stoneMat], [brick, brickMat], [plain, new THREE.MeshLambertMaterial({ vertexColors: true })], [glow, glowMat], [copper, copperMaterial()]]) {
     if (!arr.length) continue;
     const m = new THREE.Mesh(mergeParts(arr), mat);
     m.castShadow = true;

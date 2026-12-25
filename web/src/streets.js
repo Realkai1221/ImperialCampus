@@ -9,6 +9,81 @@ const WHITE = '#efeee9';
 const YELLOW = '#e3bd33';
 const SPHERE = new THREE.SphereGeometry(1, 14, 10);
 
+// Clip a convex polygon to a*x + b*z >= c.
+function clip(ring, a, b, c) {
+  const out = [];
+  if (!ring.length) return out;
+  let [px, pz] = ring[ring.length - 1], prev = a * px + b * pz - c;
+  for (const point of ring) {
+    const [x, z] = point, d = a * x + b * z - c;
+    if (d * prev < 0) {
+      const t = prev / (prev - d);
+      out.push([px + (x - px) * t, pz + (z - pz) * t]);
+    }
+    if (d >= 0) out.push(point);
+    px = x; pz = z; prev = d;
+  }
+  return out;
+}
+
+/** The east side of Exhibition Road crosses a steep bank. Cut the paving along the terrain's
+ *  exact grid lines and diagonals so it stays above the ground even at a sharp change of slope.
+ *  The two carriageways use a shared world-space pattern in surfaces.js. */
+export function paveExhibitionRoad(builder, pts, width, y, colour, { x0, z0, step }) {
+  function emit(poly) {
+    if (poly.length < 3) return;
+    const [ax, az] = poly[0];
+    for (let i = 2; i < poly.length; i++) {
+      const [bx, bz] = poly[i - 1], [cx, cz] = poly[i];
+      if (Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) > 1e-7) {
+        builder.t(ax, az, bx, bz, cx, cz, y, colour);
+      }
+    }
+  }
+  function pave(ring) {
+    const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
+    const left = x0 + Math.floor((Math.min(...xs) - x0) / step) * step;
+    const top = z0 + Math.floor((Math.min(...zs) - z0) / step) * step;
+    const right = Math.max(...xs), bottom = Math.max(...zs);
+    for (let x = left; x < right; x += step) {
+      const strip = clip(clip(ring, 1, 0, x), -1, 0, -x - step);
+      for (let z = top; z < bottom; z += step) {
+        const cell = clip(clip(strip, 0, 1, z), 0, -1, -z - step);
+        if (cell.length < 3) continue;
+        emit(clip(cell, 1, -1, x - z));
+        emit(clip(cell, -1, 1, z - x));
+      }
+    }
+  }
+  const radius = width / 2;
+  function cap(x, z, nx, nz) {
+    pave(Array.from({ length: 8 }, (_, k) => {
+      const c = Math.cos(k * Math.PI / 7), s = Math.sin(k * Math.PI / 7);
+      return [x + nx * c - nz * s, z + nz * c + nx * s];
+    }));
+  }
+  const keep = builder.maxEdge;
+  builder.maxEdge = Infinity; // Each clipped polygon already lies on one terrain plane.
+  let lastNormal;
+  for (let i = 1; i < pts.length; i++) {
+    const [x, z] = pts[i];
+    const [px, pz] = pts[i - 1];
+    const length = Math.hypot(x - px, z - pz);
+    if (length < 0.001) continue;
+    const nx = (pz - z) * radius / length, nz = (x - px) * radius / length;
+    if (lastNormal) {
+      // Only the outside of a bend needs filling. Avoid drawing an entire disc at every join.
+      const [lx, lz] = lastNormal;
+      const sign = Math.sign(lz * nx - lx * nz);
+      if (sign) pave([[px, pz], [px + lx * sign, pz + lz * sign], [px + nx * sign, pz + nz * sign]]);
+    } else cap(px, pz, nx, nz);
+    pave([[px + nx, pz + nz], [x + nx, z + nz], [x - nx, z - nz], [px - nx, pz - nz]]);
+    lastNormal = [nx, nz];
+  }
+  if (lastNormal) cap(...pts[pts.length - 1], -lastNormal[0], -lastNormal[1]);
+  builder.maxEdge = keep;
+}
+
 /** A grid of road centre-line segments, to ask "is this point on another road's carriageway?". */
 export class RoadIndex {
   constructor(roads) {

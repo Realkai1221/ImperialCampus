@@ -6,6 +6,8 @@
 
 Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
+[Compare five in-game views with their Street View references](docs/photography.md). Look for the ribbed half-dome at Mines, the projecting concrete window surrounds at Huxley and the restored copper roof on Queen’s Tower.
+
 ## Try the campus guide
 
 Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 20 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
@@ -28,7 +30,7 @@ The [reconstruction notes](docs/reconstruction.md) include the reference project
 - First visits start at 12:30 with clear skies and summer foliage. Use the clock to choose real London time or a time of day. Settings also offers live weather, seasonal foliage and rain. The simulator remembers your choices.
 - See other students online, with an “on campus now” count. Multiplayer shares movement and outfit choices. There is no chat.
 - Save a photo of the scene or share a guide link. On phones, use the touch controls and add the site to your home screen for full-screen play.
-- Choose High for shadows across the whole view, Medium for nearby shadows or Low for phones. Low keeps the major architectural features while reducing fine detail and switching off live shadows.
+- Choose High for shadows across the whole view and extra shading in window recesses on supported displays, Medium for nearby shadows or Low for phones. Low keeps the major architectural features while reducing fine detail and switching off live shadows.
 
 The site is about 3 MB and runs without a build step.
 
@@ -128,7 +130,9 @@ The colours and window styles of individual buildings are in tables at the top o
 | Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
 | Page, styling, icons, sharing image | `web/index.html`, `web/style.css`, `web/favicon.*`, `web/icon-*.png`, `web/og-image.jpg`, `web/manifest.webmanifest` |
-| Buildings (walls, roofs, domes; facades and windows drawn by a shader) | `web/src/geom.js` |
+| Buildings, room depth, façades and sash reflections | `web/src/geom.js`, `glazing.js` |
+| Depth-based contact shading on High | `web/src/photography.js` |
+| Plane tree bark and trunk profiles | `web/src/planeTrees.js` |
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |

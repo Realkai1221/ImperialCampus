@@ -1,6 +1,7 @@
 // The former South Kensington Post Office. Origin at the pavement corner,
 // X west along Imperial College Road, Z north. See docs/dyson.md for sources.
 import * as THREE from 'three';
+import { roomPane, sashGlass } from './glazing.js';
 import { rgb } from './geom.js';
 import { masonryMaterial } from './queenstower.js';
 
@@ -98,13 +99,13 @@ export function buildDyson(world,data) {
     box(shade,x,y,.085,w+.32,h+.28,.29);
     box(stone,x,y,.145,w+.24,h+.21,.2);
     panel('#635e58',x,y,.252,w+.09,h+.09);
-    panel((Math.round(x+b)%3===0)?'#647b88':'#455864',x,y,.26,w,h,
-      Math.round(x*2+b)%4===0 ? lit : solid);
+    const pane = Math.round(x+b)%3===0 ? '#647b88' : '#455864';
+    panel(roomPane(pane,Math.round(x*2+b)%4===0),x,y,.26,w,h,lit);
     const cols=w<1?2:4,rows=Math.round(h/.39);
     if(arched) {
       arc(shade,x,b+h,.255,w/2,.34,.19);
       arc(stone,x,b+h,.264,w/2,.34,.14);
-      arc('#394e5b',x,b+h,.27,w/2,.34,0);
+      arc(roomPane('#394e5b',false),x,b+h,.27,w/2,.34,0,lit);
       arc(sash,x,b+h,.283,w/2-.045,.295,.045);
       box(trim,x,b+h+.4,.265,.2,.32,.19);
     }
@@ -311,6 +312,7 @@ export function buildDyson(world,data) {
   sign(14.64,5.55,.654,4.15,.48,2);
 
   const lamps=new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffc97c',emissiveIntensity:0});
+  sashGlass(lamps,world.quality==='low');
   world.nightHooks.push(n=>{lamps.emissiveIntensity=.66*n;});
   solid.add(group,'Casements, carved surrounds and balustrade',world.propMat,world.quality!=='low');
   red.add(group,'Red brick',masonryMaterial(true,'dyson-brick'),true);

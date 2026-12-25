@@ -8,7 +8,7 @@ const SOUTH = -10.37, NORTH = 7.85, FLOOR = 0.86, ROOF = 24.1, BAY = 6.55, COL =
 
 // The LiDAR-generated upper City & Guilds tier envelops the lower Business School
 // roof. Cut that return back to the surveyed junction. Keep both mapped ground
-// outlines and the colliders intact. The tree survey also put a stem inside the sign wall.
+// outlines and the colliders intact. The crown detector picked out the roof frame, stair and sign wall as trees.
 export function prepareExhibition(data) {
   const e = data.entrances?.find(p => p.n === 'Imperial College Main Entrance');
   if (!e) return;
@@ -25,7 +25,7 @@ export function prepareExhibition(data) {
   }
   for (let i = data.trees.length-4; i>=0; i-=4) {
     const [u,v] = local(data.trees[i],data.trees[i+1]);
-    if (u > -33 && u < -26 && v > -8 && v < 0) data.trees.splice(i,4);
+    if (u > -33 && u < SOUTH && v > -23 && v < 0) data.trees.splice(i,4);
   }
 }
 
@@ -56,6 +56,10 @@ function curtainGlass() {
         float towards = dot(R.xz, vec2(0.993, -0.119));
         if (towards > 0.1) {
           vec2 hit = vAtrium.xy + vec2(dot(R.xz, vec2(-0.119, -0.993)),R.y) * (25.0 - vAtrium.z) / towards;
+          // Slightly different incidence per suspended panel and silver
+          // flashings along the cornice of the reflected terrace.
+          vec2 id = floor(vAtrium.xy / vec2(3.275,4.82));
+          hit += .10 * sin(id.yx*vec2(23.7, 6.19) + id);
           vec2 cell = hit / vec2(2.65,3.8);
           vec2 bay = abs(fract(cell) - 0.5);
           float tint = fract(sin(dot(floor(cell),vec2(13.641,4.83))) * 4375.22);
@@ -66,12 +70,13 @@ function curtainGlass() {
           vec3 terrace = vec3(0.40,0.38,0.34) * (1.0 - stucco - (0.76-0.32*tint-0.35*muntin) * sash);
           terrace *= 1.0 - 0.25 * smoothstep(0.417,0.48,bay.y) + 0.19*smoothstep(0.346,0.36,bay.y);
           terrace *= 0.44 + 0.56*smoothstep(0.0,10.0,hit.y);
+          terrace *= 1. + .34*(1.-smoothstep(.09,.22,abs(hit.y-roof+.54)));
           light = mix(terrace, light, smoothstep(roof-0.15,roof+0.15,hit.y));
         }
         float flash = pow(max(0.0,dot(R,uSunDir)),260.0) * uSunAmt;
-        totalEmissiveRadiance += (light * vec3(0.48,0.68,0.72) + flash * uSunCol) * (1.0 - 0.95*uNight);
+        totalEmissiveRadiance += (light * vec3(0.56,0.74,0.68) + flash * uSunCol) * (1.0 - 0.95*uNight);
         float lobby = 1.0 - smoothstep(7.0,9.0,vAtrium.x);
-        diffuseColor.a = mix(0.34,0.8,fresnel) * (1.0-0.49*uNight) * (1.0-0.45*lobby);`);
+        diffuseColor.a = mix(0.46,0.82,fresnel) * (1.0-0.49*uNight) * (1.0-0.61*lobby);`);
   };
   return mat;
 }
@@ -174,6 +179,12 @@ export function buildExhibition(world, data) {
     }
   }
 
+  // Reinforcing collars and the fixing shoes of the V-shaped tie rods.
+  for(let i=1;i<=7;i++) for (let j=1;j<=4;j++) {
+    const h=j*ROOF/5;
+    cyl('#d9dddc',i*BAY,h,COL,.329,.079);
+    box('#8d989b',i*BAY,h,COL-.337,.16,.128,.17);
+  }
   // Return the pale green solar screen around the side visible from the south.
   // A continuous blade per course keeps the triangle count down. Thin vertical
   // steel strips divide those courses into the bays visible in the photographs.
@@ -182,10 +193,10 @@ export function buildExhibition(world, data) {
   const pitch = (top-bottom)/42;
   for (let j=0; j<42; j++) {
     const y = bottom + pitch*(j+0.5);
-    const angle = 0.68 - Math.min(j,12)*0.021;
-    const color = ['#89aca7','#8eb0ab','#93b4ae','#8bafaa'][j%4];
-    box(color,mid,y,0.72,width+0.6,0.404,0.055,{rx:-angle});
-    box(color,SOUTH-0.19,y,0.72-returnDepth/2,0.055,0.404,returnDepth,{rz:-angle});
+    const angle = 0.58 - Math.min(j,12)*0.021;
+    const color = ['#86a49a','#829e96','#87a599','#809f98'][j%4];
+    box(color,mid,y,0.72,width+0.6,0.426,0.055,{rx:-angle});
+    box(color,SOUTH-0.19,y,0.72-returnDepth/2,0.055,0.426,returnDepth,{rz:-angle});
   }
   for(let j=0;j<=11;j++) {
     box(STEEL,SOUTH-0.1+width*j/11,(top+bottom)/2,0.86,0.031,top-bottom,0.058);
@@ -277,6 +288,14 @@ export function buildExhibition(world, data) {
   box('#c3c2be',-18.2,0.23,-0.14,15.76,2.51,0.79);
   box('#deded9',-18.2,1.52,-0.14,15.8,0.094,0.85);
   block(-18.2,-0.14,15.76,0.79,1.56);
+  for(let i=0;i<=9;i++) box('#a5a5a1',-25.92+1.71*i,.72,.26,.016,1.53,.017);
+  // Glazing behind the open frame. The stair remains visible at the
+  // northern end through the break between the pavilions.
+  box('#48545a',-20.6,3.55,-16.17,11.98,6.46,.27);
+  pane(-20.6,3.58,-16.01,11.92,6.02);
+  for (let k=0;k<9;k++) box(STEEL,-26.6+k*1.5,3.6,-15.92,.076,6.21,.12);
+  for (const y of [1.63,3.24,6.6]) box(WHITE,-20.6,y,-15.92,12.01,.086,.13);
+  for(let j=0;j<4;j++) box(BLUE,-25+j*3,1.84,-15.98,2.89,.42,.046);
   for (const z of [-21.19,-16.63]) cyl(STEEL,-11.74,6.28,z,0.18,15.51);
   for(let i=0; i<=5; i++) {
     const h=i*2.8;

@@ -89,7 +89,16 @@ test('the scanned atrium crown clears the City & Guilds overlap and retains the 
   assert.equal(data.facades[changed[0].fs].name,'City & Guilds Building');
   assert.ok(changed[0].m>0);
   assert.deepEqual(data.colliders,before.colliders);
-  assert.equal(before.trees.length - data.trees.length,4);
+  // Returns under the open roof and behind the sign belong to the steel
+  // structure and stair. Preserve all other trees in their original order.
+  const retained=[];
+  for(let i=0;i<before.trees.length;i+=4){
+    const row=before.trees.slice(i,i+4);
+    const p=model.worldToLocal(new THREE.Vector3(row[0],0,row[1]));
+    if(p.x<=-33 || p.x>=-10.37 || p.z<=-23 || p.z>=0) retained.push(...row);
+  }
+  assert.equal(before.trees.length-retained.length,40);
+  assert.deepEqual(data.trees,retained);
   const ray = new THREE.Raycaster();
   for (const [v,expected] of [[-6,26],[-15,26.5],[-24,26]]) {
     ray.set(pos(29,v,40),new THREE.Vector3(0,-1,0));
