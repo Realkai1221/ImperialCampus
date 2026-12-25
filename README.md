@@ -6,11 +6,13 @@
 
 Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
-[Compare the model with 27 outdoor Street View positions](docs/survey.md). Open **Google Street View** at 25 guide stops to compare the street scene in a new tab. The survey notes include two extra angles.
+[**Walk from the Main Entrance through Dalby Court to Queen’s Lawn**](https://imperial-simulator.pages.dev/#entrance-walk). Follow the 310 m route at eye level. Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to take over on foot. The glass doors open as you approach.
+
+[Compare the walk with Street View](docs/walk.md) or [browse the wider campus survey](docs/survey.md). The guide links to a nearby Google panorama at 31 of its 36 stops. The route link changes with each section of the walk.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 30 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 36 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -27,7 +29,7 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
 - Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
 
-The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. This is a stylised exterior model. Some streets and less visible elevations use generated building styles. You can pass through the Beit arch and climb the outdoor steps. Teaching rooms and lecture theatres are closed.
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through the Beit arch and climb the outdoor steps. Teaching rooms and lecture theatres are closed.
 
 ## Free exploration
 
@@ -56,7 +58,7 @@ The local server turns browser caching off, so after changing a file you only ne
 |---|---|
 | Campus guide | G |
 | Previous or next place in guide | Left or right arrow |
-| Play or pause tour / hide controls | Space / H |
+| Play or pause the tour or walk / hide controls | Space / H |
 | Orbit or zoom in aerial view | Drag / wheel or pinch |
 | Walk / sprint / jump | W A S D / Shift / Space |
 | Bike on or off; ride up or down Queen's Tower (next to it) | E |
@@ -142,7 +144,8 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, previews, tour and walking positions | `web/src/guide.js` |
+| Guide links, camera positions and the continuous walk | `web/src/guide.js`, `walk.js` |
+| Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
 | Dalby Court, Faculty ramp, Bessemer, Electrical Engineering and raised walkways | `web/src/dalby.js`, `dalbyDetail.js` |

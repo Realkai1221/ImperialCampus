@@ -234,6 +234,9 @@ export function buildStreets(world, mark) {
     if (!onCampus(ring[0][0], ring[0][1])) continue;
     for (let i = 0; i < ring.length; i++) {
       const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+      // Leave the library corner open where the diagonal enters the lawn.
+      // The two long sides have their own walkable granite edging in plaza.js.
+      if (d.plaza && ring[0][0]===-16.2 && ring[0][1]===-14.7 && i>=5) continue;
       const L = Math.hypot(bx - ax, bz - az);
       if (L < 0.3) continue;
       const ux = (bx - ax) / L, uz = (bz - az) / L, ex = -uz * 0.08, ez = ux * 0.08;

@@ -8,22 +8,30 @@ const imports = JSON.parse(readFileSync(page,'utf8').match(/<script type="import
 registerHooks({resolve(s,c,next) { return next(imports[s] ? new URL(imports[s],page).href : s,c); }});
 const THREE = await import('three');
 const { World } = await import('../web/src/world.js');
+const { ringOf } = await import('../web/src/geom.js');
 const { Player,DEFAULT_LOOK } = await import('../web/src/player.js');
 const { prepareSkempton,buildSkempton } = await import('../web/src/skempton.js');
+const { prepareDalby,buildDecks } = await import('../web/src/dalby.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json',page)));
 const heights = readFileSync(new URL('data/terrain.bin',page));
 prepareSkempton(data);
+prepareDalby(data);
 const world = Object.assign(Object.create(World.prototype), {
-  data, bounds:data.bounds, quality:'high', nightHooks:[], decks:[], platforms:[],
+  data, bounds:data.bounds, quality:'high', nightHooks:[], platforms:[], addShrubs(){}, hideTrees(){},
+  decks:data.decks.map(d=>({n:d.n,y:d.y,solid:d.s.map(ringOf),bridge:d.b.map(ringOf)})),
   propMat:new THREE.MeshLambertMaterial({vertexColors:true}), drapeMat:new THREE.MeshLambertMaterial(),
   terrain:{...data.terrain,h:Float32Array.from(
     new Int16Array(heights.buffer,heights.byteOffset,heights.byteLength/2),h=>h/10)},
 });
 world.buildColliders();
-globalThis.document = {createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+world.buildDecks();
+const context = new Proxy({measureText:s=>({width:s.length*53})},{get:(o,k)=>o[k]??(()=>{})});
+globalThis.document = {createElement:()=>({getContext:()=>context})};
 const model = buildSkempton(world,data);
+const courtyard = buildDecks(world,data);
 delete globalThis.document;
 model.updateMatrixWorld(true);
+courtyard.updateMatrixWorld(true);
 const pos = (u,v,y=1.2) => model.localToWorld(new THREE.Vector3(u,y,v));
 const blocked = (u,v) => {
   const p=pos(u,v);
@@ -89,7 +97,7 @@ test('teaching bar, setback, return wing and lab match the scan height bands',()
 });
 
 test('the Dalby covered way has a physical opening in both sides of the return wing',()=>{
-  for (const z of [-31,-29,-27]) for (const y of [.15,1.95]) {
+  for (const z of [-31,-29,-27,-24,-23.4]) for (const y of [.15,1.95]) {
     for (const s of [-1,1]) {
       const ray=new THREE.Raycaster(new THREE.Vector3(s===1?32:52,y,z),new THREE.Vector3(s,0,0),0,20);
       assert.equal(ray.intersectObject(model).length,0);
@@ -97,13 +105,64 @@ test('the Dalby covered way has a physical opening in both sides of the return w
   }
   const lintel=new THREE.Raycaster(new THREE.Vector3(32,3,-29),new THREE.Vector3(1,0,0),0,20);
   assert.ok(lintel.intersectObject(model).length>0);
+  for(const z of [-29,-24]) {
+    assert.equal(world.solidAt(42,z,1.85),false);
+    assert.equal(world.solidAt(42,z,2.5),true);
+  }
 });
 
-test('architectural details and the pavement share five batches with night lighting',()=>{
-  assert.equal(model.children.length,5);
-  for(const mesh of model.children) {
-    for (const a of Object.values(mesh.geometry.attributes)) assert.ok(a.array.every(Number.isFinite));
+test('the last part of the ramp, the covered way and the plaza form one continuous walk',()=>{
+  const path=[[60,-38.42],[51.9,-31.75],[51.6,-29],[43,-29],[34,-28.55],[26.6,-26.6],[20.7,-26.1],[12,-24.85]];
+  const player=new Player(world,DEFAULT_LOOK);
+  const input={moveX:0,moveY:1,consume:()=>false};
+  for (const [[x,z],...segments] of [path,path.toReversed()]) {
+    player.place(x,z,world.groundAt(x,z,1));
+    for(const [tx,tz] of segments) {
+      const distance=()=>Math.hypot(player.pos.x-tx,player.pos.z-tz);
+      for(let i=0;i<200 && distance()>.09;i++) {
+        const yaw=Math.atan2(player.pos.x-tx,player.pos.z-tz);
+        player.update(1/60,input,yaw);
+        assert.ok(player.onGround);
+        if (i%14===0) {
+          const eye=player.pos.clone();
+          eye.y+=.16;
+          const ray=new THREE.Raycaster(eye,new THREE.Vector3(0,1,0),0,1.95);
+          assert.equal(ray.intersectObjects([model,courtyard]).length,0,'headroom at '+eye.toArray());
+        }
+      }
+      assert.ok(distance()<.09,'blocked approaching '+[tx,tz]+' from '+player.pos.toArray());
+    }
   }
+});
+
+test('paving, timber seats, illuminated signage and tunnel walls follow the mapped route',()=>{
+  const board=model.getObjectByName('Queen’s Lawn wayfinding');
+  const floor=model.getObjectByName('Stone path from Faculty ramp to Dangoor Plaza');
+  assert.ok(board.material.map.isCanvasTexture);
+  assert.equal(data.skemptonSeats.length,3);
+  for (const [x,z] of [[12.2,-24.9],[26.6,-26.6],[34.7,-29],[42.5,-29],[49.9,-29],[51.6,-29]]) {
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,1,z),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObject(floor)[0];
+    assert.ok(hit && Math.abs(hit.point.y-world.heightAt(x,z))<.12);
+  }
+  for (const direction of [-1,1]) {
+    const ray=new THREE.Raycaster(new THREE.Vector3(40,.7,-29),new THREE.Vector3(0,0,direction));
+    const hit=ray.intersectObjects([model,courtyard])[0];
+    assert.ok(Math.abs(hit.distance-(direction<0?2.23:7.52))<.05);
+    if(direction>0) assert.equal(hit.object.name,'Underpass lights and Sherfield glazing');
+  }
+  world.nightHooks.forEach(fn=>fn(1));
+  assert.ok(board.material.emissiveIntensity>.6);
+  world.nightHooks.forEach(fn=>fn(0));
+});
+
+test('the main building and approach share eleven batches with night lighting',()=>{
+  assert.equal(model.children.filter(obj=>obj.isMesh).length,5);
+  assert.equal(model.getObjectByName('Skempton covered way and plaza approach').children.length,6);
+  model.traverse(mesh=>{
+    if(!mesh.isMesh) return;
+    for (const a of Object.values(mesh.geometry.attributes)) assert.ok(a.array.every(Number.isFinite));
+  });
   const lamps=model.getObjectByName('Lab windows and canopy lights').material;
   assert.equal(lamps.emissiveIntensity,0);
   world.nightHooks.forEach(fn=>fn(1));

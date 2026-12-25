@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { FlatBuilder, rgb, SURF } from './geom.js';
 import { roomPane, sashGlass } from './glazing.js';
 import { masonryMaterial } from './queenstower.js';
+import { buildLawnApproach, prepareLawnApproach, tunnelN, tunnelS } from './lawnApproach.js';
 
 const NAME = 'Skempton Building';
 const X = 74.26, Z = 19.86, angle = .1198, C = Math.cos(angle), S = Math.sin(angle);
@@ -13,6 +14,7 @@ const west = -40, east = 41, front = -3, back = -16.5;
 const wingWest = -33.4, wingEast = -18, wingEnd = -57, labEnd = -42.3;
 const bay = 4.5, start = -37.5, entry = start + 3.5*bay;
 const left = entry - 1.5*bay, right = entry + 1.5*bay, doors = -4.1;
+const cut = (z,u) => (z-Z+S*u)/C;
 
 // The mapped road line follows the projecting hood. Pull the street wall back
 // and use the same recess in the map, collision polygon and rendered facade.
@@ -29,17 +31,26 @@ const roof = [[west,back],[38,back],[38,-5.5],[west,-5.5]];
 
 export function prepareSkempton(data) {
   if (!data.buildings.some(b => isSkempton(data,b))) return;
+  prepareLawnApproach(data);
   for (const b of data.buildings) {
     if (!isSkempton(data,b)) continue;
     const outline = b.m > 20 ? roof : b.m ? upper : base;
     const old = b.r[0];
     const collider = data.colliders.find(c => c.p.length === old.length && c.p.every((v,i) => v === old[i]));
     b.r[0] = outline.flatMap(([u,v]) => at(u,v));
-    // The generated upper tiers otherwise block the pavement at ground level.
+    // The map still shows the roof over the covered way. At foot level the
+    // north abutment and the glazed south wall are separate obstacles.
     if (collider) {
-      collider.p = b.r[0].slice();
-      collider.b = b.b + (b.m || 0);
-      collider.h = b.h - (b.m || 0);
+      if (!b.m) {
+        collider.p = base.flatMap(([u,v]) => at(u,v===wingEnd?cut(tunnelS,u):v));
+        const north=[[wingWest,wingEnd],[wingEast,wingEnd],
+          [wingEast,cut(tunnelN,wingEast)],[wingWest,cut(tunnelN,wingWest)]];
+        data.colliders.push({...collider,p:north.flatMap(([u,v])=>at(u,v))});
+      } else {
+        collider.p = b.r[0].slice();
+        collider.b = b.b+b.m;
+        collider.h = b.h-b.m;
+      }
     }
   }
   for (const e of data.entrances || []) if (e.n === NAME) [e.x,e.z] = at(entry+bay/2,doors);
@@ -188,15 +199,15 @@ export function buildSkempton(world,data) {
   block(concrete,wingWest,-21.4,9.03,20.53,wingEnd,back);
 
   // Dalby's east-west passage is oblique to this wing. Clip both jambs at
-  // the same global Z as its lining so there is a real, clear sightline.
+  // the same global Z as its lining. Sink the shell into the lining so
+  // coplanar faces never compete at grazing angles.
   const soffit = Math.min(world.heightAt(34.62,-29),world.heightAt(50.28,-29))-.05+3.2;
-  block(concrete,wingWest,wingEast,soffit,9.03,wingEnd,back);
-  const cut = (z,u) => (z-Z+S*u)/C;
-  for (const [lo,hi] of [[()=>wingEnd,u=>cut(-31.3,u)],[u=>cut(-26.7,u),()=>back]]) {
+  block(concrete,wingWest,wingEast,soffit+.065,9.03,wingEnd,back);
+  for (const [lo,hi] of [[()=>wingEnd,u=>cut(tunnelN-.08,u)],[u=>cut(tunnelS+.08,u),()=>back]]) {
     const outline = [[wingWest,lo(wingWest)],[wingEast,lo(wingEast)],[wingEast,hi(wingEast)],[wingWest,hi(wingWest)]];
     for (let i=0;i<4;i++) {
       const [a,r]=outline[i], [b,f]=outline[(i+1)%4];
-      stonework.face(stone,[[b,-1.5,f],[a,-1.5,r],[a,soffit,r],[b,soffit,f]]);
+      stonework.face(stone,[[b,-1.5,f],[a,-1.5,r],[a,soffit+.065,r],[b,soffit+.065,f]]);
     }
   }
 
@@ -357,7 +368,7 @@ export function buildSkempton(world,data) {
   for (let i=0;i<9;i++) {
     const x=wingEnd+(i+.5)*bay;
     for (let j=0;j<5;j++) {
-      if (j===0 && i<2) continue;
+      if (j===0 && i<3) continue;
       const y=1.85+j*4.07;
       if (i===7 && j===0) {
         box(graphite,x,1.30,33.49,3.6,3.66,.23);
@@ -429,5 +440,7 @@ export function buildSkempton(world,data) {
   glass.addTo(group,'Lab windows and canopy lights',light);
   if (typeof document !== 'undefined') text.addTo(group,'Skempton lettering',signing());
   group.add(forecourt(world,data));
+  // This group uses the shared world coordinates of the ramp and plaza.
+  group.attach(buildLawnApproach(world,data));
   return group;
 }

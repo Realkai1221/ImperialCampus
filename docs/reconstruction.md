@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Walk from Exhibition Road through reception and Dalby Court to Queen’s Lawn](walk.md). The comparison includes an indoor panorama, the City & Guilds bridge, the covered passage and both sides of the lawn terrace.
+
 The [campus walk and 27 camera positions](survey.md) cover the new [Chemistry and Fleming](chemistry.md), [Skempton](skempton.md), [Dalby Court](dalby.md) and [City & Guilds](mechanical.md) models.
 
 [Compare five street-level renders with their Google Maps viewpoints](photography.md). The comparison notes describe which details changed and where the model relies on estimates.
@@ -42,4 +44,4 @@ No material from these games was imported. The photographs and panoramas below w
 5. Add a stop in [guide.js](../web/src/guide.js) and test both its street link and its aerial link. Check that the player stays at the chosen point after a physics update. Walk, cycle, change time, inspect shadows and test a phone-width layout. An aerial preview leaves the player in place until **Walk here** is selected.
 6. Run `node --test tests/*.test.mjs` with Node 22.15 or later. Run `python3 tools/stamp_versions.py` before committing site changes and compare the deployed import map with the local one.
 
-The campus is an outdoor simulation. The glazing, interiors visible through windows, sculpture, lettering and roof details are interpretations. Routes and building access in the game do not indicate real access arrangements.
+Most of the campus is modelled from the outside. Visitors can walk through the Main Entrance and the public passage to Dalby Court. The glazing, interiors visible through windows, sculpture, lettering and roof details are interpretations. Routes and building access in the game do not indicate real access arrangements.

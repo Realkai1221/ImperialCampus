@@ -2,16 +2,18 @@
 // The group origin is the mapped door. +x points north along the wall, +z towards the road.
 import * as THREE from 'three';
 import { BOX, CYL, part, mergeParts, ringOf, buildingUniforms } from './geom.js';
+import { buildFoyer, prepareFoyer } from './foyer.js';
 
 const WHITE = '#f0f0ed', STEEL = '#bbc5ca', FRAME = '#26393f', STONE = '#c9c2b9', BLUE = '#0870bb';
 const SOUTH = -10.37, NORTH = 7.85, FLOOR = 0.86, ROOF = 24.1, BAY = 6.55, COL = 5.06;
 
 // The LiDAR-generated upper City & Guilds tier envelops the lower Business School
-// roof. Cut that return back to the surveyed junction. Keep both mapped ground
-// outlines and the colliders intact. The crown detector picked out the roof frame, stair and sign wall as trees.
+// roof. Cut that return back to the surveyed junction. The crown detector
+// picked out the roof frame, stair and sign wall as trees.
 export function prepareExhibition(data) {
   const e = data.entrances?.find(p => p.n === 'Imperial College Main Entrance');
   if (!e) return;
+  prepareFoyer(data, e);
   const c = Math.cos(e.a), s = Math.sin(e.a);
   const local = (x,z) => [(x-e.x)*c-(z-e.z)*s, (x-e.x)*s+(z-e.z)*c];
   for (const b of data.buildings) {
@@ -82,7 +84,7 @@ function curtainGlass() {
 }
 
 // Printed words share a single texture. The sheltered pavilion on the left has
-// individual metal letters, while the boards beside the two doors are Imperial blue.
+// individual metal letters, with blue boards either side of the vestibule.
 function lettering(group) {
   const cv = document.createElement('canvas');
   cv.width = 1024;
@@ -207,73 +209,58 @@ export function buildExhibition(world, data) {
   box('#3a5755',mid,(top+bottom)/2,-7.86,width,top-bottom,15.75);
   box('#a2afae',mid,22.71,-12.64,width+0.18,0.16,25.43);
   box(FRAME,mid,5.91,-7.74,width+0.11,0.24,16.18);
-  box('#8c9b99',mid,11.6,-20.39,width,22.1,9.65);
-  box('#b4b4ab',mid,FLOOR-0.51,-8,width,1.02,16.1);
-  box('#536571',mid,3.32,-15.48,width,5.08,0.26,{},lit);
-  for(let i=-2; i<=2; i++) {
-    box('#86928b',mid+3.46*i,3.78,-15.17,2.92,3.81,0.2,{},lit);
-    box('#343d41',mid+3.46*i,3.13,-15.02,0.06,4.45,0.16);
-  }
+  box('#8c9b99',mid,14.3,-20.39,width,16.7,9.65);
   box('#435156',mid,-1.37,-12.7,width,3.71,25.45);
-  pane(mid,3.35,0.08,width,5.08);
   pane(SOUTH,3.35,-7.76,15.7,5.08,-Math.PI/2);
-  for(let j=0;j<=12;j++) {
-    box(FRAME,SOUTH+j*width/12,3.4,0.06,0.068,5.12,0.16);
-    box(FRAME,SOUTH,3.4,-j*1.31,0.16,5.12,0.068);
-  }
-  for (const y of [0.95,4.74,5.72]) {
-    box(FRAME,mid,y,0.05,width,0.089,0.17);
-    box(FRAME,SOUTH,y,-7.81,0.17,0.089,15.72);
-  }
-  for (const x of [-7.59,-0.33,6.91]) {
-    box('#a9cdc3',x,3.36,-1.69,0.86,5.16,0.92,{},lit);
-    for (const z of [-4,-9,-13]) box('#f7f3e7',x,5.74,z,2.67,0.06,0.35,{},lit);
-  }
-  box('#d3c9b5',-2,1.4,-8.76,8.55,1.08,1.54);
-  box('#f5efda',-2,1.95,-8.76,8.71,0.08,1.7,{},lit);
-  for (const x of [-4.6,-2,0.6]) box('#2d3739',x,2.22,-9,0.68,0.44,0.06);
+  for(let j=0;j<=12;j++) box(FRAME,SOUTH,3.4,-j*1.31,0.16,5.12,0.068);
+  for (const y of [0.95,4.74,5.72]) box(FRAME,SOUTH,y,-7.81,0.17,0.089,15.72);
 
   // Stepped granite apron. The north end meets the rising pavement a step sooner.
-  const landing = 2.35, tread = 0.43;
+  const landing = 2.35, tread = 0.43, edge = 6.27, stairWidth = edge-SOUTH;
+  const stairMid = (edge+SOUTH)/2;
   for(let k=0;k<=6;k++) {
     const w = k ? tread : landing, z = k ? landing+(k-0.5)*tread : landing/2;
     const y = FLOOR - k*0.145;
-    box(STONE,mid,y-0.66,z,width,1.32,w);
-    box('#8f8c85',mid,y-0.06,z+w/2+0.005,width,0.04,0.019);
-    const [x0,z0] = at(mid,z);
-    world.addPlatform({x:x0,z:z0,a:-e.a,hu:width/2,hv:w/2+0.006,y:base+y});
+    box(STONE,stairMid,y-0.66,z,stairWidth,1.32,w);
+    box('#8f8c85',stairMid,y-0.06,z+w/2+0.005,stairWidth,0.04,0.019);
+    for (let i=1;i<15;i++) box('#a49d95',SOUTH+stairWidth*i/15,y+0.001,z,0.011,0.002,w);
   }
-  for (const u of [SOUTH+0.09, -0.19, 6.06]) {
+  for (const u of [SOUTH+0.09, -4.15, 6.06]) {
     const len = 6*tread;
+    block(u,landing+len/2,0.063,len,FLOOR+1);
     box(STEEL,u,FLOOR+0.49,landing+len/2,0.062,0.065,Math.hypot(len,0.87),{rx:Math.atan2(0.87,len)});
     for (const [v,y] of [[landing,FLOOR],[landing+len,0]]) box(STEEL,u,y+0.45,v,0.063,0.93,0.063);
   }
-  for (const u of [SOUTH,6.27]) {
-    box('#afaead',u,0.77,2.09,0.24,1.82,4.2);
-    block(u,2.09,0.24,4.2,1.68);
+  box('#afaead',SOUTH,0.77,2.09,0.24,1.82,4.2);
+  block(SOUTH,2.09,0.24,4.2,1.68);
+  // At the north end the rising pavement feeds a sloping strip alongside
+  // the glass. It turns onto a flat landing at the head of the steps.
+  const toe = 17.35, outer = 3.84, inner = 1.46, run = toe-NORTH;
+  const delta = FLOOR-ground(toe,(inner+outer)/2)-0.022;
+  const tilt = Math.atan2(delta,run), len = Math.hypot(run,delta);
+  const xRamp = (NORTH+toe)/2, zRamp = (inner+outer)/2;
+  box(STONE,(NORTH+edge)/2,FLOOR-0.66,outer/2,NORTH-edge,1.32,outer);
+  box(STONE,xRamp-0.35*Math.sin(tilt),FLOOR-delta/2-0.35,zRamp,len+0.003,0.7,outer-inner,{rz:-tilt});
+  for (let j=0;j<=8;j++) {
+    const u = NORTH+run*j/8, y = FLOOR-delta*j/8;
+    box('#a49d95',u,y+0.001,zRamp,0.015,0.002,outer-inner);
+    cyl(STEEL,u,y+0.47,outer,0.029,0.94);
   }
-
-  // Two projecting revolving doors, with curved glass, spider frames and safety dots.
-  for (const x of [-2.85,2.31]) {
-    const r = 1.61, z = 0.31;
-    glass.push(part(CYL(r,r,2.72,28,true),'#779792',{x,y:FLOOR+1.36,z}));
-    cyl(STEEL,x,FLOOR+2.78,z,r+0.08,0.19,28);
-    cyl(WHITE,x,FLOOR+2.9,z,r+0.06,0.06,28);
-    cyl(FRAME,x,FLOOR+0.04,z,r,0.08,28);
-    cyl(STEEL,x,FLOOR+1.35,z,0.058,2.7);
-    for (let j=-4;j<=4;j++) {
-      const a=j*Math.PI/8;
-      const u=x+r*Math.sin(a), v=z+r*Math.cos(a);
-      box(WHITE,u,FLOOR+1.41,v,0.064,2.84,0.061,{ry:a});
-      box('#4b5863',u,FLOOR+2.79,v+0.043,0.52,0.078,0.052,{ry:a});
-      for (const h of [0.96,1.43]) box('#faf8ec',u,FLOOR+h,v+0.054,0.096,0.079,0.072);
-    }
-    for (const a of [0.57,0.57+Math.PI/2]) {
-      pane(x,FLOOR+1.35,z,3.15,2.64,a);
-      box(STEEL,x,FLOOR+1.12,z,3.12,0.048,0.05,{ry:a});
-    }
-    world.addCollider(Array.from({length:20},(_,i) => at(x+r*Math.cos(i*Math.PI/10),z+r*Math.sin(i*Math.PI/10))),base-1,base+FLOOR+3);
+  for (const h of [0.13,0.93]) {
+    box(STEEL,xRamp,FLOOR-delta/2+h,outer,len,0.054,0.061,{rz:-tilt});
+    box(STEEL,(edge+NORTH)/2,FLOOR+h,outer,NORTH-edge,0.054,0.061);
   }
+  box('#adaeab',edge,FLOOR-0.11,(outer+landing)/2,0.16,1.92,outer-landing);
+  block(edge,(outer+landing)/2,0.16,outer-landing,FLOOR+0.95);
+  block((edge+toe)/2,outer,toe-edge,0.071,FLOOR+0.96);
+  const apronHeight = (u,v) => {
+    if (u<SOUTH || v>landing+6*tread) return null;
+    if (u<edge) return base+FLOOR-0.145*Math.max(0,Math.ceil((v-landing)/tread));
+    if (v>outer || u>toe) return null;
+    if (u<=NORTH) return base+FLOOR;
+    return v>=inner ? base+FLOOR-delta*(u-NORTH)/run : null;
+  };
+  buildFoyer({ world, group, e, at, base, floor: FLOOR, south: SOUTH, north: NORTH, box, block, pane, lit, apronHeight });
   for (const x of [-6.2,5.43]) box(BLUE,x,2.84,0.36,3.23,1.98,0.135,{},lit);
   // Ashlar on the low pavilion set apart from the glazed entrance.
   box('#b4b1a9',-29.49,2.95,-3.98,7.01,11.02,7.94);

@@ -10,6 +10,8 @@
 
 ## Finding the way through Dalby Court
 
+[Follow the newer walk through the Main Entrance and across the court to Queen’s Lawn](walk.md). The six additional stops bring the campus guide to 36 stops with 31 Street View comparisons.
+
 [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) is on the upper level. The pink stair enclosure belongs to Bessemer. The green and red signs mark the Sherfield Walkway end of the court. The [diagonal ramp](https://imperial-simulator.pages.dev/#faculty-ramp) starts by the east bridge. Walk down under the blue Faculty Building, then follow the passage west through the end of Skempton towards Queen’s Tower. The route also works uphill.
 
 | [Upper court](https://imperial-simulator.pages.dev/#dalby-court) | [Ramp below Faculty](https://imperial-simulator.pages.dev/#faculty-ramp) |
@@ -18,7 +20,7 @@
 
 ## 27 outdoor camera positions
 
-The links on the left open the simulator. The links on the right open the nearby Google Maps panoramas used to check the model. Five positions come from the [first comparison](photography.md). This pass adds 22. The in-game guide offers a direct comparison at 25 of its 30 stops. This table includes two additional angles for City & Guilds and Skempton. A date is shown where it was legible. Google may select another capture at the same coordinates, including a different floor or direction.
+The links on the left open the simulator. The links on the right open the nearby Google Maps panoramas used to check the model. Five positions come from the [first comparison](photography.md). This pass adds 22. The original version of this survey linked 25 of the 30 guide stops to Street View. This table includes two additional angles for City & Guilds and Skempton. A date is shown where it was legible. Google may select another capture at the same coordinates, including a different floor or direction.
 
 | No. | Simulator | Street View | What to look for |
 | ---: | --- | --- | --- |

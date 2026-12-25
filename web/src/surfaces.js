@@ -151,6 +151,12 @@ vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
   float mottling = 0.08 * fine.b + 0.09 * fine.a + 0.11 * broad.b + 0.12 * broad.a;
   float aggregate = fine.r * 0.31 + 0.08 * broad.r;
   if (id < 0.5) return base;
+  if (id > 7.5) {
+    // Square flags outside Sherfield, smaller mixed granite blocks on the diagonal path.
+    vec3 rock = base * (1.0 + aggregate * .88 + mottling);
+    if (id > 8.5) return gPavers(rock, uv, pixel, vec2(.36, .24), .5, .75, .003);
+    return gPavers(rock, uv, pixel, vec2(.72), 0., .13, .0045);
+  }
   if (id > 6.5) {
     // Exhibition Road: pale diagonal granite strips crossing the charcoal setts.
     vec2 d = abs(fract(dg / 9.0 + 0.5) - 0.5) * 9.0;

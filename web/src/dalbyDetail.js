@@ -1,6 +1,7 @@
 // South Kensington, relative to the Queen's Tower origin. See docs/dalby.md for
 // survey control, dated photographs and which face dimensions are estimates.
 import * as THREE from 'three';
+import { eastApproach, timberRamp } from './dalbyEast.js';
 import { BOX, CYL, part, mergeParts, ringOf, pointInRing, buildingUniforms } from './geom.js';
 
 const FACULTY = 'Faculty Building';
@@ -30,7 +31,11 @@ export function prepareDalby(data) {
   const left = ramp(0,2.3), right = ramp(0,-2.3);
   d.s[0] = [41.7,-100.7, 98.5,-107.6, 98.5,-73.45, 81.55,-59.5,
     ...NW, 51.4,-57.74, 46.95,-57.74];
-  d.b[0] = [98.5,-91.5, 108.5,-91.5, 108.5,-86, 106.4,-86, 107.2,-75.0, ...right, ...left, 98.5,-73.45];
+  // Surveyed E-W crossing at +4.0 m. The mapped diagonal turns towards
+  // Faculty at x115.3. Unwin Road at x109, z-78 is 5 m below the bridge.
+  d.s.length=2;
+  d.s[1] = [108.5,-108.1, 123,-109.8, 125.7,-86.5, 126.1,-81.9, 111.9,-80.3, 108.5,-80.3];
+  d.b[0] = [98.5,-91.5, 108.5,-91.5, 108.5,-80.3, 111.9,-80.3, 107.2,-75.0, ...right, ...left, 98.5,-73.45];
   // Keep the generated tower above the corridor. The base is built around
   // the opening so its old wall never occludes the walkway when approaching.
   const tower = data.buildings.find(b => data.facades?.[b.fs]?.name === 'Electrical & Electronic Engineering Building');
@@ -74,6 +79,7 @@ function frame(ctx, origin, a) {
     arr.push(part(BOX,hex,{x,y,z,ry:-a,rz,sx,sy,sz}));
   }
   function solid(u,v,w,d,b,t) {
+    if (b===ctx.Y && t<ctx.Y+2 && w<=8.6 && d<4 && w>.1 && d>.1) ctx.contacts.push({at,u,v,w,d});
     world.addCollider([[u-w/2,v-d/2],[u+w/2,v-d/2],[u+w/2,v+d/2],[u-w/2,v+d/2]].map(p=>at(...p)),b,t);
   }
   function floor(u,v,w,d,y) {
@@ -136,15 +142,23 @@ function boardwalk(ctx) {
   }
   floor(-.18,0,.72,4.48,Y);
   rod('#4c5458',0,L,Y-.23,end-.23,0,4.52,.38);
-  const timbers = ['#9f9687','#918979','#a09c91','#918c84','#aca696'];
-  for (let i=0; i<24; i++) rod(timbers[i%5],0,L,Y-.023,end-.023,(i-11.5)*.184,.173,.052);
+  timberRamp(ctx,ramp,L,y);
   for (const v of [-2.19,2.19]) {
-    rod('#3e4649',0,L,Y+.04,end+.04,v,.18,.24);
-    rod(STEEL,0,L,Y+1.02,end+1.02,v,.075);
-    for (let i=1; i<6; i++) rod('#73797b',0,L,Y+.15+i*.14,end+.15+i*.14,v,.025);
-    for (let u=0; u<L; u+=1.8) {
-      put('#6c7478',u,y(u)+.5,v,.065,1.06,.065);
-      if (!low && u>5) put('#383f3e',u,y(u)-.33,0,.046,.15,4.52);
+    // Enclosed parapets at both approaches and continuous inner handrails.
+    const inner=v-Math.sign(v)*.147;
+    rod('#596168',0,L,Y+.49,end+.49,v,.172,1.04);
+    rod('#a4adb0',0,L,Y+1.035,end+1.035,v,.202,.052);
+    rod('#434749',0,L,Y+.073,end+.073,v*.958,.036,.133);
+    rod(STEEL,.17,L-.17,y(.17)+.899,y(L-.17)+.899,inner,.057);
+    for (let u=.17; u<L; u+=1.79) {
+      put('#6c7478',u,y(u)+.872,(inner+v)/2,.045,.053,.188);
+      put('#373e43',u,y(u)+.527,v,.019,.955,.183);
+      if (!low && u>5 && v>0) put('#383f3e',u,y(u)-.33,0,.046,.15,4.52);
+    }
+    for (const u of [.17,L-.17]) put(STEEL,u,y(u)+.83,inner,.062,.18,.066);
+    if (!low) for (let i=0; i<9; i++) {
+      const h=.165+i*.087;
+      rod(i%2?'#656f76':'#737b82',0,L,Y+h,end+h,v,.18,.037);
     }
     // Keep the service road below the bridge walkable.
     for (let i=0; i<12; i++) {
@@ -162,14 +176,50 @@ function boardwalk(ctx) {
     solid((start+finish)/2,0,L/10,4.4,y(finish)-.48,y(finish)-.15);
     if (y(finish)<1.5) solid((start+finish)/2,0,L/10,4.4,-2,y(finish)-.15);
   }
+  // Tactile pad at the upper landing and a slim slotted drain at the foot.
+  put('#cabca2',-.493,Y+.018,0,.76,.036,4.08);
+  put('#606867',L-.17,end+.012,0,.194,.037,4.055);
+  if (!low) {
+    for (let i=0;i<4;i++) for (let j=0;j<22;j++) {
+      put('#ab9f8b',-.778+.18*i,Y+.043,(j-10.5)*.178,.051,.017,.054);
+    }
+    for (let j=0;j<57;j++) put('#3a4045',L-.17,end+.032,(j-28)*.071,.14,.007,.033);
+  }
+  // Blue-tinted walls follow the two unequal cuts under the cantilever.
+  // Layer the glazing behind the orange supports to keep both ends visible.
+  for (const [a,b,v,n] of [[15.8,53.8,-4.16,20],[28.6,48.6,4.16,11]]) {
+    const bay=(b-a)/n;
+    put('#39485b',(a+b)/2,2.15,v,b-a,6.73,.21);
+    solid((a+b)/2,v,b-a,.21,-1.25,5.52);
+    for (let i=0;i<n;i++) {
+      const u=a+(i+.5)*bay;
+      put(i%3?'#344954':'#405660',u,2.4,v*.965,bay-.07,6.22,.066,ctx.glass);
+      ctx.glass.at(-1).userData.treatment=2;
+      put('#586267',u-bay/2,2.4,v*.96,.062,6.24,.121);
+    }
+    for (const h of [.19,3.43,5.38]) put(STEEL,(a+b)/2,h,v*.958,b-a,.09,.09);
+  }
+  for (const v of [-1.41,1.41]) {
+    put('#687074',36.63,5.427,v,26,.14,.21);
+    for (let i=0;i<6;i++) put('#fff5dc',25.48+4.32*i,5.326,v,2.6,.066,.127,glow);
+  }
+  for (let i=0;i<15;i++) put('#887f73',24.62+1.75*i,5.477,0,.026,.036,7.67);
+  // Steel cover strips along the sides of the service core facing the ramp.
+  const core=frame(ctx,faculty(26.8,14.28),TILT);
+  for (let i=0;i<13;i++) {
+    core.put('#697782',-5.04+i*1.09,2.04,-.076,1.073,6.87,.136);
+    core.put('#b6bfbe',-5.58+i*1.09,2.04,-.156,.019,6.87,.045);
+  }
+  for (let j=0;j<15;j++) core.put('#49565d',.98,.41+j*.131,-.197,11.91,.084,.12);
   // Orange circular columns carry the cantilevered blue box.
-  for (const u of [25,33,41,49]) for (const v of [-3.3,3.3]) {
+  for (const u of [18.6,25,31.4,37.8,44.2,50.6]) for (const v of [-3.3,3.3]) {
     const [x,z] = ramp(u,v);
     if (!pointInRing(x,z,footprint)) continue;
     const base = world.heightAt(x,z)-.15;
-    parts.push(part(CYL(.35,.35,5.7-base,14),'#ee5922',{x,y:(5.7+base)/2,z}));
-    solid(u,v,.6,.6,base,5.7);
-    put('#ffe9cc',u,5.51,v*.77,.84,.045,.16,glow);
+    parts.push(part(CYL(.35,.35,5.7-base,14),'#d47948',{x,y:(5.7+base)/2,z}));
+    parts.push(part(CYL(.396,.397,.155,14),'#b5b9b2',{x,y:5.391,z}));
+    parts.push(part(CYL(.39,.43,.49,14),'#a49c8f',{x,y:base+.284,z}));
+    solid(u,v,.66,.66,base,5.7);
   }
 }
 
@@ -177,15 +227,27 @@ function boardwalk(ctx) {
 // across the court to the level bands of the facing block, or to the sky above.
 function curtainMaterial(low) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true});
-  mat.customProgramCacheKey = () => 'dalby-curtain-v2-'+low;
+  mat.customProgramCacheKey = () => 'dalby-curtain-v3-'+low;
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, buildingUniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCourt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCourt=position;');
+      .replace('#include <common>', '#include <common>\nattribute float treatment; varying float vTreatment; varying vec3 vCourt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCourt=position; vTreatment=treatment;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vCourt;
+        varying float vTreatment;
+        float courtHash(vec2 p) {
+          p=fract(p*vec2(123.34,456.21));
+          p+=dot(p,p+45.32);
+          return fract(p.x*p.y);
+        }
+        float courtNoise(vec2 p) {
+          vec2 i=floor(p), a=fract(p);
+          a*=a*(3.-2.*a);
+          return mix(mix(courtHash(i),courtHash(i+vec2(1.,0.)),a.x),
+                     mix(courtHash(i+vec2(0.,1.)),courtHash(i+1.),a.x),a.y);
+        }
         uniform vec3 uSkyTop,uSkyHorizon,uSunDir,uSunCol;
         uniform float uNight,uSunAmt;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -199,14 +261,81 @@ function curtainMaterial(low) {
         float dist = north<0. ? (-93.5-depth)/min(-.02,north) : (-49.5-depth)/max(.02,north);
         float roof = north<0. ? 21.4 : 18.6;
         if (abs(north)<.13 || dist<1. || dist>150.) dist=150.;
+        bool faculty = vTreatment>.5;
+        bool insideRamp = vTreatment>1.5;
+        vec2 eastAxis=vec2(d.y,-d.x);
+        float lateral=dot(R.xz,eastAxis);
+        bool sideWall=false;
+        if (faculty) {
+          // Return the nearest of Bessemer, the brick wing and the tower.
+          float eastPos=dot(vCourt.xz,eastAxis);
+          float sideDist=lateral>.0?(122.-eastPos)/max(.02,lateral):(54.-eastPos)/min(-.02,lateral);
+          sideWall=sideDist>1. && sideDist<dist && abs(lateral)>.06;
+          if (sideWall) {
+            dist=sideDist;
+            roof=lateral>0.?17.1:45.7;
+          }
+          // Use the same compressed projection as the campus sky. Each sheet
+          // slightly deflects the reflection without breaking the skyline.
+          vec2 cloudUV=R.xz/(.34+.66*max(.0,R.y))*2.62+vec2(23.6,14.2);
+          float bank=0.;
+          float weight=.52;
+          for (int i=0; i<${low?3:5}; i++) {
+            bank+=weight*courtNoise(cloudUV);
+            cloudUV=mat2(1.624,1.218,-1.218,1.624)*cloudUV+vec2(17.1,9.2);
+            weight*=.51;
+          }
+          float cloud=smoothstep(.37,.63,bank)*smoothstep(.01,.21,R.y);
+          sky=mix(sky,uSkyHorizon*(1.23-.34*smoothstep(.55,.81,bank)),cloud*.87);
+        }
         vec3 hit = vCourt+R*dist;
-        vec2 cell = vec2(dot(hit.xz,vec2(d.y,-d.x))/1.53,hit.y/3.7);
+        vec2 cell = vec2(dot(hit.xz,sideWall?d:eastAxis)/1.53,hit.y/3.7);
+        if (faculty) {
+          vec2 pane=floor(vec2(dot(vCourt.xz,vec2(.62,.78))/1.44,vCourt.y/3.3));
+          cell+=.044*(vec2(courtHash(pane),courtHash(pane+19.))-.5);
+        }
         float shift = fract(sin(dot(floor(cell),vec2(4.14,2.34)))*434.02);
         vec2 grid = abs(fract(cell)-.5);
         vec2 aa = clamp(fwidth(cell),vec2(.012),vec2(.13));
         float rail = smoothstep(.32-aa.y,.32+aa.y,grid.y)+.52*smoothstep(.47-aa.x,.47+aa.x,grid.x);
         float block = .16+.18*shift+.31*rail;
         vec3 opposite = mix(uSkyHorizon*block,sky,smoothstep(roof-.25,roof+.35,hit.y));
+        if (faculty) {
+          float blockId=courtHash(vec2(floor(cell.x/5.),.7));
+          float cap=roof+blockId*1.7;
+          float mullion=1.-smoothstep(.005,.022+aa.x,grid.x);
+          float louvre=.5+.5*sin(hit.y*15.);
+          vec3 metal=mix(vec3(.41,.48,.51),vec3(.69,.64,.53),blockId);
+          if (sideWall && lateral>0.) metal=vec3(.46,.24,.16);
+          vec3 office=metal*(.16+.39*shift+.16*louvre+.29*mullion);
+          vec3 structure=mix(office,metal,clamp(rail,0.,1.));
+          structure*=.36+.64*smoothstep(2.,14.,hit.y);
+          opposite=mix(uSkyHorizon*structure,sky,smoothstep(cap-.33,cap+.33,hit.y));
+          opposite=mix(uSkyHorizon*vec3(.27,.26,.23),opposite,smoothstep(3.7,4.4,hit.y));
+        }
+        if (insideRamp) {
+          // Opposite side of the undercroft reflected in the diagonal walls.
+          // Clamp the view to the soffit, with daylight through both portals.
+          vec2 run=vec2(-.7719,.63572);
+          vec2 p=vCourt.xz-vec2(103.36,-74.13);
+          float along=dot(p,run);
+          float reach=7.36/f;
+          float station=along+reach*dot(R.xz,run);
+          float h=vCourt.y+R.y*reach;
+          float floorY=4.07-.072*station;
+          float aperture=smoothstep(15.,22.,station)*(1.-smoothstep(47.,55.,station));
+          float rib=1.-smoothstep(.014,.036,abs(fract(station/1.89)-.5));
+          float post=1.-smoothstep(.26,.43,abs(mod(station-18.6+3.2,6.4)-3.2));
+          vec3 wall=mix(vec3(.085,.135,.17),vec3(.22,.28,.31),rib);
+          wall=mix(wall,vec3(.49,.16,.07),post*.78);
+          wall=mix(wall,vec3(.09,.1,.1),1.-smoothstep(floorY+.92,floorY+1.08,h));
+          wall=mix(wall,vec3(.17,.16,.14),smoothstep(5.24,5.55,h));
+          float lamp=(1.-smoothstep(.065,.17,abs(h-5.27)))*step(.35,fract(station/4.3));
+          wall+=vec3(.42,.39,.32)*lamp;
+          float reveal=smoothstep(1.,4.,h)*(1.-smoothstep(5.2,7.4,h));
+          vec3 passage=mix(vec3(.09,.11,.12),opposite*.86,reveal);
+          opposite=mix(passage,uSkyHorizon*wall,aperture);
+        }
         // Cobalt enamels retain their pigment behind the reflective skin.
         // Multiply the reflection by each pane's own colour so the sky
         // never washes a deep ink-blue panel into the neighbouring azure.
@@ -216,9 +345,14 @@ function curtainMaterial(low) {
         float falloff = 1.-smoothstep(115.,150.,dist);
         float nightLamp = step(.75,fract(sin(dot(floor(vCourt.xy/vec2(2.,3.6)),vec2(7.8,2.69)))*329.));
         float mirror = mix(.18,.29,blue)+.31*pow(1.-f,3.);
+        if (faculty) {
+          tint=mix(vec3(.64,.74,.85),vec3(.31,.48,.72),blue);
+          mirror=(insideRamp?.53:.39)+.28*pow(1.-f,3.);
+          if (insideRamp) falloff=1.;
+        }
         totalEmissiveRadiance += mirror*tint*mix(sky,opposite,falloff)
           + 1.6*uSunCol*spec + uNight*nightLamp*vec3(.35,.25,.16)*(1.-blue*.8);
-        diffuseColor.rgb *= mix(.53,1.04,blue);`);
+        diffuseColor.rgb *= mix(.53,.82,blue);`);
   };
   return mat;
 }
@@ -232,11 +366,11 @@ function blueBox(ctx) {
   solid(WIDTH/2,DEPTH/2,WIDTH,DEPTH,5.54,18.76);
   // Two inset glazed service cores flank the crossing, leaving sight lines
   // between the freestanding supports under the other two corners.
-  for (const [u,v,w,d] of [[8.6,.99,17,1.98],[28.3,20.6,14.2,12.6]]) {
+  for (const [u,v,w,d] of [[8.1,.45,16.1,.9],[28.3,20.6,14.2,12.6]]) {
     put('#6b777d',u,2,v,w,7.2,d);
     solid(u,v,w,d,-2,5.65);
   }
-  const tones = ['#0c3182','#0758d3','#1b83ff','#121d2a','#0d2334','#213651'];
+  const tones = ['#15356a','#1e55ac','#3879c9','#172536','#142c41','#243f56'];
   // Courses run from left to right as seen from Dalby. Dark vision panes
   // break up the saturated panels before the clear strip at the west end.
   const courses = [
@@ -254,8 +388,9 @@ function blueBox(ctx) {
       const bottom = row===0 && corner===0 && i<11 ? Y : 5.64;
       const y0 = row===0 ? bottom : 5.64+row*3.23;
       const height = 5.64+(row+1)*3.23-y0;
-      const [x,z] = wall.at((i+.5)*bay,-.028);
+      const [x,z] = wall.at((i+.5)*bay,-.059);
       glass.push(part(sheet,tones[panel],{x,y:y0+height/2,z,ry:-TILT-a*Math.PI/2,sx:bay-.007,sy:height-.012}));
+      glass.at(-1).userData.treatment=1;
     }
   }
   sheet.dispose();
@@ -453,20 +588,22 @@ function electrical(ctx) {
 
 function signs(ctx) {
   const atlas = document.createElement('canvas');
-  atlas.width=2048; atlas.height=1024;
+  atlas.width=2048; atlas.height=2048;
   const g = atlas.getContext('2d');
   g.fillStyle = '#fff'; g.textAlign='center'; g.textBaseline='middle';
-  const texts=['Faculty Building','Bessemer Building','Electrical and Electronic Engineering','Sherfield Walkway','Grantham Institute','Energy Futures Lab','Imperial','College','London'];
+  const texts=['Faculty Building','Bessemer Building','Electrical and Electronic Engineering','Sherfield Walkway','Grantham Institute','Energy Futures Lab','Imperial','College','London',
+    'City and Guilds Building','Dalby Court','William Ernest Dalby  ·  1862–1936','College Café','Alumni Visitor Centre',
+    '← Down ramp','Queen’s Lawn','Central Library','Imperial College Road'];
   const pos=[], uv=[], idx=[];
   const drawn = new Set();
   for (const [i,[x,z],y,ry,w,h] of ctx.labels) {
     g.font='600 94px "Helvetica Neue", Arial, sans-serif';
-    if (!drawn.has(i)) g.fillText(texts[i],1024,i*112+56,1996);
+    if (!drawn.has(i)) g.fillText(texts[i],1024,i*108+54,1996);
     drawn.add(i);
     const width = Math.min(2048,g.measureText(texts[i]).width+24), start=pos.length/3;
     for (const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
       pos.push(x+s*w*.5*Math.cos(ry),y+t*h*.5,z-s*w*.5*Math.sin(ry));
-      uv.push(.5+s*width/4096,1-(i*112+56-t*54)/1024);
+      uv.push(.5+s*width/4096,1-(i*108+54-t*53)/2048);
     }
     idx.push(start,start+1,start+2,start,start+2,start+3);
   }
@@ -479,6 +616,37 @@ function signs(ctx) {
   const mat = new THREE.MeshLambertMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.15,alphaTest:.3});
   ctx.world.nightHooks.push(n=>{mat.emissiveIntensity=.15+n*.8;});
   ctx.group.add(new THREE.Mesh(geo,mat));
+}
+
+// Soft occlusion immediately under the benches, pots, posts and tables.
+// A single batch of vertex alpha gradients also works without a shadow map.
+function groundContacts(ctx) {
+  const pos=[],colors=[],index=[];
+  for (const {at,u,v,w,d} of ctx.contacts) {
+    const i=pos.length/3;
+    for (const [scale,spread,alpha] of [[.72,0,.37],[1,.04,.22],[1,.46,0]]) {
+      const dx=w*.5*scale+spread, dz=d*.5*scale+spread;
+      for (const [a,b] of [[-dx,-dz],[-dx,dz],[dx,dz],[dx,-dz]]) {
+        const [x,z]=at(u+a,v+b);
+        pos.push(x,ctx.Y+.015,z);
+        colors.push(.025,.029,.036,alpha);
+      }
+    }
+    index.push(i,i+1,i+2,i,i+2,i+3);
+    for (let j=0;j<8;j++) {
+      const a=i+j, b=j%4===3?a-3:a+1;
+      index.push(a,a+4,b+4,a,b+4,b);
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+  geometry.setIndex(index);
+  const obj=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+    transparent:true,vertexColors:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+  }));
+  obj.name='Dalby Court · furniture shadows';
+  ctx.group.add(obj);
 }
 
 function seating(ctx) {
@@ -504,7 +672,10 @@ function seating(ctx) {
       put(STEEL,s*.19,Y+.22,-.18,.031,.44,.03);
     }
   };
-  for (const [x,z] of [[54.7,-82.4],[54.3,-86.1],[53.8,-89.8],[53.4,-93.5],[61.8,-92.6],[65.5,-93.1],[69.2,-93.5]]) {
+  // Pale set-out line beneath the café tables across the front of Faculty.
+  const stripe=frame(ctx,[70.4,-63.02],TILT);
+  stripe.put('#edece4',0,Y+.011,0,19.1,.019,.19);
+  for (const [x,z] of [[62.3,-62.05],[65.48,-62.43],[74.7,-63.54],[77.8,-63.9],[82.1,-67.29],[85.3,-69.64],[88.6,-72.46],[54.7,-82.4],[54.3,-86.1],[53.8,-89.8],[53.4,-93.5],[61.8,-92.6],[65.5,-93.1],[69.2,-93.5]]) {
     const {put,at,solid} = frame(ctx,[x,z],TILT);
     put('#a4a6a1',0,Y+.73,0,.92,.052,.92);
     put(GRAPHITE,0,Y+.37,0,.08,.72,.08);
@@ -541,6 +712,9 @@ function seating(ctx) {
       geo.dispose();
     }
   };
+  for (const [i,x] of [72.6,76.65,80.7,96.54].entries()) {
+    planter(x,-90.94-.115*(x-72.6),i%2?'#78aa32':'#2174b7',true);
+  }
   for (const [x,z] of [[50.2,-82.1],[49.8,-85.91],[49.4,-89.73],[49,-93.55]]) planter(x,z,'#bc2764',true);
   for (const [x,z] of [[49.4,-68.3],[47.86,-79.72],[49.85,-64.6]]) planter(x,z,'#195ead',false);
   for (const [x,z] of [[56.6,-79.1],[66,-80.2],[75.45,-81.3],[84.9,-82.4]]) {
@@ -561,8 +735,8 @@ function seating(ctx) {
   }
 }
 
-export function buildCourtDetail(world,group,Y,parts,glow) {
-  const ctx = {world,group,Y,parts,glow,low:world.quality==='low',labels:[],glass:[],shrubs:[]};
+export function buildCourtDetail(world,group,Y,parts,glow,brick) {
+  const ctx = {world,group,Y,parts,glow,brick,contacts:[],low:world.quality==='low',labels:[],glass:[],shrubs:[]};
   // The landing overhangs the retaining wall enough for a player radius
   // to clear it on the last upward step.
   const landing = frame(ctx,[49.34,-57.74],heading([49.34,-57.74],[51.51,-40.83]));
@@ -574,8 +748,15 @@ export function buildCourtDetail(world,group,Y,parts,glow) {
   bessemer(ctx);
   electrical(ctx);
   seating(ctx);
+  eastApproach(ctx,frame,doors);
   signs(ctx);
+  groundContacts(ctx);
   world.addShrubs(ctx.shrubs);
+  // One shared material and draw call for the three glazing treatments.
+  for (const g of ctx.glass) {
+    const values=new Uint8Array(g.attributes.position.count).fill(g.userData.treatment||0);
+    g.setAttribute('treatment',new THREE.BufferAttribute(values,1));
+  }
   const glass = new THREE.Mesh(mergeParts(ctx.glass),curtainMaterial(ctx.low));
   glass.receiveShadow = true;
   glass.name = 'Dalby Court · curtain walls';

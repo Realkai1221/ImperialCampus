@@ -843,7 +843,7 @@ export class World {
     order.forEach((name, i) => {
       if (layers[name]) this.group.add(layers[name].mesh(this.flatMat, -120 + i));
     });
-    // squares laid in their own material (Dangoor Plaza's charcoal blocks), over the paths that cross them
+    // Squares laid in their own material, over the paths that cross them.
     if (T) for (const a of d.areas) if (a.u) { R('plaza').surface = a.u; R('plaza').poly(a.r.map(ringOf), 0.1, rgb(a.c)); }
     if (!T) return;
     this.group.add(this.buildTerrainMesh());
@@ -1509,8 +1509,22 @@ export class World {
     return y+t*(this.heightAt(bx,bz)+.035-y);
   }
 
+  // Weather is centred on the camera, including while replaying a walk.
+  sheltered({x,y,z}) {
+    if (this.foyerHeight?.(x,z)!=null && y<10) return true;
+    if (x>34.62 && x<50.28 && z>-31.3 && z< -21.35 && y<5.6) return true;
+    const ramp=this.data.facultyRamp;
+    if (ramp && y<5.5 && this.rampHeight(x,z)!=null) {
+      const d=Math.hypot(x-ramp.top[0],z-ramp.top[1]);
+      return d>24 && d<50;
+    }
+    return false;
+  }
+
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
   surfaceAt(x, z) {
+    const foyer = this.foyerHeight?.(x,z);
+    if (foyer != null) return foyer;
     const g = this.heightAt(x, z);
     const ramp=this.rampHeight(x,z);
     if (ramp!==null) return Math.max(g,ramp);
@@ -1554,6 +1568,8 @@ export class World {
 
   groundAt(x, z, y) {
     let g = this.heightAt(x, z);
+    const foyer = this.foyerHeight?.(x,z);
+    if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
       const dx = x - p.x, dz = z - p.z;
@@ -1618,6 +1634,8 @@ export class World {
   }
 
   placeAt(x, z, y=this.surfaceAt(x,z)) {
+    const foyer = this.foyerHeight?.(x,z);
+    if (foyer != null && Math.abs(y-foyer)<2.5) return x<143 ? 'City & Guilds Building' : 'Imperial College Main Entrance';
     // A nearby building's centroid can be misleading on a raised walkway,
     // particularly beside the long City & Guilds footprint.
     const ramp=this.rampHeight(x,z);

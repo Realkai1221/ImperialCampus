@@ -581,7 +581,9 @@ async function main() {
       input.takeWheel();
     }
 
+    world.updateEntrance?.(focus, dt, false);
     env.update(dt, focus, camera);
+    if (env.rainMesh.visible && world.sheltered(camera.position)) env.rainMesh.visible = false;
     world.setNight(env.night);
     world.setSky(env.uniforms);
     world.setWet(Math.max(0, env.wet));

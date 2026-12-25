@@ -7,6 +7,7 @@ import { buildQueensTower } from './queenstower.js';
 import { buildMines } from './mines.js';
 import { buildBeit } from './beit.js';
 import { prepareDyson } from './dyson.js';
+import { preparePlaza, buildPlaza } from './plaza.js';
 import { prepareLawn } from './lawn.js';
 import { prepareExhibition } from './exhibition.js';
 import { buildMechanical } from './mechanical.js';
@@ -76,6 +77,7 @@ function albertMemorial(L, world) {
 export function prepareCampus(data) {
   prepareAlbert(data);
   prepareLawn(data);
+  preparePlaza(data);
   prepareExhibition(data);
   prepareDyson(data);
   prepareChemistry(data);
@@ -84,6 +86,7 @@ export function prepareCampus(data) {
   prepareImperialRoad(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
+    'City & Guilds Building': [121.9, -84.1],
     'Royal School of Mines': [83.1, -171.7],
     'Abdus Salam Library': [-61.4, 1.4],
     'Imperial College Main Entrance': [174.6, -82.3],
@@ -110,5 +113,6 @@ export function buildLandmarks(world, data) {
   group.add(buildChemistry(world, data));
   group.add(buildSkempton(world, data));
   group.add(buildDecks(world, data));
+  if (data.plaza) group.add(buildPlaza(world));
   return group;
 }

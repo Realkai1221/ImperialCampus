@@ -1,6 +1,7 @@
 // Camera survey. The first pair marks the visitor's feet, the next pair is the
 // subject of the photograph. Pitch is upward from eye level, in radians.
 import * as THREE from 'three';
+import { EntranceWalk, walkLength } from './walk.js';
 
 export const places = [
   ['queens-tower', 'Queen’s Tower', 'Queen’s Lawn', -53, 36, .4, .4, .52,
@@ -25,8 +26,20 @@ export const places = [
     'White lettering on black marks the passage west towards Huxley and Queen’s Gate.'],
   ['main-entrance', 'Main Entrance', 'Exhibition Road', 191, -65, 166, -82.7, .30,
     'Look through the glass curtain wall to the curved lecture theatre. The white canopy continues along Exhibition Road.'],
+  ['entrance-walk', 'Walk to Queen’s Lawn', 'Exhibition Road → Dalby Court', 179.77, -80.64, 166, -79, .23,
+    'Climb the granite steps and go through the sliding doors. Turn right past the reception desk.'],
+  ['reception', 'Reception', 'Main Entrance', 162.9, -79.65, 155.76, -77.33, .01,
+    'The passage to Dalby Court is to the right of the reception desk. Follow it up to the glass doors.'],
+  ['dalby-bridge', 'City & Guilds bridge', 'Dalby Court', 119.5, -84.78, 90, -85, .115,
+    'Follow the bridge towards Electrical Engineering. Turn left at the brick building to descend beneath the Faculty Building.'],
+  ['covered-way', 'Skempton passage', 'Looking back towards Dalby Court', 29.74, -23.36, 39, -23.95, .10,
+    'Look east past the cycle racks towards the blue Faculty Building. Queen’s Tower is behind you, to the west.'],
+  ['plaza-east', 'Sherfield colonnade', 'Dangoor Plaza', 12, -24.85, -32, -17, .13,
+    'Walk between the glass front of Sherfield and the two stone lions, then turn left at the engraved stone seat.'],
+  ['queens-lawn', 'Queen’s Lawn', 'Diagonal path', -34, 10.8, 0, 0, .195,
+    'The diagonal granite path links the library corner to Imperial College Road. Look to the east for Queen’s Tower.'],
   ['business-school', 'Business School', 'Exhibition Road', 187, -120, 167, -102, .31,
-    'The glazed frontage runs south towards the Main Entrance and its two revolving doors.'],
+    'The glazed frontage runs south towards the Main Entrance and its sliding glass doors.'],
   ['mines', 'Royal School of Mines', 'Prince Consort Road', 80.6, -189, 84.33, -161.95, .32,
     'Look up through the arch to see the curved wall of windows. The two sculpture groups frame a flight of stone steps.'],
   ['goldsmiths-wing', 'Goldsmiths’ Wing', 'Prince Consort Road', 136, -188, 85, -166, .16,
@@ -65,9 +78,16 @@ export const places = [
     'The curved brick auditorium rises above the south steps. Switch to the aerial view to see the oval roof.'],
 ].map(([id, name, area, x, z, tx, tz, pitch, note]) => ({id,name,area,x,z,tx,tz,pitch,note}));
 
-// Nearby outdoor panoramas inspected for this model. Maps chooses the
+// Nearby panoramas inspected for this model. Maps chooses the
 // available imagery. No third-party request is needed to run the guide.
 const comparisons = {
+  'sherfield-terrace': [51.4984907,-0.1772402,99.5],
+  'entrance-walk': [51.4991069,-0.1744085,60.12],
+  'reception': [51.4990876,-0.174657,166.16],
+  'dalby-bridge': [51.4990735,-0.1750657,266.9],
+  'covered-way': [51.4985643,-0.1764679,86.2],
+  'plaza-east': [51.4985441,-0.1767032,262.5],
+  'queens-lawn': [51.4982333,-0.1774106,71.6],
   'exhibition-road': [51.498173,-0.1740429,262],
   'mechanical': [51.4981313,-0.1746233,338.7],
   'dyson': [51.4982376,-0.1745010,195.3],
@@ -144,6 +164,16 @@ export class CampusGuide {
     this.active = false;
     this.touring = false;
     this.pointers = new Map();
+    this.track = get('guide-progress');
+    this.track.max=String(walkLength);
+    this.track.oninput=()=>{
+      this.travel(this.walk.seek(Number(this.track.value)),true);
+      this.tour(false);
+    };
+    get('guide-route').onclick=()=>{
+      this.tour(false);
+      this.select(places.findIndex(p=>p.id==='entrance-walk'));
+    };
     this.menu = get('guide-places');
     for (const [i,p] of places.entries()) {
       this.menu.add(new Option(p.name, String(i)));
@@ -222,11 +252,14 @@ export class CampusGuide {
   }
   tour(run) {
     this.touring=run; this.seconds=0;
-    get('guide-tour').textContent=run?'Pause tour':'Play tour';
+    if (this.walk && run && this.walk.done) this.travel(this.walk.seek(0),true);
+    get('guide-tour').textContent=this.walk ? (run?'Pause walk':this.walk.done?'Replay walk':'Play walk') : run?'Pause tour':'Play tour';
     get('guide-tour').setAttribute('aria-pressed',String(run));
   }
   step(n) { this.select((this.index+n+places.length)%places.length, this.aerial); }
   select(index,aerial=false) {
+    if(this.walk) this.tour(false);
+    this.walk=null;
     this.index=index; this.aerial=aerial; this.seconds=0;
     const p=this.place;
     this.spot=guideLanding(this.world,p);
@@ -252,10 +285,43 @@ export class CampusGuide {
     if(aerial && gallery) this.focus.set(x,y,z);
     else if(aerial) this.focus.set(p.tx,12,p.tz);
     else this.focus.set(x,y+1.72,z);
+    // The ordinary eight-second tour retains its own timing at this stop.
+    if(p.id==='entrance-walk' && !aerial && !this.touring) {
+      this.walk=new EntranceWalk(this.world);
+      this.travel(this.walk.seek(0),true);
+      this.tour(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } else this.tour(this.touring);
+    this.track.hidden=!this.walk;
+    get('guide-route').hidden=!!this.walk;
     this.events.url('#'+(aerial?'flyover/':'')+p.id);
   }
+  travel(p,reset=false,dt=0) {
+    this.spot={x:p.x,y:p.y,z:p.z};
+    this.focus.set(p.x,p.eye,p.z);
+    const k=reset ? 1 : 1-Math.exp(-dt*6);
+    this.yaw+=k*Math.atan2(Math.sin(p.yaw-this.yaw),Math.cos(p.yaw-this.yaw));
+    this.pitch+=(p.pitch-this.pitch)*k;
+    this.track.value=String(this.walk.distance);
+    const metre=Math.round(this.walk.distance);
+    if(reset || this.metre!==metre) {
+      this.metre=metre;
+      get('guide-counter').textContent=metre+' / '+Math.round(walkLength)+' m';
+      this.track.setAttribute('aria-valuetext',metre+' metres · '+p.name);
+    }
+    if(reset || this.chapter!==p.section){
+      this.chapter=p.section;
+      get('guide-name').textContent=p.name;
+      get('guide-area').textContent='Walk to Queen’s Lawn';
+      get('guide-note').textContent=p.note;
+      get('guide-reference').href=p.section==='sherfield'
+        ? streetViewURL('sherfield-terrace') : streetViewURL(p.section);
+    }
+  }
   update(camera,dt) {
-    if(this.touring) {
+    if(this.walk && this.touring) {
+      this.travel(this.walk.advance(dt),false,dt);
+      if(this.walk.done) this.tour(false);
+    } else if(this.touring) {
       this.seconds+=dt;
       if(this.seconds>=8) this.step(1);
       this.yaw+=dt*(this.aerial ? .098:.014);

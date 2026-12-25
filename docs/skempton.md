@@ -14,7 +14,15 @@ The old entrance marker at (74.26, 19.86) lay close to the middle of the south e
 | West return | −30 | −38 | 21.24 |
 | Rear laboratory roofs | 8, 24 | −32, −33 | 9.82, 8.49 |
 
-The model puts the canopy centre at (52.74, 23.10). The dash beacon at (55.20, 24.67) lines up with the eastern pair of glazed doors at (54.41, 18.12), clear of the middle pier and rail. The 81 m street wall sits about 3 m behind the original outline, with an extra 1.1 m recess under the canopy. The lower laboratory follows the mapped service road edge. The north end of the return spans the 4.6 m covered way towards Dalby Court. Its opening follows the passage’s world coordinates so both sides remain clear despite the angle of the façades.
+The model puts the canopy centre at (52.74, 23.10). The dash beacon at (55.20, 24.67) lines up with the eastern pair of glazed doors at (54.41, 18.12), clear of the middle pier and rail. The 81 m street wall sits about 3 m behind the original outline, with an extra 1.1 m recess under the canopy. The lower laboratory follows the mapped service road edge.
+
+## From the Faculty ramp to Queen’s Lawn
+
+[Imperial’s campus tour](https://www.imperial.ac.uk/Stories/take-a-closer-look/) describes the diagonal ramp beneath the Faculty Building. At its foot (51.9, −31.75), turn towards the [covered passage](https://www.openstreetmap.org/way/788238806) through Skempton. Pass between the bicycle racks and continue west, bearing slightly left past the three picnic tables to meet the edge of Dangoor Plaza at (12, −24.85).
+
+The mapped walking line runs close to Z = −29. The April 2016 [Street View from the lawn side](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4985643,-0.1764679&heading=86.2) also looks through the building several metres south of that line. It shows a broad opening, dark piers, a square ceiling grid, bicycle parking, black rails and a glazed south wall. The model opens the full ground floor between Z = −31.30 and −21.35, with distinct collision polygons for the north abutment and south wing. The estimated clearance is about 3 m. The rails, sign and racks have their own collision bounds. The upper storeys remain continuous.
+
+[Applied’s signage photographs](https://www.appliedinformation.group/projects/imperial-college-london) show the blue freestanding map at the ramp. [Imperial’s wayfinding guidelines, page 15](https://www.imperial.ac.uk/media/imperial-college/administration-and-support-services/estates-facilities/public/buildings/ICL-Wayfinding-Guidelines-v1.3-October-2022.pdf#page=15) identify the destinations to indicate from this landing. The model draws an original diagram from the local campus footprints. The [Sherfield colonnade](https://commons.wikimedia.org/wiki/File:Along_the_Sherfield_Building,_Queen%27s_Lawn.jpg) and [Imperial’s photographs of the renewed plaza](https://www.imperial.ac.uk/news/232014/imperial-unveils-revitalised-green-space-heart/) informed the street furniture and planted border. Pane divisions, lamp and cycle positions, individual displays and sign sizes are estimates.
 
 ## Photographic references and estimates
 
@@ -24,4 +32,4 @@ The model puts the canopy centre at (52.74, 23.10). The dash beacon at (55.20, 2
 
 The 4.5 m bays, three 155 mm rises, individual window divisions, west door position, rear elevations, roof lights and street furniture spacing are estimates. All geometry and lettering are generated locally. The model contains no photograph textures or interior rooms.
 
-Run `node --test tests/skempton.test.mjs` to check the approach to each door, tread heights, roof profile, cross-passage sightlines, finite geometry and lighting.
+Run `node --test tests/skempton.test.mjs tests/dalby.test.mjs` to check the door approaches, steps, roof profile, cross-passage sightlines, geometry and lighting. A player test walks between the bottom section of the boardwalk and the plaza in both directions, checking overhead clearance throughout.

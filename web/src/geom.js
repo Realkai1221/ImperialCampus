@@ -1085,7 +1085,7 @@ export class FlatBuilder {
 }
 
 /** What a draped ground surface is made of (FlatBuilder.surface); the ground shader draws each one differently. */
-export const SURF = { plain: 0, asphalt: 1, paving: 2, stone: 3, gravel: 4, paint: 5, setts: 6, diamond: 7 };
+export const SURF = { plain: 0, asphalt: 1, paving: 2, stone: 3, gravel: 4, paint: 5, setts: 6, diamond: 7, granite: 8, mosaic: 9 };
 
 // ------------------------------------------------------------------ small props
 const _m = new THREE.Matrix4();

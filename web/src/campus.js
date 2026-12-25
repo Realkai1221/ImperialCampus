@@ -13,6 +13,7 @@ const IMPERIAL_BLUE = '#003e74';
 // entrance glass and glass doors, lit from inside after dark
 const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33', '#eae6dc']);
 const SKIP = new Set(["Queen's Tower", "Imperial College Main Entrance", "Imperial College Union", "Royal School of Mines",
+  'City & Guilds Building', 'Imperial College Business School',
   'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library',
   'Chemistry Building', 'Chemistry RCS1', 'Sir Alexander Fleming Building', 'Skempton Building',
   'Bessemer Building', 'Electrical & Electronic Engineering Building', 'Faculty Building']);
@@ -128,7 +129,7 @@ function addTotems(world, data, parts, group) {
   if (ent) sites.push({ name: 'Main Entrance', x: ent.x + Math.sin(ent.a) * 6 + Math.cos(ent.a) * 4, z: ent.z + Math.cos(ent.a) * 6 - Math.sin(ent.a) * 4 });
   const lawn = lab("Queen's Lawn");
   if (lawn) {
-    const [x, z] = world.freeSpot(lawn.x * .75, lawn.z * .75);
+    const [x, z] = world.freeSpot(-11.35, 30.8);
     sites.push({ name: lawn.n, x, z });
   }
   // The generic centroid offset landed on Prince Consort Road and in the Royal College of Music.
@@ -240,6 +241,7 @@ function addPlanters(world, data, parts) {
           }
           continue;
         }
+        if (data.plaza) continue; // Stone terrace and seating drawn in plaza.js.
         let d = carry;
         for (; d < L; d += 16) spots.push([ax + ux * d + uz * 1.5, az + uz * d - ux * 1.5, Math.atan2(ux, uz)]);
         carry = d - L;
@@ -354,7 +356,15 @@ function addSherfieldFront(world, data, parts) {
     parts.push(part(PARASOL, '#2c6db5', { ...p, y: p.y + 2.45, ry: a + Math.PI / 4 }));
     parts.push(part(CYL(0.4, 0.4, 0.04, 14), '#c9c9c4', { ...p, y: p.y + 0.74 }));
     parts.push(part(CYL(0.04, 0.04, 0.72, 6), '#8a8a86', { ...p, y: p.y + 0.36 }));
-    for (const sd of [-1, 1]) box('#7c7f84', t + sd * 0.75, 0.45, 3.4, 0.42, 0.04, 0.42);
+    for (const sd of [-1, 1]) {
+      const seat=t+sd*.8;
+      for(const side of [-1,1]) for(const leg of [-1,1]) {
+        const h=leg===sd ? .85 : .45;
+        box('#5b6368',seat+leg*.21,h/2,3.4+side*.2,.031,h,.031);
+      }
+      for(let i=-2;i<=2;i++) box('#818082',seat+i*.09,.453,3.4,.079,.035,.45);
+      for(let i=0;i<3;i++) box('#827469',seat+sd*.214,.65+i*.082,3.4,.038,.069,.47);
+    }
   }
 }
 const PARASOL = new THREE.ConeGeometry(1.45, 0.55, 4, 1);
