@@ -2,6 +2,8 @@
 
 [Start the walk at Exhibition Road](https://imperial-simulator.pages.dev/#consort-walk). The 387 m walk takes about 2 minutes 44 seconds at the guide’s pace. The camera follows the south pavement below Mines, crosses towards the South Steps, passes Beit Hall on the north side and looks east from Queen’s Gate. Drag the slider to **264 m** to look through Beit’s open gates. Select **Walk here** to enter the quadrangle.
 
+At Blackett, [turn south along Queen’s Gate](queens-gate.md) for the next 224 m to Imperial College Road.
+
 ## Compare the street with the model
 
 The pictures below are renders of the simulator. Open the linked Street View positions separately to compare the street. Google chooses the available panorama and date. The reference views span several years. The model uses hand-built geometry, lighting and locally generated materials.
@@ -59,7 +61,7 @@ Distances mark the start of each section. The guide turns to frame each landmark
 | 304 | [Holy Trinity](https://imperial-simulator.pages.dev/#holy-trinity) | [Compare](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4997699,-0.1788338&heading=354&pitch=24&fov=90) |
 | 331 | [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) | [Compare](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4997373,-0.1792478&heading=148&pitch=15&fov=90) |
 | 348 | [Queen’s Gate approach](https://imperial-simulator.pages.dev/#consort-west) | [Compare](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4997277,-0.1793914&heading=339&pitch=18&fov=90) |
-| 378 | [Blackett corner](https://imperial-simulator.pages.dev/#queens-corner) | [Compare](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4996088,-0.1798211&heading=81&pitch=11&fov=90) |
+| 378 | [Blackett corner](https://imperial-simulator.pages.dev/#queens-corner) | [Compare](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4996443,-0.1799138&heading=81&pitch=11&fov=90) |
 
 ## Scope and checks
 

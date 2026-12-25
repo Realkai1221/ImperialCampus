@@ -19,7 +19,7 @@ prepareWestRoad(data);
 const bytes=readFileSync(new URL('data/terrain.bin',page));
 const world=Object.assign(Object.create(World.prototype),{
   data,bounds:data.bounds,platforms:[],decks:[],quality:'high',nightHooks:[],
-  group:new THREE.Group(),addShrubs(){},buildingMat:new THREE.MeshLambertMaterial(),
+  group:new THREE.Group(),addShrubs(){},addHedgePieces(){},buildingMat:new THREE.MeshLambertMaterial(),
   propMat:new THREE.MeshLambertMaterial(),
   terrain:{...data.terrain,h:Float32Array.from(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),h=>h/10)},
 });

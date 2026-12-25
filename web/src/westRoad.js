@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { BOX, CYL, part, mergeParts } from './geom.js';
 import { addWolfson, laboratoryGlass, prepareWolfson } from './wolfson.js';
 import { masonryMaterial } from './queenstower.js';
+import { addAlexandra, prepareAlexandra } from './alexandra.js';
 import { roomPane, sashGlass } from './glazing.js';
 
 export function prepareWestRoad(data) {
   prepareWolfson(data);
+  prepareAlexandra(data);
   for (const b of data.buildings) {
     const [x,z]=b.r[0];
     if(x===-122.5 && z===95.6) Object.assign(b,{w:0,c:'#a74c39',rc:'#525663'});
@@ -211,7 +213,7 @@ function gates(ctx) {
   const a=.118-Math.PI/2;
   const gate=frame(ctx,-121.4,57.5,a);
   const base=ctx.world.heightAt(-121.4,57.5);
-  const mouth=frame(ctx,-173.15,63.85,a);
+  const mouth=frame(ctx,-168.84,63.29,a);
   function pier(f,u,width,h) {
     f.brick(red,u,base+h/2-.22,0,width,h+.44,width);
     f.solid(u,0,width,width,base+h+.3);
@@ -253,10 +255,13 @@ function gates(ctx) {
     gate.brick(red,side*(end-width/2),base-.1,0,width,1.09,.458);
     gate.stone('#d6c7b0',side*(end-width/2),base+.477,0,width,.12,.53);
     for(let x=10.9;x<end;x+=5.36) pier(gate,side*x,.604,2.32);
-    for(const u of [5.23,12.54]) pier(mouth,side*u,.65,2.14);
-    mouth.brick(red,8.88*side,base+.386,0,7,.99,.59);
-    mouth.stone('#cfc3b4',8.88*side,base+.93,0,7,.147,.756);
-    rails(mouth,8.88*side,7,.98,2.11,'#1b2526');
+    // North of the junction the solid wall returns along the garden of
+    // No. 170. Keep the short run of railings on the No. 169 side only.
+    if(side<0) continue;
+    for(const u of [5.23,12.54]) pier(mouth,u,.65,2.14);
+    mouth.brick(red,8.88,base+.386,0,7,.99,.59);
+    mouth.stone('#cfc3b4',8.88,base+.93,0,7,.147,.756);
+    rails(mouth,8.88,7,.98,2.11,'#1b2526');
   }
   plaque(ctx,mouth,7.71,base+1.39,.108,3.24,.456,['IMPERIAL COLLEGE ROAD'],true);
   // Recessed wall along the garden side, just inside the north pavement.
@@ -280,6 +285,7 @@ export function buildWestRoad(world) {
   library(ctx);
   addWolfson(ctx,frame);
   gates(ctx);
+  addAlexandra(ctx,frame,plaque);
   world.addShrubs(ctx.bushes);
   const mat=sashGlass(new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffce89',emissiveIntensity:0}),low);
   world.nightHooks.push(n=>{mat.emissiveIntensity=.44*n;});

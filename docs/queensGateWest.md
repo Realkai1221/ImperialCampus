@@ -1,0 +1,21 @@
+# The west side of Queen’s Gate
+
+From the Blackett corner, look across both carriageways to the long cream terraces. The houses fall into three groups, separated by Queen’s Gate Terrace and Elvaston Place. Follow the flags and the change in balcony detailing as you walk south.
+
+| View from the street | Features to compare |
+| --- | --- |
+| [Opposite Blackett](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4994348,-0.1797838&heading=262&pitch=17) | The Iraqi flag on No. 21 and the pale stucco, columns and balcony railings. The nine northern houses continue the [Prince Consort Road model](consortRoad.md). |
+| [Corner of Queen’s Gate Terrace](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4991731,-0.1797257&heading=270&pitch=17) | A brown brick infill house at No. 25 has two banks of casements and a pair of dormers. Its neighbours have three bays. [Historic England’s entry for Nos. 20–24 and 26](https://historicengland.org.uk/listing/the-list/list-entry/1266042) identifies the rebuilt house, the shell ornaments, second-floor balconies and the surviving balustrade on the roof of No. 22. |
+| [Opposite Huxley](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4987801,-0.1796461&heading=251&pitch=18) | The Bangladesh High Commission occupies [No. 28](https://www.openstreetmap.org/way/810154061). The [Royal Thai Embassy at Nos. 29–30](https://www.openstreetmap.org/way/392722407) is immediately south. Compare the three flags and projecting porches in [this photograph](https://www.architecturalarmour.com/industries/visa-embassy-consulate). |
+| [The Queen’s Gate Hotel](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.498358,-0.1795541&heading=264&pitch=16) | A continuous clipped hedge runs along the balcony of the [four joined houses at Nos. 31–34](https://www.openstreetmap.org/way/298912242). A Union flag hangs above the dark entrance steps. The [hotel brochure](https://api-grecianhotels.codeehut.com/tenant_client1/uploads/2025/06/Brochure.pdf) shows the entrance. [Historic England’s entry for Nos. 27–35](https://historicengland.org.uk/listing/the-list/list-entry/1226094) informed the shallow curved pediments, Ionic porches, iron railings and slate roof. |
+| [Elvaston Place](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4981862,-0.1795178&heading=237&pitch=14) and [the next group of houses](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4978944,-0.1794476&heading=237&pitch=14) | The flank of No. 35 faces the six houses beyond the junction. Compare the red blinds, raised porches, arched upper sashes and stone balustrades. [Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1266043) describes the three-bay arrangement of Nos. 36–41. |
+
+## Measurements and limits
+
+The [west elevations](../web/src/queensGateWest.js) follow the street edges of the campus OpenStreetMap outlines. Party walls inside the combined footprints of the embassy, hotel and southern block use equal divisions. The porticoes and balcony rails project toward the pavement. The long sides of the four corner houses turn with their side streets.
+
+The [local LiDAR reader](../tools/lidar.py) sampled Environment Agency 1 m last returns at the project’s (0.5, 1.0) alignment. All heights below are metres relative to Queen’s Tower. At the hotel, 3 m inside the mapped frontage the scan shows about +22 to +23 m, rising to roughly +25 to +26 m at 6–9 m inside. The lower and upper blocks in the campus data represent layers of the same building. The simulation retains the upper volumes behind the modelled mansards. The street falls from about +1.5 m at No. 22 to −0.2 m beside the first houses beyond Elvaston Place.
+
+These are exterior models. Exact window divisions, stair heights, ironwork, carvings, flags, planting and rear elevations are visual estimates. The façade lighting and glass reflections are simulated. All of the signs, cloth and geometry are drawn locally. The Google links open separately and imagery dates can vary.
+
+Run `node --test tests/queensGateWest.test.mjs` to check mapped wall positions, roof volumes, pavement clearance, crossing access and lighting at both Low and High.

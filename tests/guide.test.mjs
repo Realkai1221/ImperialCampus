@@ -28,6 +28,8 @@ const world = Object.assign(Object.create(World.prototype), {
 });
 const {levelConsortRoad}=await import('../web/src/consortRoad.js');
 levelConsortRoad(world.terrain);
+const {levelQueensGateRoad}=await import('../web/src/queensGateRoad.js');
+levelQueensGateRoad(world.terrain);
 world.buildColliders();
 world.buildDecks();
 const context = new Proxy({measureText:s=>({width:s.length*19})},{ get:(o,k)=>o[k]??(()=>{}) });
@@ -153,13 +155,17 @@ test('Huxley precast surrounds project beyond the glass with an open centre',()=
   const frames=campus.getObjectByName('Huxley · precast window surrounds');
   assert.ok(frames.isInstancedMesh && frames.count>=45);
   const m=new THREE.Matrix4();
-  let firstRow=0;
+  let street=0, court=0;
   for(let i=0;i<frames.count;i++) {
     frames.getMatrixAt(i,m);
     assert.ok(m.elements.every(Number.isFinite));
-    if(Math.abs(m.elements[13]-7.288)<.001) firstRow++;
+    if(Math.abs(m.elements[13]-7.288)<.001) {
+      if(m.elements[8]<-.94)street++;
+      if(m.elements[10]<-.94)court++;
+    }
   }
-  assert.equal(firstRow,45);
+  assert.equal(street,45);
+  assert.equal(court,16);
   frames.getMatrixAt(0,m);
   const rayAt=x=>{
     const start=new THREE.Vector3(x,0,.8).applyMatrix4(m);
@@ -188,8 +194,8 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=53);
-  for(const p of consortRoute) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
+  assert.ok(points.size>=66);
+  for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
 });
@@ -283,21 +289,24 @@ test('map markers and clicks use the same coordinates at campus and district sca
   }
 });
 
-test('standing on Imperial College Road opposite Skempton identifies the street',()=>{
-  const street=data.names.indexOf('Imperial College Road');
-  const segments=data.roads.filter(r=>r.n===street).flatMap(r=>{
+function streetViewWorld(){
+  const segments=data.roads.filter(r=>r.n!=null).flatMap(r=>{
     const p=ringOf(r.p);
     return p.slice(1).map((b,i)=>[...p[i],...b,r.n,r.w]);
   });
-  const view=Object.assign(Object.create(world),{roadNames:{get:()=>segments}});
+  return Object.assign(Object.create(world),{roadNames:{get:()=>segments}});
+}
+
+test('standing on Imperial College Road opposite Skempton identifies the street',()=>{
+  const view=streetViewWorld();
   for(const id of ['skempton','chemistry','mechanical','imperial-college-road']) {
     const {x,z,y}=at(id);
     assert.equal(view.placeAt(x,z,y),'Imperial College Road',id);
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute}=await import('../web/src/walk.js');
-for(const [id,route,count] of [['entrance-walk',walkRoute,9],['sherfield-walk',sherfieldRoute,8],['road-walk',roadRoute,14],['consort-walk',consortRoute,16]]) {
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute}=await import('../web/src/walk.js');
+for(const [id,route,count] of [['entrance-walk',walkRoute,9],['sherfield-walk',sherfieldRoute,8],['road-walk',roadRoute,14],['consort-walk',consortRoute,16],['gate-walk',gateRoute,15]]) {
 
   test(id+' is walkable in both directions',()=>{
     for(const points of [route,[...route].reverse()]) {
@@ -424,4 +433,38 @@ test('the guide stops opposite Beit with a clear view through both arches',()=>{
   const ray=new THREE.Raycaster(eye,forward,0,20);
   assert.equal(ray.intersectObject(campus.getObjectByName('Beit Quadrangle'),true).length,0);
   assert.ok(ray.ray.distanceToPoint(new THREE.Vector3(-82.9,eye.y,-181.9))<.1);
+});
+
+test('the garden walls at Nos. 169 and 170 leave both halves of the zebra clear',()=>{
+  // Include the Imperial College Road models as well as the street itself.
+  const path=[[-193.4,55.6],[-188.3,54.9],[-184.6,54.4],[-177.5,53.5],[-175,53.1],[-171.1,52.5]];
+  for(let i=1;i<path.length;i++){
+    const [x,z]=path[i-1], [tx,tz]=path[i],d=Math.hypot(tx-x,tz-z);
+    const p=new THREE.Vector3(x,world.heightAt(x,z)+1.21,z);
+    const dir=new THREE.Vector3(tx-x,0,tz-z).normalize();
+    const ray=new THREE.Raycaster(p,dir,0,d);
+    assert.equal(ray.intersectObject(campus,true).length,0,'obstruction at '+[x,z]);
+    for(let j=0;j<=d;j+=.15)assert.ok(!world.solidAt(x+j*dir.x,z+j*dir.z,p.y));
+  }
+});
+
+test('Alexandra Court has one visible shell, two projecting bays and a closed garden gate',()=>{
+  const blocks=data.buildings.filter(b=>b.r[0][0]===-176.8 && b.r[0][1]===-14.8);
+  const shells=blocks.flatMap(b=>b.walkwayShell);
+  assert.equal(shells.length,1);
+  assert.equal(shells[0].w,0);
+  const length=Math.hypot(50.1,6.4);
+  const point=(u,v)=>[-176.8+(6.4*u-50.1*v)/length,-14.8+(50.1*u+6.4*v)/length];
+  const west=campus.getObjectByName('Imperial College Road · west');
+  const rayAt=(u,y)=>{
+    const [x,z]=point(u,4);
+    return new THREE.Raycaster(new THREE.Vector3(x,y,z),new THREE.Vector3(50.1,0,-6.4).normalize(),0,40)
+      .intersectObject(west,true)[0]?.distance;
+  };
+  for(const u of [16.15,length-16.15])assert.ok(rayAt(u,8)<2.5);
+  assert.ok(rayAt(25.5,8)>23,'courtyard should extend past the two wings');
+  assert.ok(world.solidAt(...point(25.5,1.951),1.3));
+  assert.ok(!world.solidAt(...point(25.5,4),1.3));
+  const view=streetViewWorld();
+  for(const u of [4,24,42,60])assert.equal(view.placeAt(...point(u,4)),"Queen's Gate");
 });

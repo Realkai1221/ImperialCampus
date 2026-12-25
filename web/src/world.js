@@ -8,6 +8,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
+import { levelQueensGateRoad } from './queensGateRoad.js';
 import { levelConsortRoad } from './consortRoad.js';
 import { planeMaterial, planeTrunk } from './planeTrees.js';
 
@@ -718,6 +719,7 @@ export class World {
       for (let i = 0; i < h.length; i++) h[i] = terrain.heights[i] / 10;
       this.terrain = { ...terrain.meta, h };
       levelConsortRoad(this.terrain);
+      levelQueensGateRoad(this.terrain);
     }
     this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
     // roads and paths laid over sloping ground: drawn in order on top of it, never hiding anything else
@@ -1683,6 +1685,7 @@ export class World {
     // Include the bays on the section with widened block paving.
     if (street==='Imperial College Road' && road.d<=(x>=-67 && x<135 ? 5.5 : 0)) return street;
     if (street==='Prince Consort Road' && road.d<=4.8) return street;
+    if (street==="Queen's Gate" && road.d<=4.8 && z>=-146 && z<=63.5) return street;
     if (street==='Exhibition Road' && road.d<=0) return street;
     return best?.n || street;
   }

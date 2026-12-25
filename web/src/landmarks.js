@@ -10,6 +10,9 @@ import { prepareDyson } from './dyson.js';
 import { preparePlaza, buildPlaza } from './plaza.js';
 import { prepareLawn } from './lawn.js';
 import { prepareConsortFrontages, buildConsortFrontages } from './consortFrontages.js';
+import { prepareQueensGateRoad, buildQueensGateRoad } from './queensGateRoad.js';
+import { prepareQueensGateNorth, buildQueensGateNorth } from './queensGateNorth.js';
+import { prepareQueensGateWest, buildQueensGateWest } from './queensGateWest.js';
 import { prepareConsortTerrace, buildConsortTerrace } from './consortTerrace.js';
 import { prepareJamaica, buildJamaica } from './jamaica.js';
 import { prepareRoyalMusic, buildRoyalMusic } from './royalMusic.js';
@@ -96,6 +99,9 @@ export function prepareCampus(data) {
   prepareConsortRoad(data);
   prepareConsortFrontages(data);
   prepareJamaica(data);
+  prepareQueensGateRoad(data);
+  prepareQueensGateNorth(data);
+  prepareQueensGateWest(data);
   prepareConsortTerrace(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
@@ -126,6 +132,9 @@ export function buildLandmarks(world, data) {
   group.add(buildWestRoad(world), buildMansion(world, data));
   group.add(buildConsortRoad(world, data), buildRoyalMusic(world, data));
   group.add(buildConsortFrontages(world), buildJamaica(world, data));
+  group.add(buildQueensGateRoad(world, data));
+  group.add(buildQueensGateNorth(world, data));
+  group.add(buildQueensGateWest(world, data));
   group.add(buildConsortTerrace(world, data));
   group.add(buildChemistry(world, data));
   group.add(buildSkempton(world, data));

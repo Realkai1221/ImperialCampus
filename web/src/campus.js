@@ -390,7 +390,9 @@ function addHuxleyFrames(world, data, group) {
       const [x,z] = ring[i], [endX,endZ] = ring[(i+1)%ring.length];
       const length = Math.hypot(endX-x,endZ-z);
       const ux = (endX-x)/length, uz = (endZ-z)/length;
-      if (uz > -.94 || x > -170 || length < 3) continue;
+      const street=uz < -.94 && x < -170;
+      const courtyard=ux > .94 && z < -81 && x < -162;
+      if ((!street && !courtyard) || length < 3) continue;
       for (let j=0; j<Math.floor(length/bay); j++) {
         const u = length%bay/2 + (j+.5)*bay;
         for (let k=2; (k+y1)*floor <= b.h; k++) {
@@ -414,7 +416,24 @@ function addHuxleyFrames(world, data, group) {
     depth:.203, bevelThickness:.046, bevelSize:.035, bevelSegments:1,
     bevelEnabled:world.quality!=='low',
   });
-  const frames = new THREE.InstancedMesh(profile,new THREE.MeshLambertMaterial({color:'#dfddd5'}),transforms.length);
+  // Soot below the lower lip, pale runoff on the two upright reveals.
+  // Keep stains aligned to the moulding as the wall steps in at each roof.
+  const precast=new THREE.MeshLambertMaterial({color:'#e0ddd4'});
+  if(world.quality!=='low')precast.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 vMould;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vMould=vec3(position.xy,(instanceMatrix*vec4(position,1.)).z);');
+    shader.fragmentShader='varying vec3 vMould;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      {
+        float run=.5+.17*sin(vMould.z*27.8)+.24*sin(vMould.z*63.42+.29*vMould.y);
+        float lip=smoothstep(1.42,1.77,abs(vMould.y));
+        float cheek=smoothstep(.593,.782,abs(vMould.x));
+        float speck=fract(52.982*fract(dot(vMould.zy,vec2(18.689,7.43))))-.5;
+        float nearPane=1.-smoothstep(.026,.095,fwidth(vMould.z)+fwidth(vMould.y));
+        diffuseColor.rgb*=1.-run*(.21*cheek+.24*lip)+speck*.16*nearPane;
+      }`);
+  };
+  const frames = new THREE.InstancedMesh(profile,precast,transforms.length);
   frames.name = 'Huxley · precast window surrounds';
   transforms.forEach((m,i) => {
     frames.setMatrixAt(i,m);
@@ -458,8 +477,8 @@ function addHuxleyEntrance(world, data, parts, group) {
   cols.sort((p, q) => p - q);
   const south = cols.find((u) => u > 0.4), north = cols.filter((u) => u < south - 0.5).pop();
   const north2 = cols.filter((u) => u < north - 0.5).pop();
-  if (south === undefined || north === undefined) return;
-  const PIER = '#4c4c4f', BLUE = '#2456a8', GLASS = '#3b4a55', CONCRETE = '#c4c0b8', STEP = '#a19d95';
+  if (south === undefined || north === undefined || north2 === undefined) return;
+  const PIER = '#404349', BLUE = '#194c9d', GLASS = '#2e3d4a', CONCRETE = '#ccc9bc', STEP = '#a19d95';
   const FLOOR = 0.45, TOP = 4.2, R = -1.4; // floor inside, soffit height, the set-back wall
   // piers and glass run on up behind the soffit, which is higher where the pavement slopes (and the piers stop just
   // short of the face above, so the two never fight)
@@ -469,7 +488,7 @@ function addHuxleyEntrance(world, data, parts, group) {
   const sw = 1.5, hw = 2.4;
   pier(south, sw);
   pier(north, hw);
-  if (north2 !== undefined) pier(north2, 1.2);
+  pier(north2, 1.2);
   // Three stone treads lead to the recessed doors. The clear bay on the
   // south side of the two blue drums opens onto the Huxley level 2 lobby.
   const d0 = north + hw / 2, d1 = south - sw / 2, dm = (d0 + d1) / 2, dw = d1 - d0;
@@ -521,7 +540,7 @@ function addHuxleyEntrance(world, data, parts, group) {
   for (let k = 0; k <= 9; k++) box(CONCRETE, north, hy0 + (hh * k) / 9, 0.05, hsw, 0.07, 0.12);
   box('#a7a39b', north - 0.6, 0.22, 0.45, hw + 1.6, 0.44, 0.9);
   // the reception window to the north, on a dark plinth
-  if (north2 !== undefined) {
+  {
     const r0 = north2 + 0.6, r1 = north - hw / 2, rm = (r0 + r1) / 2, rw = r1 - r0;
     box(PIER, rm, FLOOR / 2, R + 0.1, rw, FLOOR, 0.2);
     box(GLASS, rm, (FLOOR + HI) / 2, R + 0.04, rw, HI - FLOOR, 0.06);
@@ -566,13 +585,29 @@ function addHuxleyEntrance(world, data, parts, group) {
   directory.position.set(pin.x,pin.y,pin.z); directory.rotation.y=e.a;
   directory.name='Huxley · campus directory';
   group.add(directory);
+  // The deep soffit carries a pair of narrow expansion joints, with
+  // recessed lamp trims and a continuous strip of shadow at the back.
+  const start=north2-.6,end=info+.945,centre=(start+end)/2;
+  box('#d3d1c5',centre,TOP+.027,-.626,end-start,.088,1.639);
+  box('#666760',centre,TOP-.026,-1.331,end-start,.036,.106);
+  for(const u of [north,dm,south])box('#8c8b84',u,TOP-.022,-.628,.018,.017,1.639);
+  for(const [u,w] of [[north2,1.2],[north,hw],[south,sw],[info,1.89]]){
+    box('#2e3034',u,.101,.003,w,.191,.04);
+    for(let k=1;k<=6;k++)box('#35373b',u,.65*k,.002,w,.012,.01);
+    box('#35373b',u+w*.37,2.061,.003,.012,4.118,.012);
+  }
+  for(const u of [d0+1,dm,d1-1,north-3.4,north-5.4]){
+    parts.push(part(CYL(.187,.19,.031,16),'#4d5055',{...at(u,TOP-.035,R/2),ry:e.a}));
+  }
   // round lights in the soffit
-  for (const u of [d0 + 1, dm, d1 - 1, north - 3.4, north - 5.4]) parts.push(part(CYL(0.16, 0.16, 0.05, 12), '#eae6dc', { ...at(u, TOP - 0.03, R / 2), ry: e.a }));
+  for (const u of [d0 + 1, dm, d1 - 1, north - 3.4, north - 5.4]) parts.push(part(CYL(0.16, 0.16, 0.05, 12), '#eae6dc', { ...at(u, TOP - 0.048, R / 2), ry: e.a }));
   // "180" and the name sign on the south pier
   const sign = textPlane('Huxley Building', 1.3, 0.42, IMPERIAL_BLUE, '#ffffff');
-  const num = textPlane('180', 0.7, 0.32, PIER, '#ffffff');
+  const num = textPlane('180', .789, .469, PIER, '#ffffff');
+  box('#222c36',south,1.794,.034,1.369,.469,.065);
+  box('#323436',south,2.689,.034,.824,.498,.056);
   for (const [m, y] of [[sign, 1.8], [num, 2.7]]) {
-    const p = at(south, y, 0.012);
+    const p = at(south, y, 0.081);
     m.position.set(p.x, p.y, p.z);
     m.rotation.y = e.a;
     m.receiveShadow = true;
