@@ -49,7 +49,7 @@ export class LectureDash {
     const dist = Math.hypot(t.x - pos.x, t.z - pos.z);
     this.active = { ...t, time: 0, par: Math.round(dist / 4.2 + 12) };
     this.last = t.n;
-    this.beacon.position.set(t.x, this.world ? this.world.heightAt(t.x, t.z) : 0, t.z);
+    this.beacon.position.set(t.x, this.world.groundAt(t.x, t.z, this.world.surfaceAt(t.x, t.z)), t.z);
     this.beacon.visible = true;
     this.el.target.textContent = t.n;
     this.el.par.textContent = `Lecture starts in ${fmt(this.active.par)} · L to give up`;

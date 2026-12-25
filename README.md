@@ -4,38 +4,40 @@
 
 [![Imperial Simulator: Queen's Tower and the South Kensington campus](web/og-image.jpg)](https://imperial-simulator.pages.dev)
 
-A walkable, stylised 1:1 model of Imperial College London's South Kensington campus that runs in the browser. It's in the same style as stanfordsimulator.com and the other school versions: the buildings, paths, parks and street furniture come from OpenStreetMap. The ground's real slopes, every building's height and roof shape, chimney stacks and the trees come from Environment Agency LiDAR scans.
+Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
-What you can do:
-- Walk, sprint, jump or ride a bike around South Kensington: the campus, Exhibition Road, the museums, the Royal Albert Hall and the edge of Kensington Gardens.
-- Ride up Queen's Tower to the gallery 66 m up, and walk off the edge if you like. The tower is drawn from photos: the Imperial Institute's stone and brick base with its wooden door, the seven steps and the two stone lions on Dangoor Plaza, the banded shaft, the belfry with its red-striped turrets and domed cupolas, the copper dome and lantern.
-- Hand-built landmarks: Queen's Tower, the Royal Albert Hall, the Albert Memorial, the Royal School of Mines entrance on Prince Consort Road (with its arch, bronze statues and carved name) and the stone archway into Beit Quadrangle.
-- Play **Lecture Dash**: race to a random campus building before your lecture starts, and keep your best times.
-- Save a **photo** of the view, ready to share.
-- See live London time, weather and season: clouds that follow the real cloud cover, rain when it rains (and wet streets that darken, shine with the sky, gather puddles and catch long streaks of lamplight at night, then slowly dry), leafy trees from spring to autumn whose crowns break up into clumps of leaves with sky between them and cast dappled shade, sway in the wind and glow when the sun shines through them (in autumn each crown mixes reds, oranges and yellows), and bare branching trees in winter that you can see through, with branchy shadows. At night, windows light up, each room in its own light (warm lamps, office white, cool LED, some with blinds down), entrance lobbies glow warm behind their glass, the name signs are lit, and street lamps glow and light the pavement.
-- Realistic light: the sun sits where it really is, shadows reach across the whole view, glass reflects the sky and catches the sun, and the ground is shaded next to walls and under trees.
-- Campus buildings you can recognise: each main Imperial building has a glazed entrance with a canopy and its name on an Imperial-blue sign. About thirty of them are drawn from photos of the real buildings (Wikimedia Commons, plus a look at Street View where Commons had none): Huxley's precast grid over a dark ground floor set back behind granite piers, Blackett's sage-green panels and blank end walls, Chemistry's dark concrete and ventilation stacks over Queen's Lawn, Sherfield's glass and white bands, the Central Library's ribbed slits and glazed top floor, EEE's red window frames, Faculty's pixelated blue glass, Roderic Hill's stone fins, the Dyson Building's Edwardian brick over an arched stone ground floor, Beit Quadrangle's red brick and stone, the Royal School of Mines' rusticated Portland stone, the Southside halls' cream fins and the Eastside halls' buff brick in Prince's Gardens, Ethos, the Business School's green glass, Flowers' metal louvres, and more.
-- London facades: white stucco terraces with sash windows, cornices and rusticated ground floors; red brick with stone lintels and sills; Portland stone with deep window reveals; 1960s concrete with ribbon windows on campus; glass curtain walls. Each building's style comes from its wall material.
-- Campus features in 3D: the Central Library's teal fin tower over Queen's Lawn, the raised walkways with blue railings that link the buildings around Sherfield and the Library, Blackett's glazed entrance bay with its doors and sign, Huxley's entrance at No. 180 Queen's Gate (the honeycomb screen, the steps up to blue revolving doors and the "180" pier with its sign, drawn from photos), Ethos' timber canopy over its glazed ground floor, and the tall white columns along the Business School's Exhibition Road front.
-- Dalby Court on its raised deck, 4 m up between the EEE building, the Faculty Building and Bessemer (its height from the LiDAR): pale paving with darker bands, black parapets, café tables, palms in coloured planters, a bridge over Unwin Road, and the 32 steps down from its wing along EEE, through a covered passage to Dangoor Plaza and Queen's Tower.
-- Dangoor Plaza in charcoal blocks between Queen's Tower and Sherfield, whose glass curtain wall stands over a row of white columns, with planted beds along its front, a table-tennis table, the café's blue parasols and black globe lamps round Queen's Lawn.
-- Campus grounds: "You are here" signs with a little campus map at the main entrance, Queen's Lawn, Dalby Court and Beit Quadrangle; the college's name above the Exhibition Road entrance with bollards across its forecourt; stone edging round the lawns and gardens, leafy clipped hedges, planters with shrubs in Dalby Court and along Queen's Lawn, real steps where mapped staircases climb, and lamps along the campus paths that light them at night.
-- Real London streets: paving flags lined up with the kerb, granite kerbs, asphalt, York stone on Exhibition Road, cobbled setts in the mews, gravel park paths, mown stripes and grass blades on the lawns, double yellow lines, and zebra crossings with zigzags and flashing Belisha beacons (from the crossings mapped in OpenStreetMap).
-- Choose any time of day with a slider or presets (sunrise, midday, sunset, night), or switch back to real London time. The sun sits where it really would be in London at that time today.
-- Use the minimap, or open the full map and click anywhere to teleport.
-- Customise your character.
-- See other students online, walking and cycling around campus ("Student 12" and so on), with an "on campus now" count. There is no chat: only position, movement and outfit are shared.
-- Play on phones with touch controls, and add it to your home screen to open it full-screen.
-- Pick a quality in Settings → Display: **High** (shadows across the whole view), **Medium** (shadows near you) or **Low** (no live shadows, for phones, which start on Low). If the game runs slowly, it suggests a lighter setting once.
+## Try the campus guide
 
-The whole site is about 2.7 MB and needs no installing or building.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 20 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+
+| [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
+| --- | --- | --- |
+| [![Glass atrium, external stair and colonnade](docs/main-entrance.jpg)](https://imperial-simulator.pages.dev/#main-entrance) | [![Portland stone frontage and recessed arch](docs/mines.jpg)](https://imperial-simulator.pages.dev/#mines) | [![Union clock and courtyard gardens](docs/beit-quad.jpg)](https://imperial-simulator.pages.dev/#beit-quad) |
+
+- Walk through [Beit Hall](https://imperial-simulator.pages.dev/#beit-arch) and look up at the clock above the Union entrance. Its hands follow the simulator clock.
+- Visit the [Abdus Salam Library](https://imperial-simulator.pages.dev/#library) and [Sherfield](https://imperial-simulator.pages.dev/#sherfield) on Queen’s Lawn. Walk between the lions on [Dangoor Plaza](https://imperial-simulator.pages.dev/#dangoor-plaza) and climb the tower steps.
+- Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
+- Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
+
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. This is a stylised exterior model. Some streets and less visible elevations use generated building styles. You can pass through the Beit arch and climb the outdoor steps. Teaching rooms and lecture theatres are closed.
+
+## Free exploration
+
+- Walk, sprint, jump or cycle. Use the minimap, or open the full map and tap to travel. Customise your character in Settings.
+- Race to a building in **Lecture Dash** and try to improve your own time. Choosing **Walk here** or teleporting ends the current race.
+- First visits start at 12:30 with clear skies and summer foliage. Use the clock to choose real London time or a time of day. Settings also offers live weather, seasonal foliage and rain. The simulator remembers your choices.
+- See other students online, with an “on campus now” count. Multiplayer shares movement and outfit choices. There is no chat.
+- Save a photo of the scene or share a guide link. On phones, use the touch controls and add the site to your home screen for full-screen play.
+- Choose High for shadows across the whole view, Medium for nearby shadows or Low for phones. Low keeps the major architectural features while reducing fine detail and switching off live shadows.
+
+The site is about 3 MB and runs without a build step.
 
 ## Play it on this Mac
 
 1. In Finder, open the `imperial-simulator` folder.
 2. Double-click **start.command**. If macOS says it can't be opened, right-click it, choose **Open**, then click **Open** again.
 3. A Terminal window opens and your browser opens the game at `http://localhost:8765`.
-4. Click **Play**, then click the game once so the mouse can look around.
+4. Click **Start walking**, then click the game once so the mouse can look around.
 5. To stop, close the Terminal window.
 
 The local server turns browser caching off, so after changing a file you only need to reload the page.
@@ -44,6 +46,10 @@ The local server turns browser caching off, so after changing a file you only ne
 
 | Action | Key |
 |---|---|
+| Campus guide | G |
+| Previous or next place in guide | Left or right arrow |
+| Play or pause tour / hide controls | Space / H |
+| Orbit or zoom in aerial view | Drag / wheel or pinch |
 | Walk / sprint / jump | W A S D / Shift / Space |
 | Bike on or off; ride up or down Queen's Tower (next to it) | E |
 | Look / zoom / first person | Mouse / wheel / V |
@@ -53,6 +59,10 @@ The local server turns browser caching off, so after changing a file you only ne
 | Change the time of day (any time, or real London time) | T, or click the clock |
 | Minimap north-up | Y |
 | Settings: time of day, weather, season, quality | Esc |
+
+## Check the model
+
+Run `node --test tests/*.test.mjs` with Node 22.15 or later. The tests use the Three.js files in the repository. They check landings, arch clearances, stairs, model dimensions, the Union clock and night lighting.
 
 ## How it's deployed
 
@@ -122,7 +132,10 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Queen's Tower, Royal Albert Hall, Albert Memorial, Royal School of Mines entrance | `web/src/landmarks.js` |
+| Guide links, previews, tour and walking positions | `web/src/guide.js` |
+| Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
+| Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
+| Dalby Court and raised walkways | `web/src/dalby.js` |
 | Campus entrances and building name signs | `web/src/campus.js` |
 | Sky, clouds, sun position, shadows, live weather, rain, stars | `web/src/env.js` |
 | Character, bike, movement, camera | `web/src/player.js` |
@@ -158,5 +171,5 @@ Three.js r180 is included in `web/vendor`, with its cascaded shadow maps add-on 
 - Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL). The generated `web/data/world.json` is derived from it, so it is shared under the ODbL too.
 - LiDAR © Environment Agency copyright and/or database right. All rights reserved. Used under the Open Government Licence v3.0. It shapes `web/data/world.json` and `web/data/terrain.bin`.
 - Weather from Open-Meteo.
-- Campus facades were modelled by eye from openly licensed photos on Wikimedia Commons and a few looks at Google Street View (no photos or imagery are included in the game).
+- The [reference log](docs/reconstruction.md) credits the photographs, architectural references and Street View observations behind the campus models. The game includes no photographic textures. The images above are rendered by the simulator.
 - Three.js is MIT licensed (see `web/vendor/THREE-LICENSE.txt`).

@@ -1,0 +1,41 @@
+# South Kensington reconstruction notes
+
+## Reference projects
+
+The starting point was [ImperialCampus](https://github.com/Realkai1221/ImperialCampus). The [MCS simulator](https://github.com/Realkai1221/MCS-Simulator) supplied a useful way of reviewing a campus. Give a place a stable link, check it at eye level and from above, then walk the route using the actual collision model. A good aerial outline can conceal a misplaced arch or a blocked path.
+
+[Yuzhou Cheng’s reconstruction](https://yuzhoucheng.com/imperial-reconstruct/) was a visual and navigation reference. Its About page credits [CUHK Roam](https://github.com/sxontheway/cuhk-roam). The reference site was reviewed in the browser. The Imperial models here use the existing simulator data and original geometry.
+
+[Matthew Yu’s thread on X](https://x.com/matthewyuart/status/2127459644188819528) points to playable campus projects. The post links to demos. These public repositories were located separately.
+
+| Project | What to look at |
+| --- | --- |
+| [Stanford Simulator](https://github.com/matthewyuart/stanford-simulator) | Combining street and terrain data in a browser scene, and moving between walking and cycling |
+| [Berkeley Simulator](https://github.com/pseelam02/berkeley-simulator) | Another approach to exploring a university campus at street level |
+| [Vanderbilt Simulator](https://github.com/LeoDavynci/VanderbiltSimulator) | Campus navigation and recognisable landmarks |
+
+No material from these games was imported. The photographs and panoramas below were used as visual references. The site serves original meshes, materials, procedural illustrations and signs.
+
+## Survey by location
+
+| Area | Features checked |
+| --- | --- |
+| [Queen’s Tower](https://commons.wikimedia.org/wiki/Category:Queen%27s_Tower,_Imperial_College_London) and [north entrance detail](https://commons.wikimedia.org/wiki/File:Imperial_Lion_-_geograph.org.uk_-_8347988.jpg) | The low red brick panels, inset double doors, two shrubs, steps and outward-looking stone lions. The upper windows and stone carving are simplified. The [gallery](https://imperial-simulator.pages.dev/#tower-gallery) uses the same walkable floor as the lift. |
+| [Queen’s Lawn and Dangoor Plaza](lawn.md) | Library entrance, stepped north wing and Sherfield curtain wall |
+| [Exhibition Road](exhibition.md) | Main Entrance, Business School, atrium, canopy, lecture theatre and steps |
+| [Royal School of Mines](mines.md) | Prince Consort Road frontage, arched recess, inscriptions and paired memorials |
+| [Beit Quadrangle](beit.md) | Gate position, vaulted passage, court, cycle shelters and Union clock |
+| [Blackett Laboratory](blackett.md) | Missing cross-wing, tiled panels and entrance relief |
+| [Dyson School](dyson.md) | Brick and stone elevations, timber doors, railings and school entrance |
+| [Royal Albert Hall](albert.md) | Door 12, walkable South Steps, drum, frieze, porches and dome |
+
+## How to extend the model
+
+1. Locate the actual entrance, then compare the path, collision polygon, render footprint and roof returns. Coordinates are metres east and south, with ground height measured relative to Queen’s Tower. Use [the LiDAR reader](../tools/lidar.py) to check setbacks in sections perpendicular to the façade. A peak at the parapet may be a coping or rooftop enclosure.
+2. Check both a frontal and an oblique photograph. Count bays, identify changes in depth, then record which dimensions came from data and which were estimated. Keep the source links in the building note.
+3. Correct overlaps in [prepareCampus](../web/src/landmarks.js) before the world constructs geometry and plantings. Keep these small changes in memory so that rebuilding the raw map does not discard the work. Check them again after a map update because they depend on the surveyed corners.
+4. Build the entrance in a local frame. Share the same transform between treads and walkable platforms. Keep colliders where the walls are and verify open arches with horizontal rays. Merge small opaque pieces, separate emissive glass and reduce fine geometry on Low.
+5. Add a stop in [guide.js](../web/src/guide.js) and test both its street link and its aerial link. Check that the player stays at the chosen point after a physics update. Walk, cycle, change time, inspect shadows and test a phone-width layout. An aerial preview leaves the player in place until **Walk here** is selected.
+6. Run `node --test tests/*.test.mjs` with Node 22.15 or later. Run `python3 tools/stamp_versions.py` before committing site changes and compare the deployed import map with the local one.
+
+The campus is an outdoor simulation. The glazing, interiors visible through windows, sculpture, lettering and roof details are interpretations. Routes and building access in the game do not indicate real access arrangements.

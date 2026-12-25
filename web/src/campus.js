@@ -3,14 +3,20 @@
 import * as THREE from 'three';
 import { part, mergeParts, BOX, CYL, ringOf } from './geom.js';
 
+import { buildExhibition } from './exhibition.js';
+import { buildDyson } from './dyson.js';
+import { buildBlackett } from './blackett.js';
+import { buildLawn } from './lawn.js';
+
 const IMPERIAL_BLUE = '#003e74';
-// entrance glass and glass doors, lit from inside after dark (Blackett's bay, the standard doors, the Library)
+// entrance glass and glass doors, lit from inside after dark
 const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33', '#eae6dc']);
-const SKIP = new Set(["Queen's Tower"]); // hand-built landmark, no door sign
+const SKIP = new Set(["Queen's Tower", "Imperial College Main Entrance", "Imperial College Union", "Royal School of Mines",
+  'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library']);
 // entrance canopies in their real colours (from photos); the rest are pale grey
 const CANOPY = {
-  'Skempton Building': '#2f8fd8', 'Bessemer Building': '#d2325c', 'Abdus Salam Library': '#3b3f44',
-  'Huxley Building': '#3a3f45', 'Electrical & Electronic Engineering Building': '#b8322e', 'Ethos Gym': '#8a5a36',
+  'Skempton Building': '#2f8fd8', 'Bessemer Building': '#d2325c',
+  'Electrical & Electronic Engineering Building': '#b8322e', 'Ethos Gym': '#8a5a36',
 };
 
 /** All the names in one texture, one row each; returns the texture and a function giving a row's v range. */
@@ -42,23 +48,10 @@ function nameAtlas(names) {
   return { tex: t, v: (i) => [(i * rowH + 6) / c.height, ((i + 1) * rowH - 6) / c.height] };
 }
 
-// entrances that differ from the standard door and canopy (from Street View and photos)
-//   shift: move along the wall (m)  kind 'bay': a glazed entrance bay with fins (doorU: where the doors are in it)
-//   kind 'own': drawn by its own feature below (no standard door, canopy or sign)
-const ENTRANCE_STYLE = {
-  'Blackett Laboratory': { shift: -4.5, kind: 'bay', doorU: 2.4, signY: 2.8 },
-  'Abdus Salam Library': { kind: 'own' },
-  'Huxley Building': { kind: 'own' },
-};
-
 export function campusEntrances(world, data) {
   const group = new THREE.Group();
-  const list = (data.entrances || []).filter((e) => !SKIP.has(e.n) && (ENTRANCE_STYLE[e.n] || {}).kind !== 'own')
-    .map((e) => {
-      const st = ENTRANCE_STYLE[e.n];
-      if (!st || !st.shift) return e;
-      return { ...e, x: e.x + Math.cos(e.a) * st.shift, z: e.z - Math.sin(e.a) * st.shift };
-    });
+  group.add(buildExhibition(world, data), buildLawn(world, data), buildDyson(world, data), buildBlackett(world, data));
+  const list = (data.entrances || []).filter(e => !SKIP.has(e.n));
   if (!list.length) return group;
   const parts = [];
   const atlas = nameAtlas(list.map((e) => e.n));
@@ -70,17 +63,6 @@ export function campusEntrances(world, data) {
     // local (u along the wall, y up, v out from the wall) to world
     const at = (u, y, v) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
     const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: e.a, sx, sy, sz }));
-    const st = ENTRANCE_STYLE[e.n] || {};
-    if (st.kind === 'bay') {
-      // a two-storey glazed entrance bay: tinted glass behind slim vertical fins, a dark band above (Blackett)
-      box('#56697b', 0, 3.7, 0.08, 8.6, 7.4, 0.08);
-      for (let k = -8; k <= 8; k++) box('#c8cdd0', k * 0.52, 3.7, 0.24, 0.07, 7.4, 0.3);
-      box('#d0d4d6', 0, 7.45, 0.2, 8.8, 0.25, 0.42);
-      box('#d0d4d6', 0, 0.12, 0.2, 8.8, 0.25, 0.42);
-      box('#3b4046', 0, 8.3, 0.1, 8.8, 1.5, 0.14);
-      box('#1d2329', st.doorU, 1.25, 0.42, 2.6, 2.5, 0.08);
-      box('#9aa3ab', st.doorU, 1.2, 0.47, 0.05, 0.6, 0.05);
-    } else {
     // glazed double doors in a light frame, a side panel each side
     box('#2e3d4a', 0, 1.35, 0.05, 3.0, 2.7, 0.06);
     box('#d8dade', 0, 2.75, 0.08, 3.3, 0.14, 0.1);
@@ -92,12 +74,10 @@ export function campusEntrances(world, data) {
     box('#55606b', 0, 3.15, 1.78, 4.4, 0.06, 0.04);
     // threshold step
     box('#c9c4ba', 0, 0.06, 0.55, 3.6, 0.12, 1.0);
-    }
     // the name sign above the canopy, flush on the wall
-    const w = Math.min(5.5, Math.max(3.2, e.n.length * 0.17)), h = 0.62, y0 = st.signY ?? 3.55, v = st.kind === 'bay' ? 0.5 : 0.07;
-    const du = st.kind === 'bay' ? st.doorU : 0;
+    const w = Math.min(5.5, Math.max(3.2, e.n.length * 0.17)), h = 0.62, y0 = 3.55, v = .07;
     const [va, vb] = atlas.v(i);
-    const corners = [at(du - w / 2, y0, v), at(du + w / 2, y0, v), at(du + w / 2, y0 + h, v), at(du - w / 2, y0 + h, v)];
+    const corners = [at(-w / 2, y0, v), at(w / 2, y0, v), at(w / 2, y0 + h, v), at(-w / 2, y0 + h, v)];
     const k = sp.length / 3;
     for (const p of corners) sp.push(p.x, p.y, p.z);
     suv.push(0, vb, 1, vb, 1, va, 0, va);
@@ -105,13 +85,10 @@ export function campusEntrances(world, data) {
     group.userData.signIdx = group.userData.signIdx || [];
     group.userData.signIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   });
-  addMainEntrance(world, data, parts, group);
   addBessemerBox(world, data, parts);
-  addLibraryFins(world, data, parts, group);
   addHuxleyEntrance(world, data, parts, group);
   addWalkways(world, data, parts);
   addEthosCanopy(world, data, parts);
-  addBusinessColumns(world, data, parts);
   addTotems(world, data, parts, group);
   addPlanters(world, data, parts);
   addSherfieldFront(world, data, parts);
@@ -140,51 +117,20 @@ export function campusEntrances(world, data) {
   return group;
 }
 
-/** Exhibition Road main entrance: the college's name above the doors and a row of bollards across the forecourt. */
-function addMainEntrance(world, data, parts, group) {
-  const e = (data.entrances || []).find((x) => x.n === 'Imperial College Main Entrance');
-  if (!e) return;
-  const c = Math.cos(e.a), s = Math.sin(e.a);
-  const at = (u, y, v, base) => ({ x: e.x + u * c + v * s, y: base + y, z: e.z - u * s + v * c });
-  for (let u = -6; u <= 6.01; u += 1.5) {
-    const p0 = at(u, 0, 8, 0);
-    const g = world.surfaceAt(p0.x, p0.z);
-    parts.push(part(CYL(0.11, 0.12, 0.95, 10), '#1e2124', { ...at(u, 0.475, 8, g) }));
-    parts.push(part(CYL(0.115, 0.115, 0.06, 10), '#c9ccd0', { ...at(u, 0.82, 8, g) }));
-  }
-  const cv = document.createElement('canvas');
-  cv.width = 2048; cv.height = 160;
-  const g2 = cv.getContext('2d');
-  g2.fillStyle = '#ffffff';
-  g2.font = '600 118px "Helvetica Neue", Arial, sans-serif';
-  g2.textAlign = 'center';
-  g2.textBaseline = 'middle';
-  if ('letterSpacing' in g2) g2.letterSpacing = '14px';
-  g2.fillText('IMPERIAL COLLEGE LONDON', 1024, 86);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  const base = world.surfaceAt(e.x + s * 1.5, e.z + c * 1.5);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 0.86),
-    new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#ffffff', emissiveIntensity: 0.15 }));
-  const p = at(0, 6.4, 0.12, base);
-  sign.position.set(p.x, p.y, p.z);
-  sign.rotation.y = e.a;
-  group.add(sign);
-}
-
 /** "You are here" signs: an Imperial-blue totem with a little north-up map of the campus round it. */
 function addTotems(world, data, parts, group) {
   const lab = (n) => (data.labels || []).find((l) => l.n === n);
   const ent = (data.entrances || []).find((x) => x.n === 'Imperial College Main Entrance');
   const sites = [];
   if (ent) sites.push({ name: 'Main Entrance', x: ent.x + Math.sin(ent.a) * 6 + Math.cos(ent.a) * 4, z: ent.z + Math.cos(ent.a) * 6 - Math.sin(ent.a) * 4 });
-  for (const [n, label] of [["Queen's Lawn", "Queen's Lawn"], ['Courtyard', 'Dalby Court'], ['Beit Quadrangle', 'Beit Quadrangle']]) {
-    const l = lab(n);
-    if (!l) continue;
-    const [fx, fz] = world.freeSpot(l.x + (0 - l.x) * 0.25, l.z + (0 - l.z) * 0.25);
-    sites.push({ name: label, x: fx, z: fz });
+  const lawn = lab("Queen's Lawn");
+  if (lawn) {
+    const [x, z] = world.freeSpot(lawn.x * .75, lawn.z * .75);
+    sites.push({ name: lawn.n, x, z });
   }
+  // The generic centroid offset landed on Prince Consort Road and in the Royal College of Music.
+  if (lab('Beit Quadrangle')) sites.push({ name: 'Beit Quadrangle', x: -80.05, z: -184.45 });
+  if (data.decks?.some(d => d.n === 'Dalby Court')) sites.push({ name: 'Dalby Court', x: 52, z: -64.5 });
   if (!sites.length) return;
   // one map per site, side by side in one texture
   const W = 256, H = 512;
@@ -534,43 +480,6 @@ function addHuxleyEntrance(world, data, parts, group) {
   }
 }
 
-// ------------------------------------------------------------------ Central Library: the teal fin tower over the entrance
-function addLibraryFins(world, data, parts, group) {
-  const lawn = (data.labels || []).find((l) => l.n === "Queen's Lawn");
-  const walls = wallsOf(data, 'Abdus Salam Library').filter((w) => w.L > 12);
-  if (!lawn || !walls.length) return;
-  // the wall that looks onto Queen's Lawn
-  let best = null;
-  for (const w of walls) {
-    const dx = lawn.x - w.mx, dz = lawn.z - w.mz;
-    if (dx * w.ox + dz * w.oz <= 0) continue;
-    const d = Math.hypot(dx, dz);
-    if (!best || d < best.d) best = { w, d };
-  }
-  if (!best) return;
-  const { a, at } = frameOn(best.w, world);
-  const box = (hex, u, y, v, sx, sy, sz) => parts.push(part(BOX, hex, { ...at(u, y, v), ry: a, sx, sy, sz }));
-  // glazed ground floor: tinted glass in a light frame, a transom, and glass doors in the middle
-  box('#3b4a55', 0, 1.85, 2.5, 11, 3.7, 5);
-  for (let u = -5.5; u <= 5.51; u += 1.375) box('#b7bec2', u, 1.85, 5.02, 0.09, 3.7, 0.08);
-  for (const sd of [-1, 1]) for (let v = 0.6; v <= 4.4; v += 1.25) box('#b7bec2', sd * 5.52, 1.85, v, 0.08, 3.7, 0.09);
-  box('#b7bec2', 0, 2.75, 5.02, 11, 0.08, 0.08);
-  box('#b7bec2', 0, 0.06, 5.02, 11, 0.12, 0.1);
-  box('#1f2a33', 0, 1.25, 5.06, 2.6, 2.5, 0.04);
-  for (const u of [-0.25, 0.25]) box('#9aa3ab', u, 1.2, 5.1, 0.04, 0.6, 0.04);
-  box('#c9c4ba', 0, 0.06, 5.6, 4, 0.12, 1.1);            // threshold step
-  box('#2c3035', 0, 3.95, 2.6, 11.2, 0.6, 5.2);          // the band carrying the name
-  box('#5d7e7a', 0, 9.9, 2.3, 10.4, 11, 4.4);            // glass core behind the fins
-  for (let u = -5.4; u <= 5.41; u += 0.5) box('#9dd0c4', u, 9.9, 4.8, 0.1, 11.2, 0.45);
-  for (let v = 0.3; v <= 4.61; v += 0.5) for (const sd of [-1, 1]) box('#9dd0c4', sd * 5.45, 9.9, v, 0.45, 11.2, 0.1);
-  box('#6fa699', 0, 15.6, 2.5, 11.2, 0.3, 5.2);
-  const sign = textPlane('CENTRAL LIBRARY', 8, 0.5, '#2c3035', '#ffffff');
-  const p = at(0, 3.95, 5.22);
-  sign.position.set(p.x, p.y, p.z);
-  sign.rotation.y = a;
-  group.add(sign);
-}
-
 // ------------------------------------------------------------------ Sherfield Walkway and the Dalby Court bridges
 function addWalkways(world, data, parts) {
   for (const wk of data.walkways || []) {
@@ -631,23 +540,4 @@ function addEthosCanopy(world, data, parts) {
   parts.push(part(BOX, '#93633d', { ...at(0, 4.3, 1.3), ry: a, sx: len, sy: 0.22, sz: 2.6 }));
   for (let v = 0.3; v <= 2.4; v += 0.35) parts.push(part(BOX, '#7a5030', { ...at(0, 4.13, v), ry: a, sx: len, sy: 0.08, sz: 0.12 }));
   parts.push(part(BOX, '#3a3d40', { ...at(0, 4.45, 2.58), ry: a, sx: len, sy: 0.1, sz: 0.06 }));
-}
-
-// ------------------------------------------------------------------ Business School: tall white columns on Exhibition Road
-function addBusinessColumns(world, data, parts) {
-  for (const name of ['Imperial College Business School', 'Imperial College Main Entrance']) {
-    for (const w of wallsOf(data, name)) {
-      if (w.ox < 0.7 || w.L < 6) continue; // the walls facing east, onto Exhibition Road
-      const { a, at } = frameOn(w, world);
-      const g0 = world.surfaceAt(w.mx + w.ox * 2, w.mz + w.oz * 2);
-      const H = w.top - g0 + 1.5;
-      const n = Math.max(1, Math.round(w.L / 4.5));
-      for (let k = 0; k <= n; k++) {
-        const u = -w.L / 2 + (w.L * k) / n;
-        parts.push(part(CYL(0.22, 0.24, H, 12), '#f1f2f0', { ...at(u, H / 2, 1.8), ry: a }));
-        parts.push(part(BOX, '#f1f2f0', { ...at(u, H - 0.15, 0.9), ry: a, sx: 0.22, sy: 0.3, sz: 1.8 }));
-      }
-      parts.push(part(BOX, '#f1f2f0', { ...at(0, H - 0.15, 1.8), ry: a, sx: w.L + 0.4, sy: 0.3, sz: 0.3 }));
-    }
-  }
 }

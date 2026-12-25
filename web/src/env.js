@@ -198,7 +198,7 @@ export class Env {
     }
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.starMat = new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false });
+    this.starMat = new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, depthTest: true, fog: false });
     this.stars = new THREE.Points(sg, this.starMat);
     this.stars.renderOrder = -999;
     this.stars.frustumCulled = false;
@@ -352,9 +352,9 @@ export class Env {
     this.sun.color.set(altDeg < 10 ? '#ffc08a' : '#fff3dc');
     this.sun.intensity = (2.5 * (1 - grey * 0.72)) * sunUp + 0.14 * night;
     if (sunUp < 0.05) { this.sun.color.set('#9fb3d9'); }
-    this.hemi.intensity = 0.4 + day * (1.05 + grey * 0.5); // London streets are never fully dark
+    this.hemi.intensity = 0.63 + day * (1.0 + grey * 0.5); // London streets are never fully dark
     this.hemi.color.copy(U.top.value).lerp(ca.set('#ffffff'), 0.45);
-    this.hemi.groundColor.set(night > 0.5 ? '#2a2a33' : '#8a8272');
+    this.hemi.groundColor.set('#999282').lerp(cb.set('#50526a'), night);
 
     const dir = sunUp >= 0.05 ? this.sunDir : this.moonDir.set(-this.sunDir.x, Math.abs(this.sunDir.y) + 0.4, -this.sunDir.z).normalize();
     const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2;

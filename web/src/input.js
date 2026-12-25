@@ -1,6 +1,6 @@
 // Keyboard, mouse (with pointer lock) and touch controls.
 const KEYMAP = {
-  Space: 'jump', KeyE: 'act', KeyB: 'bike', KeyV: 'view', KeyM: 'map', KeyL: 'dash', KeyY: 'north',
+  Space: 'jump', KeyE: 'act', KeyB: 'bike', KeyV: 'view', KeyM: 'map', KeyG: 'guide', KeyL: 'dash', KeyY: 'north',
   Backquote: 'fps', Escape: 'menu', KeyP: 'photo', KeyT: 'time',
 };
 
@@ -21,12 +21,13 @@ export class Input {
 
     addEventListener('keydown', (e) => {
       const t = e.target;
-      if (t && t.closest && t.closest('input, select, textarea')) return;
+      if (e.code !== 'Escape' && t?.closest?.('input, select, textarea')) return;
+      if (e.code === 'Space' && t?.closest?.('button')) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       this.keys.add(e.code);
       if (e.repeat) return;
       const a = KEYMAP[e.code];
-      if (a === 'jump') this.queue.add('jump');
+      if (a === 'jump' && this.allowLock) this.queue.add('jump');
       if (a && this.onAction) this.onAction(a);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));

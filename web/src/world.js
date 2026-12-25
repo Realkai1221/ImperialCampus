@@ -1001,6 +1001,9 @@ export class World {
   buildBuildings() {
     const chunks = new Map();
     for (const b of this.data.buildings) {
+      // Keep map records and colliders. The atrium and gate need open geometry.
+      const name = this.data.facades?.[b.fs]?.name;
+      if (name === 'Imperial College Main Entrance' || (name === 'Beit Hall' && !b.m)) continue;
       const k = ckey(Math.floor(b.r[0][0] / 200), Math.floor(b.r[0][1] / 200));
       let bb = chunks.get(k);
       if (!bb) chunks.set(k, (bb = new BuildingBuilder(this.terrain ? (x, z) => this.heightAt(x, z) : null)));
@@ -1217,6 +1220,7 @@ export class World {
   setSeason(name) {
     const S = SEASONS[name] || SEASONS.summer;
     if (this.season === name) return;
+    this.limbs.count = this.treeBase.length;
     this.season = name;
     leafVariation.value.fromArray(LEAF_VARIATION[name] || LEAF_VARIATION.summer);
     const T = this.data.trees;
@@ -1256,9 +1260,32 @@ export class World {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+    // Keep the full set across season changes. A compact visible subset is
+    // uploaded on camera moves, without changing tree locations or crown sizes.
+    this.branchTransforms = this.limbs.instanceMatrix.array.slice();
+    this.detailAnchor = null;
     const bare = !!S.bare;
     for (const mesh of this.bareCrowns) mesh.visible = bare;
     for (const mesh of this.leafCrowns) mesh.visible = !bare;
+  }
+
+  // Trunks and crowns remain visible to the horizon. The smaller branch
+  // cylinders disappear behind leaves or become subpixel in the distance.
+  updateTreeDetail({x,z}) {
+    const prev = this.detailAnchor;
+    if (prev && (x-prev.x)**2 + (z-prev.z)**2 < 100) return;
+    this.detailAnchor = {x,z};
+    const radius = (this.quality === 'low' ? 110 : 185) * (this.season === 'winter' ? 2 : 1);
+    const src = this.branchTransforms, attr = this.limbs.instanceMatrix;
+    let count = 0;
+    for (let i=0; i<src.length; i+=16) {
+      if ((src[i+12]-x)**2 + (src[i+14]-z)**2 > radius*radius) continue;
+      attr.array.set(src.subarray(i,i+16),count++*16);
+    }
+    this.limbs.count = count;
+    attr.clearUpdateRanges();
+    if (count) attr.addUpdateRange(0,count*16);
+    attr.needsUpdate = true;
   }
 
   // ---------------------------------------------------------------- furniture
@@ -1269,6 +1296,8 @@ export class World {
     const qt = this.data.landmarks.queensTower;
     for (let i = 0; i < F.length; i += 4) {
       let kind = kinds[F[i]];
+      // Lower, paired lanterns line the axial path inside Beit Quadrangle.
+      if (kind === 'lamp' && F[i+1] > -89 && F[i+1] < -85 && F[i+2] > -212 && F[i+2] < -191) continue;
       if (kind === 'lamp' && qt) {
         const dq = Math.hypot(F[i + 1] - qt.x, F[i + 2] - qt.z), x = F[i + 1];
         if (dq < 75) kind = 'lampH';

@@ -1,0 +1,214 @@
+// Camera survey. The first pair marks the visitor's feet, the next pair is the
+// subject of the photograph. Pitch is upward from eye level, in radians.
+import * as THREE from 'three';
+
+export const places = [
+  ['queens-tower', 'Queen’s Tower', 'Queen’s Lawn', -53, 36, .4, .4, .52,
+    'Follow the red bands up the stone shaft to the belfry and green copper dome. Walk to the base and press E to visit the gallery.'],
+  ['library', 'Abdus Salam Library', 'Queen’s Lawn', -42, 19, -65, 1.8, .21,
+    'The teal screens wrap the low, curved entrance. Look above them for the taller reading rooms behind.'],
+  ['sherfield', 'Sherfield Building', 'Dangoor Plaza', -32, 14, -31, -24, .17,
+    'Look along the row of columns beneath the windows, then follow the café tables towards the tower.'],
+  ['dangoor-plaza', 'Dangoor Plaza', 'Queen’s Tower steps', -2.5, -25.5, -.5, -7.9, .17,
+    'Two stone lions flank the steps to the tower. The covered way to Dalby Court is east of the plaza.'],
+  ['tower-gallery', 'Tower gallery', 'Queen’s Tower · 66 m', -.27, -5.75, -27, -247, -.30,
+    'Look north across the rooftops to the Royal Albert Hall. Choose Walk here to explore the gallery, then press E to ride down.'],
+  ['dalby-court', 'Dalby Court', 'Faculty Building', 66, -85, 79, -54, .22,
+    'The blue glass of the Faculty Building overlooks the raised court. Walk south beside Electrical Engineering to find the steps.'],
+  ['sherfield-walkway', 'Sherfield Walkway', 'Dalby Court', 56, -61, 47.12, -59.51, .04,
+    'The blue sign marks the entrance to the elevated route west towards Huxley and Queen’s Gate.'],
+  ['main-entrance', 'Main Entrance', 'Exhibition Road', 191.5, -60.5, 166, -82.7, .30,
+    'Look through the glass curtain wall to the curved lecture theatre. The white canopy continues along Exhibition Road.'],
+  ['business-school', 'Business School', 'Exhibition Road', 187, -120, 167, -102, .31,
+    'The glazed frontage runs south towards the Main Entrance and its two revolving doors.'],
+  ['mines', 'Royal School of Mines', 'Prince Consort Road', 80.6, -189, 84.33, -161.95, .37,
+    'Look up through the arch to see the curved wall of windows. The two sculpture groups frame a flight of stone steps.'],
+  ['goldsmiths-wing', 'Goldsmiths’ Wing', 'Prince Consort Road', 136, -188, 85, -166, .16,
+    'Follow the long run of stone piers and roof dormers west to the entrance of the Royal School of Mines.'],
+  ['beit-arch', 'Beit Hall', 'Prince Consort Road', -79.7, -150, -81.9, -171.4, .31,
+    'The arch cuts through the red-brick south range. Walk straight through into the quadrangle.'],
+  ['beit-vault', 'Under the arch', 'Beit Hall', -82.3, -175, -87.6, -225.5, .05,
+    'From the shade of the pale vault, look along the path towards the clock above the Union entrance.'],
+  ['beit-quad', 'Beit Quadrangle', 'Imperial College Union', -84.7, -195.5, -87.6, -225.5, .21,
+    'The Union stands opposite the entrance arch. Turn around to see the courtyard side of the gate.'],
+  ['blackett', 'Blackett Laboratory', 'Prince Consort Road', -149.5, -154.5, -158.9, -139.8, .23,
+    'Vertical fins cover the two-storey entrance bay. The upper laboratories have pale green panels between the windows.'],
+  ['huxley', 'Huxley Building', '180 Queen’s Gate', -188, -40, -180.17, -42.7, .21,
+    'Look for the honeycomb screen and the number 180 beside the blue revolving doors.'],
+  ['chemistry', 'Chemistry Building', 'Imperial College Road', -28, 42, -6, 61, .35,
+    'The heavy concrete frame and ventilation stacks form the south edge of the lawn.'],
+  ['dyson', 'Dyson School', 'Imperial College Road', 166, 13, 160, 35, .28,
+    'The corner building pairs red brick with an arched stone base. Exhibition Road is just to the east.'],
+  ['princes-gardens', 'Prince’s Gardens', 'Student residences', 272, -86, 277, -19, .12,
+    'Cross Exhibition Road for the garden square between the halls of residence.'],
+  ['albert-hall', 'Royal Albert Hall', 'Kensington Gore', -16, -213, -31, -265, .30,
+    'The curved brick auditorium rises above the south steps. Switch to the aerial view to see the oval roof.'],
+].map(([id, name, area, x, z, tx, tz, pitch, note]) => ({id,name,area,x,z,tx,tz,pitch,note}));
+
+export function readView(hash) {
+  const [, fly, id] = /^#(?:(flyover)(?:\/|$))?([a-z-]*)$/.exec(hash) || [];
+  const index = places.findIndex(p => p.id === (id || (fly && 'queens-tower')));
+  return index === -1 ? null : {index, aerial: Boolean(fly)};
+}
+
+export function landing(world, x, z) {
+  const clear = (u,v) => {
+    const height = world.surfaceAt(u,v);
+    return [[0,0],[-.5,0],[.5,0],[0,.5],[0,-.5]].every(([du,dv]) =>
+      !world.solidAt(u+du,v+dv,height+.36) && !world.solidAt(u+du,v+dv,height+1.65));
+  };
+  if (!clear(x,z)) [x,z] = world.freeSpot(x,z);
+  if (!clear(x,z)) return null;
+  const y = world.surfaceAt(x,z);
+  return {x,z,y:world.groundAt(x,z,y)};
+}
+
+// Map clicks use the ground or a raised deck. Only this explicit guide stop
+// starts high enough to stand on the balcony around the tower drum.
+export function guideLanding(world, place) {
+  if (place.id !== 'tower-gallery') return landing(world, place.x, place.z);
+  const tower = world.data.landmarks.queensTower;
+  if (!Number.isFinite(tower?.galleryY)) return null;
+  const x = tower.x - 6.18 * Math.sin(tower.faceAngle);
+  const z = tower.z - 6.18 * Math.cos(tower.faceAngle);
+  const y = world.groundAt(x,z,tower.galleryY);
+  return y === tower.galleryY && !world.solidAt(x,z,y+1.72) ? {x,y,z} : null;
+}
+
+const clamp = THREE.MathUtils.clamp;
+const get = id => document.getElementById(id);
+
+// A preview camera leaves the player's multiplayer position, bike and race untouched.
+export class CampusGuide {
+  constructor(world, canvas, events) {
+    this.world = world;
+    this.events = events;
+    this.focus = new THREE.Vector3();
+    this.index = 0;
+    this.active = false;
+    this.touring = false;
+    this.pointers = new Map();
+    this.menu = get('guide-places');
+    for (const [i,p] of places.entries()) {
+      this.menu.add(new Option(p.name, String(i)));
+    }
+    this.menu.onchange = () => { this.select(Number(this.menu.value), this.aerial); this.menu.blur(); };
+    get('guide-prev').onclick = () => this.step(-1);
+    get('guide-next').onclick = () => this.step(1);
+    get('guide-ground').onclick = () => this.select(this.index,false);
+    get('guide-air').onclick = () => this.select(this.index,true);
+    get('guide-close').onclick = events.close;
+    get('guide-time').onclick = events.time;
+    get('guide-walk').onclick = () => events.walk(this.place, this.yaw, this.pitch);
+    get('guide-tour').onclick = () => this.tour(!this.touring);
+    get('guide-copy').onclick = async () => {
+      const btn=get('guide-copy');
+      try {
+        await navigator.clipboard.writeText(location.href);
+        btn.textContent='Link copied';
+      } catch {
+        const link=get('guide-url');
+        link.hidden=false; link.value=location.href; link.focus(); link.select();
+        link.onblur=()=>{ link.hidden=true; };
+      }
+      clearTimeout(this.copyTimer);
+      this.copyTimer=setTimeout(()=>{btn.textContent='Copy link';},1800);
+    };
+    canvas.addEventListener('pointerdown', e => {
+      if (!this.active) return;
+      canvas.setPointerCapture(e.pointerId);
+      this.pointers.set(e.pointerId,[e.clientX,e.clientY]);
+      this.tour(false);
+    });
+    canvas.addEventListener('pointermove', e => {
+      const prev=this.pointers.get(e.pointerId);
+      if(!this.active || !prev) return;
+      const x=e.clientX,y=e.clientY;
+      if (this.pointers.size === 2 && this.aerial) {
+        const [u,v] = [...this.pointers.values()].find(a => a!==prev);
+        const span=Math.hypot(x-u,y-v);
+        if (span>4) this.distance=clamp(this.distance*Math.hypot(prev[0]-u,prev[1]-v)/span,92,470);
+      } else {
+        this.yaw-=(x-prev[0])*.005;
+        this.pitch=clamp(this.pitch+(y-prev[1])*.004,this.aerial ? .51:-1.28,this.aerial?1.545:1.12);
+      }
+      this.pointers.set(e.pointerId,[x,y]);
+    });
+    for (const e of ['pointerup','pointercancel','lostpointercapture']) {
+      canvas.addEventListener(e, ev=>this.pointers.delete(ev.pointerId));
+    }
+    canvas.addEventListener('wheel', e => {
+      if(!this.active || !this.aerial) return;
+      e.preventDefault();
+      this.tour(false);
+      this.distance=clamp(this.distance*Math.exp(e.deltaY*.0015),92,470);
+    },{passive:false});
+    addEventListener('keydown', e=>{
+      if (!this.active || e.target.closest('input,select,textarea')) return;
+      if(e.code==='ArrowRight') this.step(1);
+      if(e.code==='ArrowLeft') this.step(-1);
+      if(e.code==='KeyH') get('guide').classList.toggle('clean');
+      if(e.code==='Space' && e.target.tagName!=='BUTTON' && !e.repeat) this.tour(!this.touring);
+    });
+    get('guide-show').onclick=()=>get('guide').classList.remove('clean');
+    get('guide-hide').onclick=()=>get('guide').classList.add('clean');
+  }
+  get place(){return places[this.index];}
+  setActive(active) {
+    this.active=active;
+    get('guide').classList.toggle('hidden',!active);
+    if(!active) {
+      this.pointers.clear();
+      this.tour(false);
+      get('guide').classList.remove('clean');
+    }
+  }
+  tour(run) {
+    this.touring=run; this.seconds=0;
+    get('guide-tour').textContent=run?'Pause tour':'Play tour';
+    get('guide-tour').setAttribute('aria-pressed',String(run));
+  }
+  step(n) { this.select((this.index+n+places.length)%places.length, this.aerial); }
+  select(index,aerial=false) {
+    this.index=index; this.aerial=aerial; this.seconds=0;
+    const p=this.place;
+    this.spot=guideLanding(this.world,p);
+    this.menu.value=String(index);
+    get('guide-counter').textContent=String(index+1).padStart(2,'0')+' / '+places.length;
+    get('guide-name').textContent=p.name;
+    get('guide-area').textContent=p.area;
+    get('guide-note').textContent=p.note;
+    get('guide-ground').setAttribute('aria-pressed',String(!aerial));
+    get('guide-air').setAttribute('aria-pressed',String(aerial));
+    get('guide-walk').disabled=!this.spot;
+    get('guide-gesture').textContent=aerial?'Drag to orbit · Scroll or pinch to zoom':'Drag to look around';
+    const {x,z,y}=this.spot || {x:p.x,z:p.z,y:this.world.surfaceAt(p.x,p.z)};
+    this.yaw=Math.atan2(x-p.tx,z-p.tz);
+    this.pitch=aerial ? .69:-p.pitch;
+    this.distance=index===0?188:143;
+    const gallery = p.id === 'tower-gallery';
+    get('guide-ground').textContent=gallery?'Gallery':'Street';
+    if(aerial && gallery) this.focus.set(x,y,z);
+    else if(aerial) this.focus.set(p.tx,12,p.tz);
+    else this.focus.set(x,y+1.72,z);
+    this.events.url('#'+(aerial?'flyover/':'')+p.id);
+  }
+  update(camera,dt) {
+    if(this.touring) {
+      this.seconds+=dt;
+      if(this.seconds>=8) this.step(1);
+      this.yaw+=dt*(this.aerial ? .098:.014);
+    }
+    const c=Math.cos(this.pitch), d=this.aerial?this.distance:1;
+    const {x,y,z}=this.focus;
+    const dx=Math.sin(this.yaw)*c*d,dy=Math.sin(this.pitch)*d,dz=Math.cos(this.yaw)*c*d;
+    if(this.aerial) {
+      camera.position.set(x+dx,y+dy,z+dz);
+      camera.lookAt(this.focus);
+    } else {
+      camera.position.copy(this.focus);
+      camera.lookAt(x-dx,y-dy,z-dz);
+    }
+    return this.focus;
+  }
+}

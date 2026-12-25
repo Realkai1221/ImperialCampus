@@ -22,6 +22,7 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Imperial-Preview", "solo")
         super().end_headers()
 
     def log_message(self, fmt, *args):  # keep the Terminal window quiet

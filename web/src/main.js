@@ -1,7 +1,8 @@
 // Imperial Simulator: boot, game states, HUD and the main loop.
 import * as THREE from 'three';
+import { CampusGuide, places, readView, landing } from './guide.js';
 import { World } from './world.js';
-import { buildLandmarks } from './landmarks.js';
+import { prepareCampus, buildLandmarks } from './landmarks.js';
 import { Env, londonMonth, seasonFor, fmtMinutes, londonNowMinutes, sunTimes } from './env.js';
 import { Player, CameraRig, LOOKS, DEFAULT_LOOK, randomLook } from './player.js';
 import { Input } from './input.js';
@@ -26,12 +27,12 @@ let booted = false;
 const note = (m) => { $('title-note').textContent = m; };
 addEventListener('error', (e) => { if (!booted && e.message) note(`Could not start the game: ${String(e.message).slice(0, 140)}. Try reloading.`); });
 addEventListener('unhandledrejection', (e) => { if (!booted) note(`Could not start the game: ${String(e.reason?.message ?? e.reason).slice(0, 140)}.`); });
-const slowNote = setTimeout(() => { if (!booted) note('Building the campus. On a phone this can take a little while.'); }, 9000);
+const slowNote = setTimeout(() => { if (!booted && !$('title-note').textContent) note('Building the campus. On a phone this can take a little while.'); }, 9000);
 const setBar = (f) => { $('bar').style.transform = `scaleX(${Math.min(1, f)})`; };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 const savedSettings = store.get('settings', null);
-const settings = { quality: 'high', time: 'live', timeMinutes: 750, weather: 'live', season: 'live', invert: false, northUp: false, fps: false, online: true, ...(savedSettings || {}) };
+const settings = { quality: 'high', time: 'custom', timeMinutes: 750, weather: 'clear', season: 'summer', invert: false, northUp: false, fps: false, online: true, ...(savedSettings || {}) };
 if (!savedSettings && (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600)) settings.quality = 'low';
 // Earlier versions stored a named time ("morning" etc.); keep it as a chosen clock time.
 const NAMED_TIMES = { morning: 540, noon: 750, sunset: 960, night: 1350 };
@@ -44,9 +45,13 @@ const DATA_V = Object.fromEntries((document.querySelector('meta[name="data-versi
   .split(';').filter(Boolean).map((kv) => kv.split('=')));
 const dataUrl = (file, key) => (DATA_V[key] ? `data/${file}?v=${DATA_V[key]}` : `data/${file}`);
 
+// Only the static Python preview lacks the room service. A local Cloudflare
+// development server can still supply multiplayer, just like production.
+let mpAvailable = true;
 async function loadWorld() {
   const res = await fetch(dataUrl('world.json', 'world'));
   if (!res.ok) throw new Error(`world.json (${res.status})`);
+  mpAvailable = res.headers.get('X-Imperial-Preview') !== 'solo';
   const total = Number(res.headers.get('content-length')) || 0;
   if (!res.body || !total) { setBar(0.6); return res.json(); }
   const reader = res.body.getReader();
@@ -105,6 +110,7 @@ async function main() {
   let env = null;
 
   const data = await loadWorld();
+  prepareCampus(data);
   const terrain = await loadTerrain(data);
   setBar(0.75);
   await nextFrame();
@@ -150,6 +156,7 @@ async function main() {
     el.classList.toggle('live', live);
   }
   async function pollOnline() {
+    if (!mpAvailable) return;
     try {
       const r = await fetch('/api/mp/status', { cache: 'no-store' });
       if (!r.ok) throw new Error(String(r.status));
@@ -193,23 +200,63 @@ async function main() {
   let state = 'title';
   let returnTo = 'title';
   const big = new BigMap($('bigmap'), $('mapcanvas'), mapImg, (x, z) => {
-    const [fx, fz] = world.freeSpot(x, z);
+    const at = landing(world, x, z);
+    if (!at) { closeMap(); toast('Try a spot on open ground'); return; }
+    const {x:fx, z:fz, y} = at;
+    dash.cancel();
     player.setRiding(false);
-    player.place(fx, fz, world.heightAt(fx, fz));
+    player.place(fx, fz, y);
     closeMap();
     const where = world.placeAt(fx, fz);
     toast(where ? `Teleported to <b>${esc(where)}</b>` : 'Teleported');
   });
 
+  let guideReturn = 'title';
+  const viewURL = hash => {
+    if (location.hash !== hash) history.replaceState(null, '', location.pathname+location.search+hash);
+  };
+  const guide = new CampusGuide(world, canvas, {
+    url: viewURL,
+    time() { openTime('guide'); },
+    close() { viewURL(''); setState(guideReturn); },
+    walk(p, yaw, pitch) {
+      const at = guide.spot;
+      if (!at) return;
+      dash.cancel();
+      player.setRiding(false);
+      rig.first = true;
+      rig.yaw = guide.aerial ? Math.atan2(at.x-p.tx, at.z-p.tz) : yaw;
+      rig.pitch = guide.aerial ? -p.pitch : pitch;
+      player.place(at.x, at.z, at.y, rig.yaw+Math.PI);
+      viewURL('');
+      setState('play');
+      if (settings.online && mpAvailable) mp.start();
+    },
+  });
+  function openGuide(view) {
+    if (state !== 'guide') guideReturn = state === 'title' ? 'title' : 'play';
+    if (!view && guideReturn === 'play') {
+      const dist = p => p.id === 'tower-gallery' ? (onGallery() ? 0 : Infinity) : Math.hypot(p.x-player.pos.x,p.z-player.pos.z);
+      const nearest = places.reduce((a,b)=>dist(a)<dist(b)?a:b);
+      view = {index:places.indexOf(nearest), aerial:state === 'map'};
+    }
+    guide.select(view?.index ?? guide.index, view?.aerial ?? false);
+    setState('guide');
+  }
   function setState(s) {
     state = s;
+    guide.setActive(s === 'guide');
+    if (s === 'play') hudTimer = 0;
+    player.object.visible = !(s === 'guide' || (s === 'time' && timeReturn === 'guide'));
+    if (s === 'play' || s === 'guide') document.activeElement?.blur();
+    if (s !== 'play') input.queue.clear();
     const playing = s === 'play';
     input.enabled = playing || s === 'avatar';
     input.allowLock = playing;
     if (!playing) input.releaseLock();
     const overTitle = s === 'title' || (s === 'time' && timeReturn === 'title');
     $('title').classList.toggle('off', !overTitle);
-    $('hud').classList.toggle('hidden', overTitle || !(s === 'play' || s === 'menu' || s === 'map' || s === 'time'));
+    $('hud').classList.toggle('hidden', !(s === 'play' || s === 'menu' || s === 'map' || (s === 'time' && timeReturn === 'play')));
     $('settings').classList.toggle('hidden', s !== 'menu');
     $('avatar').classList.toggle('hidden', s !== 'avatar');
     $('timepanel').classList.toggle('hidden', s !== 'time');
@@ -293,6 +340,7 @@ async function main() {
 
   input.onAction = (a) => {
     if (a === 'menu') {
+      if (state === 'guide') { guide.events.close(); return; }
       if (state === 'play') setState('menu');
       else if (state === 'menu') { if (performance.now() - lockMenuAt > 400) setState('play'); }
       else if (state === 'map') closeMap();
@@ -300,8 +348,14 @@ async function main() {
       else if (state === 'time') closeTime();
       return;
     }
+    if (a === 'guide') {
+      if (state === 'play' || state === 'title' || state === 'map') openGuide();
+      else if (state === 'guide') guide.events.close();
+      return;
+    }
+    if (state === 'guide' && a === 'photo') { snapRequested = true; return; }
     if (a === 'time') {
-      if (state === 'play') openTime('play');
+      if (state === 'play' || state === 'guide') openTime(state);
       else if (state === 'time') closeTime();
       return;
     }
@@ -319,7 +373,7 @@ async function main() {
         const face = qt.faceAngle || 0, q = Math.PI / 2;
         const ang = face + Math.round((Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z) - face) / q) * q;
         player.place(qt.x + Math.sin(ang) * 6.0, qt.z + Math.cos(ang) * 6.0, (qt.galleryY ?? qtBase + 66) + 0.3, ang);
-        rig.yaw = ang;
+        rig.yaw = ang + Math.PI;
         rig.pitch = 0.35;
         toast("<b>Top of Queen's Tower</b><small>66 m up. Walk off the edge if you dare, or press E to ride back down.</small>", 4.5);
         return;
@@ -327,7 +381,9 @@ async function main() {
       if (a === 'act' && onGallery()) {
         const ang = Math.atan2(player.pos.x - qt.x, player.pos.z - qt.z);
         const [fx, fz] = world.freeSpot(qt.x + Math.sin(ang) * 11, qt.z + Math.cos(ang) * 11);
-        player.place(fx, fz, world.heightAt(fx, fz), ang);
+        player.place(fx, fz, world.groundAt(fx, fz, qtBase), ang);
+        rig.yaw = ang + Math.PI;
+        rig.pitch = .08;
         return;
       }
       player.setRiding(!player.riding);
@@ -347,9 +403,13 @@ async function main() {
   // ------------------------------------------------------------ title
   $('play').addEventListener('click', () => {
     setState('play');
-    if (settings.online) mp.start();
+    if (settings.online && mpAvailable) mp.start();
     if (!input.touch) toast('Click to look around · <kbd>W A S D</kbd> to walk · <kbd>Esc</kbd> for settings', 4);
   });
+  $('explore').onclick = () => openGuide();
+  $('hud-guide').onclick = () => openGuide();
+  $('map-guide').onclick = () => openGuide();
+  $('map-close').onclick = closeMap;
   $('custom').addEventListener('click', () => { returnTo = 'title'; openAvatar(); });
   $('minimap').addEventListener('click', () => { if (state === 'play') openMap(); });
   $('gear').addEventListener('click', () => { if (state === 'play') setState('menu'); });
@@ -378,11 +438,13 @@ async function main() {
   bindSelect('opt-quality', 'quality', () => location.reload());
   bindSelect('opt-weather', 'weather', (v) => { env.weatherMode = v; });
   bindSelect('opt-season', 'season', (v) => world.setSeason(v === 'live' ? liveSeason() : v));
-  $('opt-online').checked = settings.online;
+  $('opt-online').checked = settings.online && mpAvailable;
+  $('opt-online').disabled = !mpAvailable;
+  if (!mpAvailable) $('opt-online').parentElement.firstChild.textContent = 'Solo preview ';
   $('opt-online').addEventListener('change', (e) => {
     settings.online = e.target.checked;
     saveSettings();
-    if (settings.online) mp.start(); else mp.stop();
+    if (settings.online && mpAvailable) mp.start(); else mp.stop();
     renderOnline();
   });
   $('opt-invert').checked = settings.invert;
@@ -469,7 +531,8 @@ async function main() {
   // if the game runs slowly at this quality, suggest a lighter setting once
   let perfT = 0, perfN = 0, perfPrev = 0, slowTipDone = !!store.get('slowTip', 0) || settings.quality === 'low';
   let hudTimer = 0, fpsTimer = 0, frames = 0, seasonTimer = 0;
-  let orbit = 0.6;
+  let orbit = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let first = true;
   function frame(now) {
     requestAnimationFrame(frame);
@@ -489,11 +552,17 @@ async function main() {
         toast(`<b>${onTime ? 'Made it on time!' : 'Late for the lecture'}</b><small>${esc(done.name)} in ${fmt(done.time)} (par ${fmt(done.par)})${done.newBest ? ' · new personal best' : done.best ? ` · best ${fmt(done.best)}` : ''}</small>`, 5);
       }
       showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : '');
+    } else if (state === 'guide' || (state === 'time' && timeReturn === 'guide')) {
+      focus = guide.update(camera, state === 'guide' ? dt : 0);
     } else if (state === 'title' || (state === 'time' && timeReturn === 'title')) {
       input.takeLook();
-      orbit += dt * 0.045;
-      camera.position.set(qt.x + Math.cos(orbit) * 175, 82, qt.z + Math.sin(orbit) * 175);
-      camera.lookAt(qt.x, 34, qt.z);
+      if (!still) orbit += dt * .048;
+      const a = -.74 + Math.sin(orbit) * .25;
+      const compact = camera.aspect < .94;
+      const radius = compact ? 130 : 92;
+      const offset = compact ? 8 : Math.min(56, camera.aspect * 21);
+      camera.position.set(qt.x + Math.sin(a)*radius, compact ? 68 : 55, qt.z + Math.cos(a)*radius);
+      camera.lookAt(qt.x - Math.cos(a)*offset, compact ? 29 : 40, qt.z + Math.sin(a)*offset);
       focus = towerFocus;
       showPrompt('');
     } else if (state === 'avatar') {
@@ -515,6 +584,7 @@ async function main() {
     world.setSky(env.uniforms);
     world.setWet(Math.max(0, env.wet));
     world.updateLamps(camera.position, dt);
+    world.updateTreeDetail(camera.position);
     world.updateLeaves(dt, env.sun);
     world.animate(now / 1000, env.night);
     if ((matTimer -= dt) <= 0) { matTimer = 2; env.setupMaterials(scene); } // e.g. other students joining
@@ -523,6 +593,7 @@ async function main() {
     if (hudTimer <= 0) {
       hudTimer = 0.3;
       refreshTimeUI();
+      world.beitClock?.(shownMinutes());
       if (state !== 'title') {
         const lab = env.label();
         $('time').textContent = lab.time;
@@ -541,7 +612,7 @@ async function main() {
       if (settings.season === 'live') world.setSeason(liveSeason());
     }
     mp.update(dt);
-    if (state === 'play' || state === 'menu' || state === 'map' || (state === 'time' && timeReturn !== 'title')) mini.draw(player, rig.yaw, dash.target, mp.others());
+    if (state === 'play' || state === 'menu' || state === 'map' || (state === 'time' && timeReturn === 'play')) mini.draw(player, rig.yaw, dash.target, mp.others());
 
     renderer.render(scene, camera);
     if (snapRequested) { snapRequested = false; savePhoto(); }
@@ -577,7 +648,14 @@ async function main() {
       }, 150);
     }
   }
+  function visitLink() {
+    const view = readView(location.hash);
+    if (view) openGuide(view);
+    else if (state === 'guide') guide.events.close();
+  }
   setState('title');
+  visitLink();
+  addEventListener('hashchange', visitLink);
   requestAnimationFrame(frame);
   window.imperialSim = { world, player, rig, env, scene, renderer, camera, dash, mp };
 }

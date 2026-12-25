@@ -114,6 +114,22 @@ export function buildQueensTower(L, world) {
       for (const sd of [-1, 1]) fbox(stone, STONE_LIGHT, k, hs, u + sd * (r + 0.08), (y0 + ys) / 2, 0.05, 0.16, ys - y0, 0.1);
     }
   };
+  // Each reveal has its own glass, transom, round head and projecting sill.
+  const windowArch = (k, hs, u, foot, crown, w) => {
+    arch(k, hs, u, foot, crown, w);
+    const r = w/2, spring = crown-r, h = spring-foot;
+    const trim = '#857e72', pane = '#475160';
+    plain.push(part(ARCH_HEAD, pane, { ...face(k, hs, u, .044), y:spring, sx:r*.96, sy:r*.96, sz:.02 }));
+    fbox(plain, pane, k, hs, u, foot+h/2, .044, w-.08, h, .02);
+    for (const dx of [-.25,0,.25]) {
+      const height = h + Math.sqrt(r*r - (w*dx)**2);
+      fbox(plain, trim, k, hs, u+w*dx, foot+height/2, .068, dx ? .034 : .078, height, .036);
+    }
+    for (let j=1;j<=5;j++) fbox(plain, trim, k, hs, u, foot+j*h/5, .075, w, j===5 ? .1 : .038, .041);
+    fbox(stone, STONE_LIGHT, k, hs, u, foot-.1, .1, w+.52, .19, .38);
+    fbox(stone, STONE_DARK, k, hs, u, foot-.25, .06, w+.31, .1, .24);
+    fbox(stone, STONE_LIGHT, k, hs, u, crown+.07, .14, .26, .32, .29);
+  };
   /** A balustrade along face k: plinth, balusters and a coping rail, with a die every few metres. */
   const balustrade = (k, hs, u0, u1, y0, h, d = 0) => {
     const len = u1 - u0, um = (u0 + u1) / 2;
@@ -171,30 +187,41 @@ export function buildQueensTower(L, world) {
   }
   // the lions on their plinths, either side of the middle of the flight, heads turned outwards
   for (const sd of [-1, 1]) {
-    const lx = sd * 2.9, lz = -(T1 + 0.2), top = T + 0.18;
+    const lx = sd * 2.9, lz = -(T1 + 0.2), top = T + 0.02;
     box(stone, STONE, lx, (P - 0.2 + top) / 2, lz, 1.45, top - P + 0.2, 2.5);
-    box(stone, STONE_LIGHT, lx, top + 0.04, lz, 1.3, 0.08, 2.35);
+    box(stone, STONE_LIGHT, lx, top + 0.04, lz, 1.5, 0.08, 2.58);
     lion(plain, lx, top + 0.08, lz, sd);
   }
 
   // ------------------------------------------------ the base: what is left of the Imperial Institute's centre
   const R = H(11.4); // its roof terrace, at the foot of the shaft
   ring4(stone, STONE, PS, low, R - 0.8);
-  ring4(stone, STONE_DARK, PS + 0.15, D - 0.05, D + 0.9); // plinth course
+  ring4(stone, STONE_DARK, PS + 0.15, D - 0.05, D + 0.27); // plinth course
   for (let k = 0; k < 4; k++) {
     for (const sd of [-1, 1]) {
-      fbox(stone, STONE_LIGHT, k, PS, sd * (PS - 0.8), (D + 0.9 + R - 0.8) / 2, 0.05, 1.6, R - 0.8 - D - 0.9, 0.3); // corner piers
-      fbox(stone, STONE_LIGHT, k, PS, sd * 2.4, (D + 0.9 + R - 0.8) / 2, 0.04, 0.9, R - 0.8 - D - 0.9, 0.24);      // bay pilasters
-      // red brick panels low in the side bays, and arched windows above them
-      fbox(brick, BRICK, k, PS, sd * 4.75, D + 2.3, 0.0, 3.1, 2.8, 0.1);
-      arch(k, PS + 0.05, sd * 4.75, D + 4.6, D + 8.7, 1.7);
+      fbox(stone, STONE_LIGHT, k, PS, sd * (PS - 0.8), (D + 0.27 + R - 0.8) / 2, 0.05, 1.6, R - 0.8 - D - 0.27, 0.3); // corner piers
+      fbox(stone, STONE_LIGHT, k, PS, sd * 2.4, (D + 0.27 + R - 0.8) / 2, 0.04, 0.9, R - 0.8 - D - 0.27, 0.24);      // bay pilasters
+      // The brick panels beside the door end below the lanterns.
+      const u = sd*4.65;
+      fbox(brick, BRICK, k, PS, u, D+1.06, .014, 3.67, 1.61, .11);
+      fbox(stone, STONE_LIGHT, k, PS, u, D+1.91, .08, 3.77, .13, .23);
+      for (const [y,w,h,d] of [[.21,1.15,.28,.39],[.42,1.03,.15,.34],[1.97,1.04,.15,.34],[3.5,1.13,.22,.41]]) {
+        fbox(stone, STONE_LIGHT, k, PS, sd*2.4, D+y, .07, w,h,d);
+      }
+      windowArch(k, PS+.05, u, D+4.39, R-1.27, 1.7);
+      // Stop the brick courses at the reveals.
+      for (const [offset,width] of [[-.02,1.4],[3.47,.5],[6.05,.72],[7.39,1.54]]) {
+        if (offset < 0 && k!==2) continue;
+        const x = offset < 0 ? sd*.85 : sd*offset;
+        fbox(brick, BRICK, k, PS, x, D+6.32, .078, offset<0 ? 1.71 : width, .24, .17);
+      }
     }
-    fbox(stone, STONE_LIGHT, k, PS, 0, D + 3.75, 0.08, PS * 2 + 0.2, 0.3, 0.3);      // string course over the door
-    fbox(brick, BRICK, k, PS, 0, D + 6.4, 0.06, PS * 2 + 0.2, 0.45, 0.2);            // brick band
-    fbox(stone, STONE_LIGHT, k, PS, 0, R - 0.62, 0.1, PS * 2 + 0.3, 0.36, 0.3);      // frieze
+    fbox(stone, STONE_LIGHT, k, PS, 0, D+3.75, .08, PS*2+.2, .3, .3);
+    fbox(stone, STONE_LIGHT, k, PS, 0, R-.62, .1, PS*2+.3, .36, .3);
     if (k !== 2) {
-      fbox(brick, BRICK, k, PS, 0, D + 2.3, 0.0, 3.6, 2.8, 0.1);
-      arch(k, PS + 0.05, 0, D + 4.4, D + 9.0, 2.3);
+      fbox(brick, BRICK, k, PS, 0, D+1.06, .014, 3.6, 1.61, .11);
+      fbox(stone, STONE_LIGHT, k, PS, 0, D+1.91, .08, 3.77, .13, .23);
+      windowArch(k, PS+.05, 0, D+4.39, R-1.27, 2.3);
     }
   }
   corbels(PS + 0.1, R - 0.35, 0.22, 0.4, 0.5);
@@ -203,13 +230,24 @@ export function buildQueensTower(L, world) {
   // the door on the north side: a wooden double door in a stone frame, iron lanterns either side
   fbox(plain, WOOD, 2, PS, 0, D + 1.6, 0.03, 2.2, 3.2, 0.06);
   fbox(plain, '#3b2616', 2, PS, 0, D + 1.6, 0.07, 0.05, 3.2, 0.02);
-  for (const y of [D + 0.8, D + 2.4]) for (const u of [-0.55, 0.55]) fbox(plain, '#4a2f1b', 2, PS, u, y, 0.07, 0.7, 1.0, 0.02);
+  for (const sd of [-1, 1]) {
+    for (const [y,h] of [[.69,.65],[1.78,1.13],[2.8,.52]]) {
+      fbox(plain, '#41271a', 2, PS, sd*.55,D+y,.07,.83,h,.035);
+      fbox(plain, '#79482b', 2, PS, sd*.55,D+y,.099,.71,h-.115,.055);
+      fbox(plain, '#613a24', 2, PS, sd*.55,D+y,.134,.62,h-.2,.03);
+    }
+    fbox(plain, '#8c7046', 2, PS, sd*.109,D+1.08,.122,.095,.31,.056);
+    plain.push(part(SPHERE, '#c0985c', {...face(2,PS,sd*.109,.195), y:D+1.14, sx:.05,sy:.05,sz:.067}));
+    fbox(stone, STONE_DARK, 2, PS, sd*1.16,D+1.66,.17,.09,3.33,.23);
+    fbox(stone, STONE_LIGHT, 2, PS, sd*1.36,D+.21,.19,.53,.42,.39);
+    fbox(stone, STONE_LIGHT, 2, PS, sd*1.36,D+3.14,.18,.55,.18,.41);
+  }
   for (const sd of [-1, 1]) fbox(stone, STONE_LIGHT, 2, PS, sd * 1.32, D + 1.7, 0.1, 0.44, 3.4, 0.2);
   fbox(stone, STONE_LIGHT, 2, PS, 0, D + 3.45, 0.12, 3.1, 0.5, 0.24);
   for (const sd of [-1, 1]) {
-    fbox(plain, IRON, 2, PS, sd * 2.0, D + 3.0, 0.25, 0.36, 0.55, 0.36);
-    fbox(glow, '#fff1c8', 2, PS, sd * 2.0, D + 3.0, 0.25, 0.26, 0.4, 0.38);
-    fbox(plain, IRON, 2, PS, sd * 2.0, D + 3.35, 0.12, 0.08, 0.08, 0.4);
+    fbox(plain, IRON, 2, PS, sd * 2.38, D + 2.61, 0.4, 0.36, 0.55, 0.36);
+    fbox(glow, '#fff1c8', 2, PS, sd * 2.38, D + 2.61, 0.4, 0.26, 0.4, 0.38);
+    fbox(plain, IRON, 2, PS, sd * 2.38, D + 3.0, 0.25, 0.08, 0.08, 0.4);
   }
 
   // ------------------------------------------------ the shaft
@@ -218,7 +256,7 @@ export function buildQueensTower(L, world) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(stone, STONE_LIGHT, sx * (SH - 0.5), (S0 + S1) / 2, sz * (SH - 0.5), 1.6, S1 - S0, 1.6);
   for (let k = 0; k < 4; k++) {
     for (const u of [-1.75, 1.75]) fbox(stone, STONE_LIGHT, k, SH, u, (S0 + 5.6 + S1) / 2, 0.03, 0.36, S1 - S0 - 5.6, 0.1); // panel strips
-    arch(k, SH, 0, S0 + 0.3, S0 + 5.2, 2.6);                                                                            // arch at its foot
+    windowArch(k, SH, 0, S0 + 0.3, S0 + 5.2, 2.6);                                                                            // arch at its foot
     for (const y of [H(33.5), H(43.5)]) {                                                                             // small windows
       arch(k, SH, 0, y, y + 2.1, 0.8);
       fbox(stone, STONE_LIGHT, k, SH, 0, y - 0.12, 0.08, 1.3, 0.14, 0.2);
@@ -329,7 +367,7 @@ export function buildQueensTower(L, world) {
     const along = s.k === 0 ? [s.len / 2, 0.17] : [0.17, s.len / 2];
     plat(f.x, f.z, along[0], along[1], s.top);
   }
-  for (const sd of [-1, 1]) plat(sd * 2.9, -(T1 + 0.2), 0.72, 1.25, T + 0.26); // the lions' plinths
+  for (const sd of [-1, 1]) plat(sd * 2.9, -(T1 + 0.2), 0.72, 1.25, T + 0.1); // the lions' plinths
   plat(0, 0, SH + 0.9, SH + 0.9, H(65.9), { minY: H(58) });
   const sq = (hs) => [[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]].map(([u, v]) => W(u, v));
   const ccw = (r) => (ringArea(r) < 0 ? r.reverse() : r);
@@ -364,24 +402,33 @@ function segment(hex, p0, p1, w, y0) {
 
 /** A recumbent stone lion about 2 m long, facing north (-z), its head turned to side `sd` (-1 west, 1 east). */
 function lion(arr, x, y, z, sd) {
-  const put = (geo, o) => arr.push(part(geo, LION, { ...o, x: x + (o.x || 0), y: y + (o.y || 0), z: z + (o.z || 0) }));
+  const put = (geo, o) => arr.push(part(geo, o.col || LION, { ...o, x: x + (o.x || 0), y: y + (o.y || 0), z: z + (o.z || 0) }));
   // the body lies low and long, the haunches higher than the back, the shoulders under a thick mane
   put(SPHERE, { y: 0.36, z: 0.05, sx: 0.4, sy: 0.32, sz: 0.72 });
   put(SPHERE, { y: 0.42, z: 0.58, sx: 0.43, sy: 0.38, sz: 0.4 });
   for (const s of [-1, 1]) put(SPHERE, { x: s * 0.3, y: 0.24, z: 0.62, sx: 0.17, sy: 0.22, sz: 0.38 }); // hind legs tucked in
   put(SPHERE, { y: 0.56, z: -0.5, sx: 0.46, sy: 0.48, sz: 0.36 });
   // the head held up in front of the mane and turned a little to one side
-  const turn = sd * 0.55, c = Math.cos(turn), s = Math.sin(turn);
+  const turn = -sd * 1.03, c = Math.cos(turn), s = Math.sin(turn);
   const head = (geo, hx, hy, hz, o) => put(geo, { ...o, x: hx * c + hz * s, y: hy, z: -0.5 + (-hx * s + hz * c), ry: turn + (o.ry || 0) });
   head(SPHERE, 0, 0.78, -0.12, { sx: 0.38, sy: 0.4, sz: 0.3 });   // mane round the face
   head(SPHERE, 0, 0.8, -0.3, { sx: 0.23, sy: 0.25, sz: 0.24 });   // face
-  head(BOX, 0, 0.72, -0.5, { sx: 0.2, sy: 0.16, sz: 0.2 });       // muzzle
-  head(BOX, 0, 0.78, -0.6, { sx: 0.12, sy: 0.07, sz: 0.04 });     // nose
+  head(SPHERE, 0, .75, -.495, { sx:.149, sy:.105, sz:.166 });
+  head(SPHERE, 0, .635, -.492, { sx:.115, sy:.058, sz:.125, col:'#b1ada4' });
+  for (const side of [-1,1]) {
+    head(SPHERE, side*.138,.86,-.493, {sx:.028,sy:.026,sz:.028,col:'#847f76'});
+    head(SPHERE, side*.142,.9,-.439, {sx:.088,sy:.04,sz:.094,rz:side*.28});
+    // Tapered locks framing the face.
+    for (let i=0; i<4; i++) head(CYL(.115,.017,.45,5),side*(.34-i*.059),.62-i*.077,-.19-i*.06,
+      {rz:-side*.29,rx:.18,col:i%2 ? '#c4c1b9' : LION});
+  }
+  head(SPHERE, 0, .795, -.64, {sx:.067, sy:.042, sz:.033, col:"#a7a199"});     // nose
   for (const e of [-1, 1]) head(SPHERE, e * 0.16, 1.0, -0.22, { sx: 0.07, sy: 0.07, sz: 0.05 }); // ears
   // forelegs stretched out in front, big paws
   for (const e of [-1, 1]) {
-    put(BOX, { x: e * 0.19, y: 0.13, z: -0.82, sx: 0.19, sy: 0.24, sz: 0.66 });
-    put(SPHERE, { x: e * 0.19, y: 0.09, z: -1.15, sx: 0.12, sy: 0.09, sz: 0.14 });
+    put(SPHERE, { x:e*.24, y:.139, z:-.76, sx:.132, sy:.14, sz:.42 });
+    for (let j=-1;j<=1;j++) put(SPHERE, { x:e*.24+j*.075, y:.071, z:-1.185, sx:.046, sy:.073, sz:.108 });
+    put(SPHERE, { x: e * 0.24, y: 0.09, z: -1.11, sx: 0.12, sy: 0.09, sz: 0.14 });
   }
   // the tail curled round the near side, ending in a tuft
   put(BOX, { x: 0.4, y: 0.08, z: 0.45, sx: 0.08, sy: 0.08, sz: 0.62 });

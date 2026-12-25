@@ -1,0 +1,15 @@
+# Blackett Laboratory, Prince Consort Road
+
+The campus data contains the tall laboratory spine and rooftop plant. The 62.4 m cross-wing survives in the collision outline but was absent from the rendered buildings. The new model uses the two surveyed front corners and the collider roof elevation for its alignment and height. It retains the spine, roof plant and original collision survey. A narrow collision strip follows the new straight curtain wall where the survey bends.
+
+## Photographic references
+
+* [Imperial College London, Physics alumni news](https://www.imperial.ac.uk/news/247653/physics-alumnus-creates-martin-richardson-phd/) shows the long elevation, plain end wall, roof overhang, paired pivoting windows, tall green aprons at the west end and set-back brick storeys.
+* [Imperial College London Video Archive, Dr Harold R Allen](https://blogs.imperial.ac.uk/videoarchive/dr-harold-r-allen-1983/) provides another view of the whole building from the road.
+* [Gautam Agarwal, My Physics interview at Imperial College London](https://medium.com/unisition/my-physics-interview-at-imperial-college-london-2e3c8b39a3f7) provides the close view of the fins, frieze, low canopy, offset automatic doors and small right-hand plaque.
+
+The photographs are references only. The tile pattern, plaque and diagrams are drawn procedurally. The frieze uses simplified scientific motifs. Bay spacing, rear elevations, brickwork, window opening angles and fixtures are visual estimates. There is no interior.
+
+## Verification
+
+Run `node --test tests/blackett.test.mjs` from the repository root. The tests probe the visible wing against the original site coordinates, confirm the pavement and lecture dash target remain open, and check the four mesh batches and lighting hook. In the simulator, visit Blackett Laboratory on the guide and walk west along Prince Consort Road to inspect the transition from paired windows to tall tiled panels.
