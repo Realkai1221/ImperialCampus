@@ -6,13 +6,21 @@
 
 Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
-[**Walk from the Main Entrance through Dalby Court to Queen’s Lawn**](https://imperial-simulator.pages.dev/#entrance-walk). Follow the 310 m route at eye level. Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to take over on foot. The glass doors open as you approach.
+## Guided walks
 
-[Compare the walk with Street View](docs/walk.md) or [browse the wider campus survey](docs/survey.md). The guide links to a nearby Google panorama at 31 of its 36 stops. The route link changes with each section of the walk.
+| Start a walk | Distance | Along the way |
+| --- | ---: | --- |
+| [Main Entrance to Queen’s Lawn](https://imperial-simulator.pages.dev/#entrance-walk) | 310 m | Reception, Dalby Court, the Faculty ramp and Dangoor Plaza |
+| [Sherfield Walkway to Queen’s Gate](https://imperial-simulator.pages.dev/#sherfield-walk) | 251 m | The upper gallery, Visual Corridor, Union shops, glazed bridge and Huxley stairs |
+| [Imperial College Road](https://imperial-simulator.pages.dev/#road-walk) | 388 m | The gatehouse, Skempton, Chemistry, Wolfson, Falmouth Gate and the two corner buildings on Queen’s Gate |
+
+Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to carry on yourself. Switch routes with **Guided walks**. If your device reduces motion, press **Play walk** to begin.
+
+[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 38 distinct Google Street View positions. Inside Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 36 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 51 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -22,6 +30,10 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 | --- | --- | --- |
 | [![Skempton entrance](docs/skempton.jpg)](https://imperial-simulator.pages.dev/#skempton) | [![Chemistry laboratories](docs/chemistry.jpg)](https://imperial-simulator.pages.dev/#chemistry) | [![Faculty Building and Dalby Court](docs/dalby-court.jpg)](https://imperial-simulator.pages.dev/#dalby-court) |
 
+| [Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Falmouth Gate](https://imperial-simulator.pages.dev/#falmouth-gate) | [Queen’s Gate junction](https://imperial-simulator.pages.dev/#road-west) |
+| --- | --- | --- |
+| [![Shopfronts and coloured columns](docs/sherfield-shops.jpg)](https://imperial-simulator.pages.dev/#sherfield-shops) | [![Looking through the iron gates](docs/falmouth-gate.jpg)](https://imperial-simulator.pages.dev/#falmouth-gate) | [![Nos. 169 and 170 from Queen’s Gate](docs/road-west.jpg)](https://imperial-simulator.pages.dev/#road-west) |
+
 - Turn west from [Exhibition Road](https://imperial-simulator.pages.dev/#exhibition-road), pass the blue Skempton entrance and follow Imperial College Road to the [Chemistry steps beside Wolfson](https://imperial-simulator.pages.dev/#chemistry-west).
 - Descend the [wooden ramp](https://imperial-simulator.pages.dev/#faculty-ramp) beneath the blue Faculty Building, then walk through Skempton towards Queen’s Tower.
 - Walk through [Beit Hall](https://imperial-simulator.pages.dev/#beit-arch) and look up at the clock above the Union entrance. Its hands follow the simulator clock.
@@ -29,7 +41,7 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
 - Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
 
-The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through the Beit arch and climb the outdoor steps. Teaching rooms and lecture theatres are closed.
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through the Beit arch and walk through Sherfield and Huxley. Teaching rooms and lecture theatres are closed.
 
 ## Free exploration
 
@@ -144,13 +156,15 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and the continuous walk | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and three continuous walks | `web/src/guide.js`, `walk.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
 | Dalby Court, Faculty ramp, Bessemer, Electrical Engineering and raised walkways | `web/src/dalby.js`, `dalbyDetail.js` |
 | Chemistry, Fleming and RCS1 | `web/src/chemistry.js` |
-| Skempton, Mechanical Engineering and Imperial College Road | `web/src/skempton.js`, `mechanical.js`, `imperialRoad.js` |
+| Skempton, Mechanical Engineering and Imperial College Road | `web/src/skempton.js`, `mechanical.js`, `imperialRoad.js`, `roadDetail.js` |
+| Sherfield Walkway and Huxley stairs | `web/src/sherfield.js`, `huxleyLink.js` |
+| Library and Wolfson elevations, Falmouth Gate and 169–170 Queen’s Gate | `web/src/westRoad.js`, `mansion.js` |
 | Campus entrances and building name signs | `web/src/campus.js` |
 | Sky, clouds, sun position, shadows, live weather, rain, stars | `web/src/env.js` |
 | Character, bike, movement, camera | `web/src/player.js` |

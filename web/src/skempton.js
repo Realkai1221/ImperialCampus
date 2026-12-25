@@ -76,11 +76,21 @@ function forecourt(world,data) {
   }
   strip(west,east,front-.2,6.38,SURF.paving,'#bcb7ac',.08);
   strip(west,east,6.38,6.60,SURF.stone,'#d5cfc3',.09);
-  strip(west,east,6.6,11.96,SURF.asphalt,'#787877',.06);
+  strip(west,east,6.6,11.16,SURF.asphalt,'#787877',.076);
+  // Keep the approach to the two banks of doors free of parking marks.
+  // A two-course granite channel returns either side of that crossing.
+  for(const [a,b] of [[west,-28.45],[-14,east]]) {
+    strip(a,b,6.61,6.81,SURF.stone,'#88817a',.084);
+    strip(a,b,6.69,6.72,SURF.plain,'#514e49',.092);
+    for(let x=a+3.2;x<b-.4;x+=14.7) {
+      strip(x-.3,x+.3,6.63,7.01,SURF.plain,'#464544',.093);
+      for(let j=-5;j<=5;j++)strip(x+j*.05-.012,x+j*.05+.012,6.65,6.99,SURF.plain,'#85817c',.095);
+    }
+  }
   for (const [a,count] of [[-38,4],[-14,20]]) {
     for (let i=0;i<=count;i++) {
       const u=a+i*2.6;
-      strip(u,u+.085,6.9,11.48,SURF.paint,'#dedcd0',.08);
+      strip(u,u+.085,6.98,11.08,SURF.paint,'#dedcd0',.08);
     }
     strip(a,a+count*2.6,6.9,6.98,SURF.paint,'#dedcd0',.08);
   }

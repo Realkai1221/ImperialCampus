@@ -186,7 +186,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=31);
+  assert.ok(points.size>=38);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
 });
@@ -293,65 +293,82 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {EntranceWalk,walkLength,walkRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute}=await import('../web/src/walk.js');
+for(const [id,route,count] of [['entrance-walk',walkRoute,9],['sherfield-walk',sherfieldRoute,8],['road-walk',roadRoute,14]]) {
 
-test('walk from Exhibition Road through the entrance, Dalby Court and Skempton to the lawn, then return',()=>{
-  for(const points of [walkRoute,[...walkRoute].reverse()]) {
-    const [sx,sz]=points[0];
-    player.place(sx,sz,world.surfaceAt(sx,sz));
-    const forward={...stand,moveY:1};
-    for(const [x,z] of points.slice(1)){
-      const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);
-      const limit=Math.ceil(distance()/3.4*60)+35;
-      for(let i=0;i<limit && distance()>.09;i++){
-        player.update(1/60,forward,Math.atan2(player.pos.x-x,player.pos.z-z));
-        assert.ok(player.onGround,'lost footing near '+player.pos.toArray());
+  test(id+' is walkable in both directions',()=>{
+    for(const points of [route,[...route].reverse()]) {
+      const [sx,sz]=points[0];
+      player.place(sx,sz,world.surfaceAt(sx,sz));
+      const forward={...stand,moveY:1};
+      for(const [x,z] of points.slice(1)){
+        const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);
+        const limit=Math.ceil(distance()/3.4*60)+35;
+        for(let i=0;i<limit && distance()>.09;i++){
+          player.update(1/60,forward,Math.atan2(player.pos.x-x,player.pos.z-z));
+          assert.ok(player.onGround,'lost footing near '+player.pos.toArray());
+        }
+        assert.ok(distance()<=.09,'blocked towards '+[x,z]+' at '+player.pos.toArray());
       }
-      assert.ok(distance()<=.09,'blocked towards '+[x,z]+' at '+player.pos.toArray());
     }
-  }
-});
+  });
 
-test('the guided walk and manual handover use the same floor, including after backwards seeks',()=>{
-  const walk=new EntranceWalk(world), seen=new Set();
-  let last=walk.seek(0);
-  for(let i=0;i<6000 && !walk.done;i++) {
-    const p=walk.advance(1/30);
-    assert.ok(Math.abs(p.y-last.y)<.32,'height jump at '+[p.x,p.y,p.z]);
-    assert.ok(p.eye-p.y>1.48 && p.eye-p.y<1.91);
-    assert.ok(streetViewURL(p.section));
-    assert.ok(!world.solidAt(p.x,p.z,p.eye),'head obstructed near '+[p.x,p.z]);
-    seen.add(p.section);
-    last=p;
-  }
-  assert.ok(walk.done && seen.size===9);
-  assert.ok(Math.hypot(last.x+34,last.z-10.8)<.01);
-  for(let distance=walkLength;distance>=0;distance-=.25) {
-    const {x,y,z}=walk.seek(distance);
-    player.place(x,z,y);
-    player.update(1/60,stand,0);
-    assert.ok(player.onGround && player.pos.distanceTo(new THREE.Vector3(x,y,z))<.01,
-      'unstable handover at '+[x,y,z]+' to '+player.pos.toArray());
-  }
-});
-
-test('no visible wall or furnishing crosses the walk between the two sets of doors and the lawn',()=>{
-  world.updateEntrance({x:163,y:2.83,z:-79},1,true);
-  campus.updateMatrixWorld(true);
-  const walk=new EntranceWalk(world);
-  const start=new THREE.Vector3(),delta=new THREE.Vector3();
-  const hits=[];
-  for(let d=0;d<walkLength;d+=1) {
-    const a=walk.seek(d),b=walk.seek(d+1);
-    start.set(a.x,a.y+1.16,a.z);
-    delta.set(b.x,b.y+1.16,b.z).sub(start);
-    const len=delta.length();
-    const ray=new THREE.Raycaster(start,delta.normalize(),0,len);
-    for(const hit of ray.intersectObject(campus,true)) {
-      hits.push([hit.object.name || hit.object.parent.name,hit.point.toArray().map(n=>n.toFixed(2))]);
+  test(id+' and manual handover use the same floor, including after backwards seeks',()=>{
+    const walk=new CampusWalk(world,id), seen=new Set();
+    let last=walk.seek(0);
+    for(let i=0;i<6000 && !walk.done;i++) {
+      const p=walk.advance(1/30);
+      assert.ok(Math.abs(p.y-last.y)<.32,'height jump at '+[p.x,p.y,p.z]);
+      assert.ok(p.eye-p.y>1.48 && p.eye-p.y<1.91);
+      if(id==='entrance-walk') assert.ok(streetViewURL(p.section));
+      assert.ok(p.name && p.note && Number.isFinite(p.yaw));
+      assert.ok(Math.abs(p.yaw-last.yaw)<.04,'abrupt camera turn near '+[p.x,p.z]);
+      assert.ok(!world.solidAt(p.x,p.z,p.eye),'head obstructed near '+[p.x,p.z]);
+      seen.add(p.section);
+      last=p;
     }
+    assert.ok(walk.done);
+    assert.equal(seen.size,count);
+    const [x,z]=route.at(-1);
+    assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
+    for(let distance=walk.length;distance>=0;distance-=.25) {
+      const {x,y,z}=walk.seek(distance);
+      player.place(x,z,y);
+      player.update(1/60,stand,0);
+      assert.ok(player.onGround && player.pos.distanceTo(new THREE.Vector3(x,y,z))<.01,
+        'unstable handover at '+[x,y,z]+' to '+player.pos.toArray());
+    }
+  });
+
+  test(id+' stays clear of walls and furnishings',()=>{
+    world.updateEntrance({x:163,y:2.83,z:-79},1,true);
+    campus.updateMatrixWorld(true);
+    const walk=new CampusWalk(world,id);
+    const start=new THREE.Vector3(),delta=new THREE.Vector3();
+    const hits=[];
+    for(let d=0;d<walk.length;d+=1) {
+      const a=walk.seek(d),b=walk.seek(d+1);
+      start.set(a.x,a.y+1.16,a.z);
+      delta.set(b.x,b.y+1.16,b.z).sub(start);
+      const len=delta.length();
+      const ray=new THREE.Raycaster(start,delta.normalize(),0,len);
+      for(const hit of ray.intersectObject(campus,true)) {
+        hits.push([hit.object.name || hit.object.parent.name,hit.point.toArray().map(n=>n.toFixed(2))]);
+      }
+    }
+    assert.deepEqual(hits.slice(0,8),[]);
+  });
+
+}
+
+test('Falmouth Gate leaves the road open between the two brick piers',()=>{
+  const point=(u,v)=>[-121.4+Math.sin(.118)*u-Math.cos(.118)*v,57.5+Math.cos(.118)*u+Math.sin(.118)*v];
+  for(const side of [-1,1]) {
+    assert.ok(world.solidAt(...point(3.035*side,0),1.6));
+    assert.ok(!world.solidAt(...point(4.2*side,0),1.6));
+    for(let v=-3;v<3;v+=.1) assert.ok(!world.solidAt(...point(.9*side,v),1.1));
   }
-  assert.deepEqual(hits.slice(0,8),[]);
+  assert.ok(!data.barriers.some(b=>b.p[0]===-117 && b.p[1]===96.3 && b.p[2]===-121.4));
 });
 
 test('the three stone steps have walkable tops and sheltered sections keep the rain out',()=>{

@@ -10,7 +10,7 @@
 
 ## Finding the way through Dalby Court
 
-[Follow the newer walk through the Main Entrance and across the court to Queen’s Lawn](walk.md). The six additional stops bring the campus guide to 36 stops with 31 Street View comparisons.
+[Follow the newer walk through the Main Entrance and across the court to Queen’s Lawn](walk.md). That walk added six stops. [Sherfield Walkway and Imperial College Road](west-walks.md) bring the guide to 51 stops and 38 separate Street View positions.
 
 [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) is on the upper level. The pink stair enclosure belongs to Bessemer. The green and red signs mark the Sherfield Walkway end of the court. The [diagonal ramp](https://imperial-simulator.pages.dev/#faculty-ramp) starts by the east bridge. Walk down under the blue Faculty Building, then follow the passage west through the end of Skempton towards Queen’s Tower. The route also works uphill.
 

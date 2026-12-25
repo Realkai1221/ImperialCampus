@@ -14,6 +14,8 @@ const IMPERIAL_BLUE = '#003e74';
 const LOBBY_GLASS = new Set(['#56697b', '#1d2329', '#2e3d4a', '#3b4a55', '#1f2a33', '#eae6dc']);
 const SKIP = new Set(["Queen's Tower", "Imperial College Main Entrance", "Imperial College Union", "Royal School of Mines",
   'City & Guilds Building', 'Imperial College Business School',
+  'ACE Extension', 'Sherfield Building', 'William Penney Laboratory',
+  'Sir Ernst Chain Building - Wolfson Laboratories',
   'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library',
   'Chemistry Building', 'Chemistry RCS1', 'Sir Alexander Fleming Building', 'Skempton Building',
   'Bessemer Building', 'Electrical & Electronic Engineering Building', 'Faculty Building']);
@@ -468,29 +470,51 @@ function addHuxleyEntrance(world, data, parts, group) {
   pier(south, sw);
   pier(north, hw);
   if (north2 !== undefined) pier(north2, 1.2);
-  // the doors: steps up to a landing, glass in blue frames, two revolving doors and a swing door
+  // Three stone treads lead to the recessed doors. The clear bay on the
+  // south side of the two blue drums opens onto the Huxley level 2 lobby.
   const d0 = north + hw / 2, d1 = south - sw / 2, dm = (d0 + d1) / 2, dw = d1 - d0;
   box(STEP, dm, FLOOR / 2, (R - 0.35) / 2, dw, FLOOR, -R - 0.35);
   box(STEP, dm, 0.15, -0.175, dw, 0.3, 0.35);
   box(STEP, dm, 0.075, 0.175, dw, 0.15, 0.35);
-  box(GLASS, dm, (FLOOR + HI) / 2, R + 0.04, dw, HI - FLOOR, 0.06);
-  box(BLUE, dm, FLOOR + 2.55, R + 0.1, dw, 0.12, 0.08);
-  const swing = d1 - 0.6, revs = [d0 + 0.95, d0 + 2.5];
-  for (const u of [d0 + 0.05, (revs[1] + 0.72 + swing - 0.5) / 2, d1 - 0.05]) box(BLUE, u, (FLOOR + TOP) / 2, R + 0.1, 0.1, TOP - FLOOR, 0.08);
-  for (const u of revs) {
-    parts.push(part(CYL(0.72, 0.72, 2.35, 16, true), GLASS, { ...at(u, FLOOR + 1.175, R + 0.1), ry: e.a }));
-    parts.push(part(CYL(0.78, 0.78, 0.2, 16), BLUE, { ...at(u, FLOOR + 2.45, R + 0.1), ry: e.a }));
-    box('#a7b3bf', u, FLOOR + 1.19, R + .83, .042, 2.34, .04);
-    for (const y of [.05,1.03,2.27]) {
-      parts.push(part(CYL(.728,.728,.044,16,true), y===1.03?'#bcc3c4':BLUE, { ...at(u,FLOOR+y,R+.1),ry:e.a }));
-    }
-    for (const du of [-0.7, 0.7]) box(BLUE, u + du, FLOOR + 1.2, R + 0.18, 0.08, 2.4, 0.08); // the drum's blue edges
+  for (const [v,y] of [[-.35,.45],[0,.3],[.35,.15]]) {
+    box('#696763',dm,y-.024,v,dw,.04,.01);
+    for (let j=1;j<5;j++) box('#787673',d0+j*dw/5,y+.001,v-.17,.009,.002,.33);
   }
-  box('#9aa3ab', swing - 0.3, FLOOR + 1.1, R + 0.12, 0.04, 0.5, 0.04);
-  // the steel handrail down the middle of the steps
-  const hr = (revs[1] + swing) / 2;
-  for (const v of [-0.6, 0.3]) { const y0 = v < -0.35 ? FLOOR : 0.15, y1 = FLOOR + 0.94; box('#b9bec2', hr, (y0 + y1) / 2, v, 0.05, y1 - y0, 0.05); }
-  box('#b9bec2', hr, FLOOR + 0.92, -0.15, 0.05, 0.05, 0.95);
+  const doorGlass = [], rail = -.064;
+  const pane = (geo,u,y,v,ry=0) => doorGlass.push(part(geo,'#8eb4c8',{...at(u,y,v),ry:e.a+ry}));
+  box(GLASS, dm, (FLOOR + 2.61 + HI)/2, R + .04, dw, HI - FLOOR - 2.61, .06);
+  box(BLUE, dm, FLOOR + 2.55, R + .1, dw, .12, .08);
+  for (const u of [d0+.05,rail,d1-.05]) box(BLUE,u,(FLOOR+TOP)/2,R+.1,.09,TOP-FLOOR,.09);
+  for (const u of [d0+.76,d0+2.19]) {
+    pane(CYL(.66,.66,2.36,28,true),u,FLOOR+1.18,R+.1);
+    parts.push(part(CYL(.695,.695,.19,28), BLUE, {...at(u,FLOOR+2.44,R+.1),ry:e.a}));
+    for (const y of [.05,1.03,2.29]) {
+      parts.push(part(CYL(.666,.666,.046,28,true), y===1.03?'#bcc3c4':BLUE,{...at(u,FLOOR+y,R+.1),ry:e.a}));
+    }
+    for (const du of [-.66,0,.66]) box(BLUE,u+du,FLOOR+1.18,R+.1,.074,2.36,.074);
+    for (const a of [.54,2.11]) {
+      pane(new THREE.PlaneGeometry(1.31,2.28),u,FLOOR+1.17,R+.1,a);
+      parts.push(part(BOX,'#c0cacf',{...at(u,FLOOR+1.05,R+.1),ry:e.a+a,sx:1.3,sy:.038,sz:.038}));
+    }
+  }
+  // The adjacent glass door is held open along the inside of the jamb.
+  const leaf=d1-.062;
+  pane(new THREE.PlaneGeometry(1.34,2.35),leaf,FLOOR+1.19,R-.56,Math.PI/2);
+  for(const y of [FLOOR+.06,FLOOR+2.36]) box(BLUE,leaf,y,R-.56,.075,.095,1.39);
+  box(BLUE,leaf,FLOOR+1.2,R-1.22,.082,2.4,.074);
+  box('#bec8cc',leaf-.065,FLOOR+1.09,R-.97,.046,.49,.053);
+  const glazing = new THREE.Mesh(mergeParts(doorGlass), new THREE.MeshLambertMaterial({
+    vertexColors:true,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide,
+  }));
+  glazing.material.forceSinglePass=true;
+  group.add(glazing);
+  for (const v of [-.64,.29]) {
+    const y=v<-.35 ? FLOOR : .15;
+    box('#b9bec2',rail,y+.46,v,.049,.93,.05);
+  }
+  box('#b9bec2',rail,FLOOR+.77,-.175,.052,.049,.98);
+  box('#b9bec2',rail,FLOOR+.85,-.63,.05,.15,.05);
+  box('#b9bec2',rail,FLOOR+.70,.29,.05,.15,.05);
   // the honeycomb screen: a grid of concrete ribs on the face of its pier, a stone ledge in front
   const hy0 = 0.6, hh = 2.6, hsw = 1.7;
   for (let k = 0; k <= 6; k++) box(CONCRETE, north - hsw / 2 + (hsw * k) / 6, hy0 + hh / 2, 0.05, 0.07, hh, 0.12);

@@ -1042,12 +1042,13 @@ export class World {
     for (const b of this.data.buildings) {
       // Keep map records and colliders. The atrium and gate need open geometry.
       const name = this.data.facades?.[b.fs]?.name;
+      if (name === 'Huxley Building' && !b.m) continue; // Two cut-throughs in huxleyLink.js
       if (name === 'Skempton Building' || name === 'Faculty Building') continue;
       if (name === 'Imperial College Main Entrance' || (name === 'Beit Hall' && !b.m)) continue;
       const k = ckey(Math.floor(b.r[0][0] / 200), Math.floor(b.r[0][1] / 200));
       let bb = chunks.get(k);
       if (!bb) chunks.set(k, (bb = new BuildingBuilder(this.terrain ? (x, z) => this.heightAt(x, z) : null)));
-      bb.addBuilding(b, this.data.facades);
+      for (const volume of b.walkwayShell || [b]) bb.addBuilding(volume, this.data.facades);
     }
     for (const bb of chunks.values()) this.addBuilt(bb);
   }
@@ -1511,6 +1512,8 @@ export class World {
 
   // Weather is centred on the camera, including while replaying a walk.
   sheltered({x,y,z}) {
+    if (this.huxleyHeight?.(x,z)!=null && y<7) return true;
+    if (y>=3.5 && y<7 && this.sherfieldHeight?.(x,z)!=null) return true;
     if (this.foyerHeight?.(x,z)!=null && y<10) return true;
     if (x>34.62 && x<50.28 && z>-31.3 && z< -21.35 && y<5.6) return true;
     const ramp=this.data.facultyRamp;
@@ -1523,7 +1526,7 @@ export class World {
 
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
   surfaceAt(x, z) {
-    const foyer = this.foyerHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null) return foyer;
     const g = this.heightAt(x, z);
     const ramp=this.rampHeight(x,z);
@@ -1568,7 +1571,7 @@ export class World {
 
   groundAt(x, z, y) {
     let g = this.heightAt(x, z);
-    const foyer = this.foyerHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
@@ -1634,6 +1637,10 @@ export class World {
   }
 
   placeAt(x, z, y=this.surfaceAt(x,z)) {
+    const huxley=this.huxleyHeight?.(x,z);
+    if (huxley!=null && Math.abs(y-huxley)<2.5) return 'Huxley Building';
+    const walkway=this.sherfieldHeight?.(x,z);
+    if (walkway!=null && Math.abs(y-walkway)<2.5) return 'Sherfield Walkway';
     const foyer = this.foyerHeight?.(x,z);
     if (foyer != null && Math.abs(y-foyer)<2.5) return x<143 ? 'City & Guilds Building' : 'Imperial College Main Entrance';
     // A nearby building's centroid can be misleading on a raised walkway,

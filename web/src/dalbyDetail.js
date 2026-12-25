@@ -1,6 +1,7 @@
 // South Kensington, relative to the Queen's Tower origin. See docs/dalby.md for
 // survey control, dated photographs and which face dimensions are estimates.
 import * as THREE from 'three';
+import { prepareSherfield } from './sherfield.js';
 import { eastApproach, timberRamp } from './dalbyEast.js';
 import { BOX, CYL, part, mergeParts, ringOf, pointInRing, buildingUniforms } from './geom.js';
 
@@ -22,6 +23,7 @@ const footprint = [NW, faculty(WIDTH,0), faculty(WIDTH,DEPTH), faculty(0,DEPTH)]
 export function prepareDalby(data) {
   const d = data.decks?.find(d => d.n === 'Dalby Court');
   if (!d) return;
+  prepareSherfield(data,d.y);
   // Extend the paving to the Bessemer sill, cut the stair off at its actual
   // head, then return the south parapet parallel to the descending boardwalk.
   // Share the boardwalk coordinates with map rendering, location names and
@@ -528,7 +530,7 @@ function electrical(ctx) {
   const width = 65, centre = -6.8;
   put('#a8aba9',centre,(Y-1.82)/2,-9.76,65.44,Y+1.82,19.52);
   put('#c0c5c2',centre,Y+2.79,-9.76,65.44,.16,19.52);
-  for (const [u,w] of [[6.45,38.91],[-28.65,21.67]]) {
+  for (const [u,w] of [[6.45,38.91],[-29.16,20.65]]) {
     put('#aab3b2',u,Y+1.36,-9.76,w,2.72,19.48);
   }
   put('#484d50',centre,27.42,.72,width,37.85,1.51);
@@ -560,7 +562,7 @@ function electrical(ctx) {
     put('#fff6e5',u+2,Y+3.44,1.3,2,.04,.12,glow);
   }
   doors(ctx,front,0,Y,.31,3.79);
-  put('#deddd7',4.9,Y+3.61,1.08,40.7,.24,2.46);
+  put('#deddd7',6.46,Y+3.61,1.08,37.58,.24,2.46);
   put('#e74422',6.48,Y+4.02,2.24,37.38,1.09,.35);
   put('#b32815',6.48,Y+3.48,2.12,37.38,.1,.52);
   label(2,1.83,Y+4.02,2.45,16.7,.71);
@@ -575,8 +577,8 @@ function electrical(ctx) {
     put(STEEL,-14.65+s*1.6,Y+.12,1.3,.21,.24,.23);
   }
   put(GRAPHITE,-14.65,Y+2.68,1.3,3.22,.09,.07);
-  put('#17181c',-14.65,Y+3.18,1.34,3.62,.58,.095);
-  label(3,-14.65,Y+3.18,1.41,3.31,.45);
+  put('#17181c',-14.65,Y+3.18,1.508,3.62,.58,.095);
+  label(3,-14.65,Y+3.18,1.57,3.31,.45);
   put('#69ac38',-23.1,Y+4.02,1.23,12.85,1.06,.47);
   label(4,-22.3,Y+4.03,1.49,8.5,.59);
   put('#344932',-22,Y+1.55,.37,9.3,3.86,.59);

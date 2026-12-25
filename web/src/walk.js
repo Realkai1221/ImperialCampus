@@ -1,5 +1,6 @@
 // A continuous walk in metres east and south of Queen's Tower. The second
-// pair is a sightline, followed by elevation (radians) and an optional chapter.
+// pair is a sightline, followed by elevation (radians) and optional chapter
+// and pace (metres per second).
 // Only the view eases round corners. Feet follow the tested line on the floor.
 export const walkRoute = [
   [179.77,-80.64,166,-79,.23,'entrance-walk'],
@@ -36,6 +37,88 @@ export const walkRoute = [
   [-34,10.8,0,0,.195],
 ];
 
+// Sightlines follow the changing shop fronts. Keep the centre of the
+// walkway clear through the projecting signs and across the glazed bridge.
+export const sherfieldRoute = [
+  [56,-61,47.12,-59.51,.04,'sherfield-walk',1.95],
+  [48.39,-59.68,43.5,-57.7,.08,null,1.7],
+  [47,-59.5,43.5,-57.7,.06,null,1.7],
+  [43.5,-57.7,28,-55.7,.02,'sherfield-east',2.2],
+  [27.8,-55.7,16.92,-52.02,.09],
+  [18,-54.467,6.2,-50.7,.05],
+  [9,-53.334,1.2,-52.45,.07],
+  [2.1,-52.466,-3.15,-54.82,.13,null,2.1],
+  [-2.4,-51.9,-16.2,-53.1,.06,'william-penney',2.35],
+  [-12,-50.879,-18.5,-53.2,-.025,null,2.1],
+  [-18,-50.241,-24,-52.53,-.045,null,2.1],
+  [-24,-49.603,-35.6,-49.9,.115],
+  [-32.5,-48.7,-36.65,-51.18,.07,'sherfield-shops',2.15],
+  [-41,-47.797,-46.35,-50.03,.13,null,2.15],
+  [-51,-46.733,-58,-47.96,.12],
+  [-62.6,-45.5,-73.5,-44.4,.035],
+  [-75,-44.092,-88.9,-40.02,.08],
+  [-85.5,-42.9,-89.1,-40,.135,null,2.1],
+  [-96,-41.708,-116,-39.65,.03],
+  [-108,-40.345,-121,-43.8,.05],
+  [-122.05,-38.75,-145.4,-36,.04,'huxley-bridge',2.25],
+  [-133,-37.503,-141,-33.46,-.05],
+  [-141.8,-36.5,-146.6,-38.3,.03,null,1.8],
+  [-146.2,-36,-147.55,-47.05,.14,null,1.32],
+  [-146.64,-39.63,-149.35,-44.33,.02,null,1.32],
+  [-147.04,-42.88,-153.5,-42.07,-.12,'huxley-stairs',1.38],
+  [-151.71,-42.31,-159,-41.41,-.31,null,1.55],
+  [-155.29,-41.87,-162,-41.15,-.265,null,1.55],
+  [-159.06,-41.41,-167.21,-44.64,.015,null,1.85],
+  [-163.76,-42,-171.47,-38.03,.07,'huxley-reception',2.05],
+  [-168.46,-42.47,-175.09,-46.27,-.02,null,1.85],
+  [-175.22,-42.6,-178.53,-42.29,.13,null,1.65],
+  [-178.3,-42.22,-190,-40.8,-.07,'huxley',1.45],
+  [-180.09,-42.01,-194,-44.85,-.06,null,1.3],
+  [-182.96,-41.65,-186,-52,.11,null,1.15],
+  [-186.54,-41.22,-180.17,-42.7,.31,null,1.1],
+];
+
+// East to west along Imperial College Road. Alternate the two frontages
+// with views along the road so the turn towards each subject starts early.
+export const roadRoute = [
+  [197.6,19.3,161,23.8,.15,'road-walk',2.45],
+  [185.9,20.7,162,35,.24],
+  [175,21.99,158,33.8,.19],
+  [167,22.935,143,19,.17],
+  [158,24,149,6,.255,'mechanical',2.45],
+  [146,25.662,134.05,22.55,.18,'road-coach',2.5],
+  [132,27.6,116,28.8,.065,'road-gatehouse'],
+  [119.8,28.4,91,35,.15],
+  [106,30.187,83,50,.23],
+  [92,32,78,53,.28,'rcs',2.45],
+  [78,33.448,50,30,.18],
+  [63,35,52.75,23.11,.23,'skempton',2.35],
+  [50,36.486,36.2,21.45,.33],
+  [39,37.743,18.4,43.5,.22],
+  [28,39,23.6,54.3,.255,'fleming',2.4],
+  [17,40.375,-2,40.85,.235],
+  [7,41.625,0,0,.54,'lawn-road',2.15],
+  [-1,42.625,0,0,.58,null,2.15],
+  [-11,43.875,-33,47,.2],
+  [-20,45,-33,59,.24,'chemistry',2.45],
+  [-37,47.187,-57.5,60,.26],
+  [-50,48.859,-58.5,64.3,.21],
+  [-61.2,50.3,-58.5,64.3,.165,'chemistry-west',2.15],
+  [-72,51.362,-94,60,.17],
+  [-79.5,52.1,-94,65,.24,'wolfson',2.55],
+  [-97.3,54.2,-106.8,44.5,.23],
+  [-110,55.939,-121.4,57.5,.115],
+  [-121.4,57.5,-144,61.16,.12,'falmouth-gate',2.5],
+  [-135,59.174,-145,75,.245],
+  [-143,60.158,-160,64,.2],
+  [-153.9,61.5,-156,47,.31,'queens-gate',2.4],
+  [-165,62.839,-185.9,62.75,.18],
+  [-173.8,63.9,-196,63,.12,null,2],
+  [-180.2,64.7,-182,51,.2,'road-west',1.36],
+  [-184.9,65.3,-160,54,.21,null,1.25],
+  [-187.4,65.7,-145,60,.19,null,1.18],
+];
+
 const sections={
   'entrance-walk':['Main Entrance','Go up the granite steps on Exhibition Road and through the sliding doors.'],
   reception:['Reception','Pass the desk on the right and follow the corridor up to the glass doors.'],
@@ -46,44 +129,90 @@ const sections={
   'dangoor-plaza':['Queen’s Tower','Pass the two stone lions and follow the terrace towards the library.'],
   sherfield:['Sherfield Building','At the end of the row of seats, turn left onto the diagonal granite path.'],
   'queens-lawn':['Queen’s Lawn','Look back across the lawn towards the tower, Sherfield and the route from Dalby Court.'],
+  'sherfield-walk':['Dalby Court','Follow the black Sherfield Walkway sign into Electrical Engineering. Keep left as the short entrance passage opens out.'],
+  'sherfield-east':['Sherfield Walkway','Pass Rasa Kitchen and the Junior Common Room on the left. The blue rail on your right ends at William Penney Laboratory.'],
+  'william-penney':['William Penney Laboratory','Watch for the eight screens of the Data Science Institute’s Visual Corridor on the right. The ACE Extension is just beyond them.'],
+  'sherfield-shops':['Union Shop and Sherfield','Pass the two Union shops on your right. Follow the pink columns past the Student Hub stairs towards the glazed bridge.'],
+  'huxley-bridge':['Huxley bridge','Cross between the glazed walls. Turn right at the end, then left at the Queen’s Gate sign.'],
+  'huxley-stairs':['Huxley stairs','Take the two flights down to Level 2. Continue along the corridor past Computing and Mathematics.'],
+  'huxley-reception':['Huxley reception','The Clore Lecture Theatre is on the left. Pass the reception desk on your right and head for the street doors.'],
+  huxley:['180 Queen’s Gate','Step outside and look back at the honeycomb screen above the entrance to Huxley.'],
+  'road-walk':['Exhibition Road','Head west along Imperial College Road. The red brick building on the left is the Dyson School, once the local post office.'],
+  mechanical:['Mechanical Engineering','The laboratory windows of City & Guilds face the coach stop across the road.'],
+  'road-coach':['Coach stop','Pass the coach bays on the left and the white gantry ahead on the right.'],
+  'road-gatehouse':['Vehicle entrance','Keep the gatehouse on your right. Beyond Unwin Road, the long façade of Skempton leads towards Queen’s Tower.'],
+  rcs:['Royal College of Science','Look left towards the red brick and pale stone of Chemistry RCS1, just across Observatory Road.'],
+  skempton:['Skempton Building','Look right for the blue canopy above the steps to Civil and Environmental Engineering.'],
+  fleming:['Sir Alexander Fleming Building','Pass the glass atrium on your left. Across the brick paving, look up to the copper dome of Queen’s Tower.'],
+  chemistry:['Chemistry Building','Follow the rows of laboratory windows past Queen’s Lawn towards the steps at the west end.'],
+  'lawn-road':['Queen’s Lawn','Look along the diagonal path towards the library. Queen’s Tower rises above the trees to the right.'],
+  'chemistry-west':['Chemistry entrance','The broad steps lead up to the glazed entrance beside Wolfson Laboratories. Stay on the road towards Queen’s Gate.'],
+  wolfson:['Wolfson Laboratories','Walk between Wolfson on the left and the Abdus Salam Library on the right. Wells Way joins the road just before the gate.'],
+  'falmouth-gate':['Falmouth Gate','Continue west past the gate. Look left for the frontage of 169 Queen’s Gate.'],
+  'road-west':['Queen’s Gate junction','Look back between the two red brick buildings towards Falmouth Gate and the library.'],
+  'queens-gate':['Queen’s Gate','Pass 170 Queen’s Gate on your right and follow the road to the tree-lined street at the end.'],
 };
 
-let length=0, section;
-const route=walkRoute.map(([x,z,tx,tz,pitch,id],i)=>{
-  if(i) length+=Math.hypot(x-walkRoute[i-1][0],z-walkRoute[i-1][1]);
-  if(id) section=id;
-  return {x,z,yaw:Math.atan2(x-tx,z-tz),pitch:-pitch,d:length,section};
-});
-export const walkLength=length;
+// Compile the tabulated points once. Distances are cumulative in the
+// horizontal plane, so a change in eye height never moves the progress bar.
+function compile(title,points,pace){
+  let length=0, section, yaw;
+  const route=points.map(([x,z,tx,tz,pitch,id,speed],i)=>{
+    if(i) length+=Math.hypot(x-points[i-1][0],z-points[i-1][1]);
+    if(id) section=id;
+    // Keep angles continuous when a glance passes due south. A direct
+    // seek and an animated pass then agree, including the turn at Huxley.
+    const target=Math.atan2(x-tx,z-tz);
+    yaw=i ? yaw+Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw)) : target;
+    return {x,z,yaw,pitch:-pitch,d:length,section,speed:speed??pace};
+  });
+  return {title,length,route};
+}
+const walks=new Map([
+  ['entrance-walk',compile('Walk to Queen’s Lawn',walkRoute)],
+  ['sherfield-walk',compile('Sherfield Walkway to Queen’s Gate',sherfieldRoute,2.7)],
+  ['road-walk',compile('Imperial College Road',roadRoute,3.1)],
+]);
+export const walkLength=walks.get('entrance-walk').length;
 const mix=(a,b,t)=>a+(b-a)*t;
-const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
-function sample(distance){
+function sample(route,distance){
   let i=1;
   while(i<route.length-1 && route[i].d<=distance) i++;
   const a=route[i-1], b=route[i];
   const t=Math.max(0,Math.min(1,(distance-a.d)/(b.d-a.d))), ease=t*t*(3-2*t);
-  return {x:mix(a.x,b.x,t),z:mix(a.z,b.z,t),yaw:angle(a.yaw,b.yaw,ease),
-    pitch:mix(a.pitch,b.pitch,ease),section:a.section};
+  const x=mix(a.x,b.x,t);
+  // Retain the original pace on the entrance steps and around the tight
+  // turns at the bottom of the ramp and beside the library.
+  const speed=a.speed==null ? (x>126 || (x<53 && x>50) || x< -55 ? 1.95 : 2.9)
+    : mix(a.speed,b.speed,ease);
+  return {x,z:mix(a.z,b.z,t),yaw:mix(a.yaw,b.yaw,ease),speed,
+    pitch:mix(a.pitch,b.pitch,ease),section:t<1?a.section:b.section};
 }
 
 // Ground detection depends on the previous height under bridges. Sample
 // forwards once so that seeking backwards never lands on a roof or road.
-export class EntranceWalk {
-  constructor(world) {
+export class CampusWalk {
+  constructor(world,id='entrance-walk') {
+    const walk=walks.get(id);
+    if(!walk)throw new RangeError('Unknown campus walk '+id);
+    this.id=id;
+    this.length=walk.length;
+    this.title=walk.title;
+    this.route=walk.route;
     this.world=world;
     this.distance=0;
     this.floors=[];
-    let y=world.surfaceAt(route[0].x,route[0].z);
-    for(let i=0;i<=Math.ceil(length*10);i++) {
-      const p=sample(i/10);
+    let y=world.surfaceAt(this.route[0].x,this.route[0].z);
+    for(let i=0;i<=Math.ceil(this.length*10);i++) {
+      const p=sample(this.route,i/10);
       y=world.groundAt(p.x,p.z,y);
       this.floors.push(y);
     }
   }
-  get done(){ return this.distance>=length-.001; }
+  get done(){ return this.distance>=this.length-.001; }
   seek(distance){
-    this.distance=Math.max(0,Math.min(length,distance));
-    const p=sample(this.distance);
+    this.distance=Math.max(0,Math.min(this.length,distance));
+    const p=sample(this.route,this.distance);
     const i=Math.round(this.distance*10);
     p.y=this.world.groundAt(p.x,p.z,this.floors[i]);
     // Dampen the eye's vertical motion on steps without changing foot contact.
@@ -94,8 +223,12 @@ export class EntranceWalk {
     return p;
   }
   advance(dt) {
-    const x=sample(this.distance).x;
-    const speed=x>126 || (x<53 && x>50) || x< -55 ? 1.95 : 2.9;
+    const {speed}=sample(this.route,this.distance);
     return this.seek(this.distance+speed*dt);
   }
+}
+
+// Kept for callers that open the original Main Entrance walk directly.
+export class EntranceWalk extends CampusWalk {
+  constructor(world){ super(world,'entrance-walk'); }
 }

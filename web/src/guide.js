@@ -1,7 +1,7 @@
 // Camera survey. The first pair marks the visitor's feet, the next pair is the
 // subject of the photograph. Pitch is upward from eye level, in radians.
 import * as THREE from 'three';
-import { EntranceWalk, walkLength } from './walk.js';
+import { CampusWalk } from './walk.js';
 
 export const places = [
   ['queens-tower', 'Queen’s Tower', 'Queen’s Lawn', -53, 36, .4, .4, .52,
@@ -24,6 +24,20 @@ export const places = [
     'Follow the red band along the west side of the court towards the entrance to Sherfield Walkway.'],
   ['sherfield-walkway', 'Sherfield Walkway', 'Dalby Court', 56, -61, 47.12, -59.51, .04,
     'White lettering on black marks the passage west towards Huxley and Queen’s Gate.'],
+  ['sherfield-walk', 'Walk through Sherfield', 'Dalby Court → Queen’s Gate', 56, -61, 47.12, -59.51, .04,
+    'Take the upper walkway through Electrical Engineering, past the Union shops and across the glazed bridge to Huxley.'],
+  ['sherfield-east', 'Junior Common Room', 'Sherfield Walkway', 21, -54.85, 6, -50, .03,
+    'Follow the globe lights past Rasa Kitchen and the common room on the left.'],
+  ['william-penney', 'William Penney Laboratory', 'Sherfield Walkway', -1, -52.1, -9.8, -53.4, .04,
+    'Look to the right for William Penney Laboratory and the eight screens in the Visual Corridor.'],
+  ['sherfield-shops', 'Union shops', 'Sherfield Walkway', -37, -48.2, -49, -49.6, .06,
+    'The two Union shops line the north side of the walkway. Continue to the open railings and the Sherfield doors.'],
+  ['huxley-bridge', 'Huxley bridge', 'Sherfield Walkway', -125, -38.4, -146.2, -36, .025,
+    'Cross above the service road. Turn right as you reach Huxley, then left to find the stairs.'],
+  ['huxley-stairs', 'Huxley stairs', 'Level 3 → Level 2', -151.71, -42.31, -159, -41.41, -.28,
+    'Descend the two flights to the corridor leading towards Queen’s Gate.'],
+  ['huxley-reception', 'Huxley reception', 'Level 2', -164, -42, -181, -42.7, .015,
+    'Continue past the desk towards the exit beside the blue revolving doors.'],
   ['main-entrance', 'Main Entrance', 'Exhibition Road', 191, -65, 166, -82.7, .30,
     'Look through the glass curtain wall to the curved lecture theatre. The white canopy continues along Exhibition Road.'],
   ['entrance-walk', 'Walk to Queen’s Lawn', 'Exhibition Road → Dalby Court', 179.77, -80.64, 166, -79, .23,
@@ -54,6 +68,22 @@ export const places = [
     'Vertical fins cover the two-storey entrance bay. The upper laboratories have pale green panels between the windows.'],
   ['huxley', 'Huxley Building', '180 Queen’s Gate', -193.5, -39, -180.17, -42.7, .25,
     'Look for the honeycomb screen and the number 180 beside the blue revolving doors.'],
+  ['road-walk', 'Walk Imperial College Road', 'Exhibition Road → Queen’s Gate', 197.6, 19.3, 161, 23.8, .15,
+    'Pass the vehicle entrance, Queen’s Lawn and Falmouth Gate on the way to Queen’s Gate.'],
+  ['road-coach', 'Coach stop', 'Imperial College Road', 147, 25, 131.95, 22.2, .135,
+    'Look across from the coach bays towards the gatehouse and the raised barrier.'],
+  ['road-gatehouse', 'Gatehouse', 'Imperial College Road', 120, 28.4, 135, 22.4, .105,
+    'Look back towards the glass booth and the island at the entrance from Exhibition Road.'],
+  ['lawn-road', 'South edge of Queen’s Lawn', 'Imperial College Road', 7, 41.625, -28, 45, .14,
+    'The pavement beside the trees meets the diagonal path across the lawn to the library.'],
+  ['wolfson', 'Wolfson Laboratories', 'Sir Ernst Chain Building', -81, 52.25, -76, 62, .36,
+    'Turn around to compare the glass façade with the pale concrete fins of the library opposite.'],
+  ['falmouth-gate', 'Falmouth Gate', 'Imperial College Road', -127.9, 58.5, -95, 54, .155,
+    'Look east between the brick piers. The surface changes from asphalt to brick at the iron gates.'],
+  ['queens-gate', '170 Queen’s Gate', 'Imperial College Road', -155, 61.65, -156, 47.5, .36,
+    'Look up past the green shutters and the carved doorway to the raised gable of the former Rector’s residence.'],
+  ['road-west', 'Queen’s Gate junction', 'Looking east', -185, 65.5, -145, 60, .19,
+    'Look back along Imperial College Road with No. 170 on your left and the corner turret of No. 169 on your right.'],
   ['chemistry-west', 'Chemistry entrance', 'Wolfson Laboratories', -68.7, 50.1, -58.5, 64.3, .19,
     'Climb the steps at the west end of Chemistry to reach the glazed lobby beside Wolfson Laboratories.'],
   ['chemistry', 'Chemistry Building', 'Imperial College Road', -31, 42, -14, 58, .31,
@@ -81,6 +111,13 @@ export const places = [
 // Nearby panoramas inspected for this model. Maps chooses the
 // available imagery. No third-party request is needed to run the guide.
 const comparisons = {
+  'road-coach': [51.4980551,-0.1749006,291.16],
+  'road-gatehouse': [51.4981388,-0.1751995,82.9],
+  'lawn-road': [51.4980032,-0.1767982,263.6],
+  'wolfson': [51.4978797,-0.1782038,151.01],
+  'falmouth-gate': [51.4978511,-0.1786385,82.2],
+  'queens-gate': [51.4977962,-0.1791372,356.8],
+  'road-west': [51.4977961,-0.179586,82.8],
   'sherfield-terrace': [51.4984907,-0.1772402,99.5],
   'entrance-walk': [51.4991069,-0.1744085,60.12],
   'reception': [51.4990876,-0.174657,166.16],
@@ -119,6 +156,26 @@ export function streetViewURL(id) {
   if (!Array.isArray(camera)) return null;
   const [lat,lon,heading] = camera;
   return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${heading}&pitch=10&fov=90`;
+}
+
+// The nearest indoor panorama can be on the road below the bridge or in
+// a teaching room. Use photographs of the gallery and access route there.
+const bridgeGuide=['Huxley access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley'];
+const references=new Map([
+  ['sherfield-east',['Rasa Kitchen','https://www.imperial.ac.uk/food-and-drink/catering-outlets/rasa-kitchen/']],
+  ['william-penney',['Visual Corridor','https://www.imperial.ac.uk/data-science/facilities/visual-corridor/']],
+  ['sherfield-shops',['Walkway photo','https://www.geograph.org.uk/photo/7508971']],
+  ['huxley-bridge',bridgeGuide], ['huxley-stairs',bridgeGuide], ['huxley-reception',bridgeGuide],
+]);
+const starts=new Map([['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
+function showReference(id) {
+  const link=get('guide-reference');
+  const [caption,url]=references.get(id) || ['Google Street View',streetViewURL(starts.get(id) || id)];
+  link.hidden=!url;
+  if(url) {
+    link.href=url;
+    link.firstChild.textContent=caption+' ';
+  } else link.removeAttribute('href');
 }
 
 export function readView(hash) {
@@ -165,14 +222,18 @@ export class CampusGuide {
     this.touring = false;
     this.pointers = new Map();
     this.track = get('guide-progress');
-    this.track.max=String(walkLength);
+    this.routes=get('guide-route');
     this.track.oninput=()=>{
+      if(!this.walk) return;
       this.travel(this.walk.seek(Number(this.track.value)),true);
       this.tour(false);
     };
-    get('guide-route').onclick=()=>{
+    this.routes.onchange=()=>{
+      const id=this.routes.value;
+      if(!starts.has(id)) return;
       this.tour(false);
-      this.select(places.findIndex(p=>p.id==='entrance-walk'));
+      this.select(places.findIndex(p=>p.id===id));
+      this.routes.blur();
     };
     this.menu = get('guide-places');
     for (const [i,p] of places.entries()) {
@@ -268,10 +329,7 @@ export class CampusGuide {
     get('guide-name').textContent=p.name;
     get('guide-area').textContent=p.area;
     get('guide-note').textContent=p.note;
-    const link=get('guide-reference'), url=streetViewURL(p.id);
-    link.hidden=!url;
-    if(url) link.href=url;
-    else link.removeAttribute('href');
+    showReference(p.id);
     get('guide-ground').setAttribute('aria-pressed',String(!aerial));
     get('guide-air').setAttribute('aria-pressed',String(aerial));
     get('guide-walk').disabled=!this.spot;
@@ -286,13 +344,15 @@ export class CampusGuide {
     else if(aerial) this.focus.set(p.tx,12,p.tz);
     else this.focus.set(x,y+1.72,z);
     // The ordinary eight-second tour retains its own timing at this stop.
-    if(p.id==='entrance-walk' && !aerial && !this.touring) {
-      this.walk=new EntranceWalk(this.world);
+    if(starts.has(p.id) && !aerial && !this.touring) {
+      this.walk=new CampusWalk(this.world,p.id);
+      this.track.max=String(this.walk.length);
+      this.track.setAttribute('aria-label','Position on '+this.walk.title);
       this.travel(this.walk.seek(0),true);
       this.tour(!matchMedia('(prefers-reduced-motion: reduce)').matches);
     } else this.tour(this.touring);
     this.track.hidden=!this.walk;
-    get('guide-route').hidden=!!this.walk;
+    this.routes.value='';
     this.events.url('#'+(aerial?'flyover/':'')+p.id);
   }
   travel(p,reset=false,dt=0) {
@@ -305,16 +365,15 @@ export class CampusGuide {
     const metre=Math.round(this.walk.distance);
     if(reset || this.metre!==metre) {
       this.metre=metre;
-      get('guide-counter').textContent=metre+' / '+Math.round(walkLength)+' m';
+      get('guide-counter').textContent=metre+' / '+Math.round(this.walk.length)+' m';
       this.track.setAttribute('aria-valuetext',metre+' metres · '+p.name);
     }
     if(reset || this.chapter!==p.section){
       this.chapter=p.section;
       get('guide-name').textContent=p.name;
-      get('guide-area').textContent='Walk to Queen’s Lawn';
+      get('guide-area').textContent=this.walk.title;
       get('guide-note').textContent=p.note;
-      get('guide-reference').href=p.section==='sherfield'
-        ? streetViewURL('sherfield-terrace') : streetViewURL(p.section);
+      showReference(p.section==='sherfield' ? 'sherfield-terrace' : p.section);
     }
   }
   update(camera,dt) {

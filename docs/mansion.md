@@ -1,0 +1,7 @@
+# 169 Queen’s Gate
+
+The mansion block occupies the south corner of Imperial College Road opposite No. 170. The [Royal Borough’s Queen’s Gate conservation appraisal, section 3.175](https://planningconsult.rbkc.gov.uk/gf2.ti/f/1004322/46504933.1/PDF/-/Queensgate_CAA__draft_10__lowres.pdf#page=99) identifies No. 169 and describes the red brick relief work, pale stucco bands, sash pattern, ornamental gables, corner turret, Ionic porch and railings. [Imperial’s student newspaper](https://issues.felixonline.co.uk/felix_1014.pdf#page=3) records the address beside the road.
+
+The [view from Imperial College Road](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4977962,-0.1791372&heading=180.06&pitch=9&fov=90) and [the junction on Queen’s Gate](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4977961,-0.179586&heading=82.8&pitch=10&fov=90) guided the projecting window bays, stone courses, dark rainwater pipes, corner and iron fence. Google may serve different dates.
+
+Three modelled elevations follow the [local OpenStreetMap footprint](../web/data/world.json). The 36.9 m northern elevation faces Imperial College Road. The main portico faces Queen’s Gate to the west. The model retains the scanned roof datum of +21.93 m and adds a cupola and spire over the octagonal bay. The exact window spacing, projection, scrolls, lanterns and height of the spire are estimates. The rear elevation and interiors are outside the modelled route. All geometry and materials are generated locally.

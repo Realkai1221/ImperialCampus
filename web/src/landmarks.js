@@ -11,6 +11,8 @@ import { preparePlaza, buildPlaza } from './plaza.js';
 import { prepareLawn } from './lawn.js';
 import { prepareExhibition } from './exhibition.js';
 import { buildMechanical } from './mechanical.js';
+import { buildMansion } from './mansion.js';
+import { prepareWestRoad, buildWestRoad } from './westRoad.js';
 import { prepareImperialRoad, buildImperialRoad } from './imperialRoad.js';
 import { prepareChemistry, buildChemistry } from './chemistry.js';
 import { prepareSkempton, buildSkempton } from './skempton.js';
@@ -84,6 +86,7 @@ export function prepareCampus(data) {
   prepareSkempton(data);
   prepareDalby(data);
   prepareImperialRoad(data);
+  prepareWestRoad(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
     'City & Guilds Building': [121.9, -84.1],
@@ -110,6 +113,7 @@ export function buildLandmarks(world, data) {
   group.add(campusEntrances(world, data));
   group.add(buildMechanical(world, data));
   group.add(buildImperialRoad(world, data));
+  group.add(buildWestRoad(world), buildMansion(world, data));
   group.add(buildChemistry(world, data));
   group.add(buildSkempton(world, data));
   group.add(buildDecks(world, data));

@@ -213,14 +213,14 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border: 1p
 .guide-bottom { position:absolute; left:calc(4.5vw + var(--sl)); right:calc(4.5vw + var(--sr)); bottom:calc(43px + var(--sb)); display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:14px 32px; }
 .guide-caption { text-shadow:0 1px 8px #00142cb5; max-width:555px; }
 .guide-eyebrow { font-size:11px; }
-.guide-eyebrow b { color:#a9f2df; border-right:1px solid #ffffff70; padding-right:12px; font-variant-numeric:tabular-nums; }
+.guide-eyebrow b { white-space:nowrap; color:#a9f2df; border-right:1px solid #ffffff70; padding-right:12px; font-variant-numeric:tabular-nums; }
 #guide-name { margin:9px 0; font:normal clamp(32px,4.1vw,68px)/1 Georgia,serif; letter-spacing:-.042em; }
 #guide-note { margin:0; color:#f3f6ff; font-size:15px; line-height:1.45; }
 .guide-footer { grid-column:1 / -1; display:flex; gap:16px; align-items:center; color:#e1edfa; font-size:12px; }
-#guide #guide-route[hidden] { display:none; }
 #guide-progress { width:100%; height:18px; margin:10px 0 0; accent-color:#a9f2df; pointer-events:auto; cursor:pointer; }
-#guide #guide-route, #guide #guide-copy { border:0; background:none; padding:0; min-height:26px; font-size:12px; text-decoration:underline; }
-#guide #guide-route { color:#a9f2df; }
+#guide #guide-copy { border:0; background:none; padding:0; min-height:26px; font-size:12px; text-decoration:underline; }
+#guide-route { width:110px; min-height:32px; font:600 12px Arial,sans-serif; color:#a9f2df; background:#0d2743ba; border:1px solid #a9f2df70; border-radius:8px; padding:0 5px; cursor:pointer; pointer-events:auto; }
+#guide-route option { background:#fff; color:#102339; }
 #guide-reference { color:#a9f2df; pointer-events:auto; padding:6px 0; text-underline-offset:3px; white-space:nowrap; }
 #guide-reference:hover,#guide-reference:focus-visible { color:white; }
 #guide-url { max-width:40vw; }
