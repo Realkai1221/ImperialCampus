@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Walk through Sherfield and the two common rooms](sherfield.md). Compare the entrance ramp, Penney vestibule, ACEX stairs, shopfronts and the open bridge to Huxley with the photographic surveys and Union plans.
+
 [Cross Dalby Court to Faculty and Sherfield](faculty.md). Compare the two levels by Grantham, the Bessemer platform lift, the glazing and the Walkway entrance with matched before and after views.
 
 [Walk from Essentials to Eastside Bar](princes-east.md). Follow the three separate flights over the lightwells. At Linstead, turn left under the canopy for the bar.

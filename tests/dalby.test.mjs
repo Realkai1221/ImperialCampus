@@ -300,8 +300,9 @@ test('the framed wider Walkway entrance is clear across the opening at the direc
     assert.equal(cast(u,1.641,4.62,.125).intersectObject(model).length,0,'u = '+u);
     assert.ok(cast(u,4.235,4.62,.126).intersectObject(board).length>0);
   }
-  assert.ok(cast(-18.76,1.417,7,4.12).intersectObject(board).length>0);
-  assert.ok(world.solidAt(...ee(-18.76,4.661),Y+1.512));
+  assert.ok(cast(-11.117,1.417,4.62,1.68).intersectObject(board).length>0);
+  assert.ok(world.solidAt(...ee(-11.117,1.66),Y+1.512));
+  assert.equal(cast(-18.76,1.417,7,4.12).intersectObject(board).length,0);
 });
 
 const bs=(u,v)=>[89.84+u*Math.cos(.1232)+v*Math.sin(.1232),-105.68-u*Math.sin(.1232)+v*Math.cos(.1232)];

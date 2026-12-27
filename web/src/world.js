@@ -1530,7 +1530,10 @@ export class World {
     if (this.beitPassageContains?.(x,y,z) || this.beitShelterContains?.(x,y,z)) return true;
     if (y<3.5 && (this.sherfieldEntranceContains?.(x,z) || this.libraryEntranceContains?.(x,z))) return true;
     if (this.huxleyHeight?.(x,z)!=null && y<7) return true;
-    if (y>=3.5 && y<7 && this.sherfieldHeight?.(x,z)!=null) return true;
+    if(y>=3.5&&y<8.95) {
+      const floor=this.sherfieldHeight?.(x,z);
+      if(floor!=null&&y<floor+3.146)return true;
+    }
     if (y<3.87 && this.granthamHeight?.(x,z)!=null) return true;
     if (this.foyerHeight?.(x,z)!=null && y<10) return true;
     if (x>34.62 && x<50.28 && z>-31.3 && z< -21.35 && y<5.6) return true;
@@ -1589,7 +1592,7 @@ export class World {
 
   groundAt(x, z, y) {
     let g = this.heightAt(x, z);
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
@@ -1667,7 +1670,9 @@ export class World {
     if (this.inBessemer?.(x,z) && y>3.95 && y<9.66) return 'Bessemer Building';
     const walkway=this.sherfieldHeight?.(x,z);
     if(this.granthamHeight?.(x,z)!=null && Math.abs(y-4.07)<1.12) return 'Grantham Institute';
-    if (walkway!=null && Math.abs(y-walkway)<2.5) return this.inSherfieldLobby?.(x,z) ? 'Sherfield Building' : 'Sherfield Walkway';
+    if (walkway!=null && Math.abs(y-walkway)<2.5) {
+      return this.walkwayRoom?.(x,z) ?? (this.inSherfieldLobby?.(x,z) ? 'Sherfield Building' : 'Sherfield Walkway');
+    }
     const foyer = this.foyerHeight?.(x,z);
     if (foyer != null && Math.abs(y-foyer)<2.5) return x<143 ? 'City & Guilds Building' : 'Imperial College Main Entrance';
     // A nearby building's centroid can be misleading on a raised walkway,

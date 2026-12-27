@@ -46,7 +46,7 @@ function makeGroundTexture() {
   return texture;
 }
 
-const groundTexture = { value: makeGroundTexture() };
+export const groundTexture = { value: makeGroundTexture() };
 
 const NOISE = `
 uniform sampler2D uGround;

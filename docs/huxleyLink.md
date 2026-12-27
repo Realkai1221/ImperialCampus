@@ -1,6 +1,6 @@
 # Through Huxley to 180 Queen’s Gate
 
-Walk west along [Sherfield Walkway](sherfield.md), turn right in the glazed corner and enter the south side of Huxley on level 3. Take the stairs to your left down one storey. The blue doors straight ahead lead to Queen’s Gate. The glass door beside the two revolving drums is held open for the crossing.
+Walk west along [Sherfield Walkway](sherfield.md), turn right at the top of the open-sided ramp and enter the south side of Huxley on level 3. Take the stairs to your left down one storey. The blue doors straight ahead lead to Queen’s Gate. The glass door beside the two revolving drums is held open for the crossing.
 
 [Imperial’s directions to room 213](https://www.imperial.ac.uk/engineering/study/current/teaching-spaces/huxley-213/) put the stair to the left on entering from Sherfield and the Clore Lecture Theatre to the right on entering from Queen’s Gate. [The route to room 642](https://www.imperial.ac.uk/engineering/study/current/teaching-spaces/huxley-642/) describes the upper landing and the double doors leading towards the lifts. [AccessAble](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley) places reception 4 m inside the street entrance. The model includes a lowered section at the end of this counter.
 
@@ -8,7 +8,8 @@ The [Queen’s Gate exterior](https://www.google.com/maps/@?api=1&map_action=pan
 
 | Control | X, Z in metres relative to Queen’s Tower | Floor elevation |
 | --- | --- | --- |
-| Glazed corner | −146.20, −36.00 | +4.07 m |
+| Open corner | −146.34, −37.14 | +4.07 m |
+| Sliding doors with 1.51 m clear opening | −146.65, −39.65 | +4.07 m |
 | Top landing | −151.71, −42.31 | +4.07 m |
 | Half landing | −155.29, −41.87 | +2.56 m |
 | Bottom landing | −159.06, −41.41 | +1.05 m |

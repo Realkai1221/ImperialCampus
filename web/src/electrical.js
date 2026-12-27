@@ -192,21 +192,26 @@ function directions(ctx,front) {
     g.font=weight+' '+size+'px "Helvetica Neue", Arial, sans-serif';
     g.fillText(str,x,y,w);
   };
-  const paper='#f2f2ee';
-  fill(0,0,1024,1024,paper);
-  line('Imperial College',36,56,34,blue);
-  line('London',36,90,34,'#557096');
-  line('Sherfield Building   ·   Restaurants and Common Rooms   ·   Shops',64,154,28,'#2b3036',917);
-  line('Great Hall   ·   Seminar & Learning Centre   ·   ACE Extension',64,198,28,'#2b3036',921);
-  fill(0,242,1024,16,'#255078');
-  line('Imperial College',27,318,26);
-  line('London',27,345,25,'#557096');
-  line('South Kensington',27,392,14);
+  // The access guide shows this later sign and right-hand pier directory.
+  // The older panorama has a white panel and a freestanding map at the stair.
+  const paper='#f5f6f1';
+  fill(0,0,1024,1024,'#273344');
+  fill(0,76,1024,85,'#933952');
+  fill(0,76,1024,3,'#ac4b63');
+  line('Sherfield Walkway',197,137,55,paper,845,500);
+  line('↑',192,222,51,paper);
+  line('Food and drink',253,214,25,paper,250,400);
+  line('Shops',480,214,25,paper,192,400);
+  line('Great Hall',659,214,25,paper,184,400);
+  line('Dalby Court',27,326,27,paper);
+  line('↑   Sherfield Building',27,366,15,paper);
+  line('↑   Huxley Building',27,388,15,paper);
   fill(28,405,317,276,'#d2d7c0');
   g.save();g.beginPath();g.rect(28,405,317,276);g.clip();
   g.translate(166,570);g.scale(.537,.537);
   for(const b of world.data.buildings) {
-    if(b.m || Math.abs(b.r[0][0])>375 || Math.abs(b.r[0][1])>350)continue;
+    if((b.m && world.data.facades?.[b.fs]?.name!=='Electrical & Electronic Engineering Building') ||
+      Math.abs(b.r[0][0])>375 || Math.abs(b.r[0][1])>350)continue;
     g.beginPath();
     for(const r of b.r) {
       g.moveTo(r[0],r[1]);
@@ -216,20 +221,20 @@ function directions(ctx,front) {
     g.fillStyle=world.data.facades?.[b.fs]?.name?'#4d6788':'#afb2a7';
     g.fill('evenodd');
   }
-  g.fillStyle='#ef4d34';g.beginPath();g.arc(52,-56,9,0,2*Math.PI);g.fill();
+  g.fillStyle='#ef4d34';g.beginPath();g.arc(...at(axis+2.88,1.69),9,0,2*Math.PI);g.fill();
   g.restore();
   fill(28,696,9,9,'#ef4d34');
-  line('You are here',46,705,12);
+  line('You are here',46,705,12,paper);
   const names=['Abdus Salam Library','Beit Hall','Bessemer Building','Blackett Laboratory',
     'Chemistry','City and Guilds','Dalby Court','Dangoor Plaza','Electrical Engineering','Faculty Building',
     'Grantham Institute','Huxley Building','Main Entrance','Prince’s Gardens','Queen’s Lawn','Queen’s Tower',
     'Royal School of Mines','Sherfield Building','Skempton Building','Union'];
   for(let i=0;i<names.length;i++) {
     const x=i<10?28:193,y=742+(i%10)*20;
-    line(String(i+1).padStart(2,'0'),x,y,10);
-    line(names[i],x+20,y,11,'#273545',133,400);
+    line(String(i+1).padStart(2,'0'),x,y,10,'#9bc9e6');
+    line(names[i],x+20,y,11,paper,133,400);
   }
-  line('© OpenStreetMap contributors',27,985,10,blue,317,400);
+  line('© OpenStreetMap contributors',27,985,10,paper,317,400);
   const pos=[],uv=[],idx=[];
   const board=(u,v,y,w,h,xp,yp,pw,ph)=>{
     const base=pos.length/3;
@@ -242,7 +247,7 @@ function directions(ctx,front) {
   };
   // Full-bay direction panel with shadow reveal and two nested lintels.
   put('#93958f',axis,Y+4.168,1.717,5.703,1.546,.161);
-  put('#d9dbd4',axis,Y+4.291,1.885,5.689,1.419,.184);
+  put('#283344',axis,Y+4.291,1.885,5.689,1.419,.184);
   board(axis,1.986,Y+4.291,5.676,1.412,2,2,1020,255);
   put('#b3b5b5',axis,Y+3.454,1.438,5.65,.231,.636);
   put('#e6e6de',axis,Y+3.255,1.001,5.55,.257,1.211);
@@ -257,16 +262,13 @@ function directions(ctx,front) {
     put('#323938',u,Y+.061,.822,.548,.122,1.561);
     solid(u,.784,.549,1.51,Y-.069,Y+3.34);
   }
-  // Return grille and directory alongside the stairs. The printed face
-  // points to the court. Allow visitors to reach the stairs on either side.
-  const u=-18.76,v=4.661;
-  put('#92948e',u,Y+.021,v,1.291,.042,.51);
-  put('#53626a',u,Y+.133,v,.939,.222,.125);
-  put('#29527a',u,Y+1.235,v,1.095,2.235,.103);
-  for(const s of [-1,1])put(white,u,Y+1.246,v+s*.078,1.095,2.201,.059);
-  board(u,v+.113,Y+1.246,1.09,2.191,2,275,370,743);
-  solid(u,v,1.134,.252,Y,Y+2.36);
-  ctx.contacts.push({at,u,v,w:1.21,d:.45});
+  const u=axis+2.963,v=1.656;
+  put('#222c36',u,Y+1.289,v,.996,2.578,.108);
+  put('#899096',u,Y+.031,v,.998,.062,.151);
+  for(const s of [-1,1])put('#b3b9b4',u+.488*s,Y+1.28,v,.021,2.56,.128);
+  board(u,v+.058,Y+1.329,.954,2.516,2,275,370,743);
+  solid(u,v,1.0,.117,Y,Y+2.58);
+  ctx.contacts.push({at,u,v,w:.96,d:.168});
   const map=new THREE.CanvasTexture(sheet);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
   const mesh=new THREE.BufferGeometry();
@@ -281,7 +283,14 @@ function directions(ctx,front) {
 export function electrical(ctx,frame,doors) {
   const {Y}=ctx,front=frame(ctx,origin,angle);
   const {put}=front;
-  put('#a8aba9',-6.8,(Y-1.82)/2,-9.76,65.44,Y+1.82,19.52);
+  // The through-passage has its own wearing surface. Leave room in the
+  // podium for the short fall to the Sherfield gallery at the west exit.
+  const subfloor=Y-.27;
+  put('#a8aba9',-6.8,(subfloor-1.82)/2,-9.76,65.44,subfloor+1.82,19.52);
+  for(const [a,b] of [[-39.52,-18.283],[-13.449,25.92]]) {
+    put('#a8aba9',(a+b)/2,Y-.135,-9.76,b-a,.27,19.52);
+  }
+  put('#a8aba9',-15.866,Y-.137,-8.935,4.834,.266,17.87);
   put('#b9bcb6',-6.8,Y+2.788,-9.76,65.44,.157,19.52);
   for (const [lo,hi] of [[-39.46,-19.28],[-10.84,25.86]]) {
     put('#8b918f',(hi+lo)/2,Y+1.36,-9.76,hi-lo,2.72,19.48);

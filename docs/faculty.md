@@ -25,19 +25,19 @@ All the pictures on this page are simulator renders. These pairs use Medium sett
 | Ramp approach | ![Earlier parapet](faculty/before-fa-cut.jpg) | ![Steel grille against glass](faculty/fa-cut.jpg) |
 | Under Faculty | ![Earlier covered ramp](faculty/before-fa-inside.jpg) | ![Grey boards, solid sides, overhead link](faculty/fa-inside.jpg) |
 | Sherfield marker | ![Black nameplate](faculty/before-sw-board.jpg) | ![Direction board and paired fascias](faculty/sw-board.jpg) |
-| Stair head | ![Old wall at the stairs](faculty/before-sw-stairs.jpg) | ![Map, black rail and Grantham](faculty/sw-stairs.jpg) |
+| Stair head | ![Old wall at the stairs](faculty/before-sw-stairs.jpg) | ![Black rail and Grantham](faculty/sw-stairs.jpg) |
 | Inside the opening | ![White walls on both sides](faculty/before-sw-through.jpg) | ![Glazed returns and display wall](faculty/sw-through.jpg) |
 | Bessemer | ![Broad steps and heavy portal](faculty/before-bs-look.jpg) | ![Trussed pink canopy with lift to the right](faculty/bs-look.jpg) |
 
 ## Three routes at the west side
 
-[Electrical Engineering](https://imperial-simulator.pages.dev/#eee) has four lights per structural bay. Compare the dark bands, opening lights, single projecting two-bay enclosure and pale top floor in [the September 2016 view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4989967,-0.1761111&heading=286&pitch=32&fov=104). The white Walkway panel is a full bay wide. Its two lines of directions sit above double lintels. Inside, the passage widens towards the gallery. The connected Street View route stopped outside. The first glazed office, notices and lights beyond are interpretations of the view through the opening.
+[Electrical Engineering](https://imperial-simulator.pages.dev/#eee) has four lights per structural bay. Compare the dark bands, opening lights, single projecting two-bay enclosure and pale top floor in [the September 2016 view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4989967,-0.1761111&heading=286&pitch=32&fov=104). The white board in the older panorama has a newer counterpart in the [Walkway survey photographs](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley). The model follows the latter, with a wide magenta stripe, a dark background and a map on the right pier. Inside, the passage widens towards the gallery. The connected Street View route stopped outside. The glazed office, notices, ceiling lights and short ramp inside follow the photographs in the survey.
 
 | [Grantham Institute](https://imperial-simulator.pages.dev/#grantham) | [Stairs to the lower passage](https://imperial-simulator.pages.dev/#walkway-steps) |
 | --- | --- |
-| ![Green canopy across the landing](faculty/grantham.jpg) | ![Directory at the stair return](faculty/steps.jpg) |
+| ![Green canopy across the landing](faculty/grantham.jpg) | ![Stair return and railings](faculty/steps.jpg) |
 
-The campus diagram beside the grille is drawn from the in-game footprints. Walk past it on the level for Grantham. The landing bridges the lower flight and has its own collision and shelter. The stair trace and height samples in [the Dalby survey](dalby.md) keep this lower path open all the way to Skempton. To stay above ground on the way to Huxley, follow the [Walkway](sherfield.md) under the white direction board.
+The map at the entrance is drawn from the in-game footprints. Follow the level path beside the grille to reach Grantham. The landing bridges the lower flight and has its own collision and shelter. The stair trace and height samples in [the Dalby survey](dalby.md) keep this lower path open all the way to Skempton. To stay above ground on the way to Huxley, follow the [Walkway](sherfield.md) under the magenta sign.
 
 ## Bessemer
 

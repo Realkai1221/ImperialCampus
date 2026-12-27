@@ -54,3 +54,54 @@ export function automaticDoor(world,group,{centre,axis,sill,width,height,name,fr
   (world.nearbyDoors??=[]).push(update);
   return update;
 }
+
+// A manual double door swings around its two outer stiles. Model the action
+// of pushing the doors when walking up to them. Keep the walking line clear
+// while the visitor reverses, even if they are using a bicycle.
+export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame='#25323a',bothWays=false}) {
+  const [x,z]=centre,[c,s]=axis;
+  const root=new THREE.Group();
+  root.name=name;
+  root.position.set(x,sill,z);
+  root.rotation.y=-Math.atan2(s,c);
+  const half=width/2, arm=half+.037;
+  const glass=new THREE.MeshPhongMaterial({
+    color:'#739aa2',specular:'#bdd9e0',shininess:75,side:THREE.DoubleSide,
+    transparent:true,opacity:.247,depthWrite:false,forceSinglePass:true,
+  });
+  const leaves=[];
+  for(const side of [-1,1]) {
+    const pivot=new THREE.Group();
+    pivot.position.x=arm*side;
+    const parts=[];
+    const box=(colour,u,y,v,w,h,d)=>parts.push(part(BOX,colour,{x:-side*u,y,z:v,sx:w,sy:h,sz:d}));
+    for(const u of [0,arm-.037])box(frame,u,height/2,0,.073,height,.071);
+    for(const [h,d]of [[.06,.12],[.986,.113],[height-.051,.102]])box(frame,arm/2,h,0,arm,d,.075);
+    for(const hand of [-1,1]) {
+      box('#a4a5a0',arm-.11,1.119,hand*.082,.027,.333,.029);
+      for(const y of [.966,1.274])box('#8b8c87',arm-.11,y,hand*.059,.029,.031,.055);
+    }
+    for(let i=0;i<5;i++)box('#3c4040',.113+.119*i,1.33,0,.029,.029,.026);
+    const frameMesh=new THREE.Mesh(mergeParts(parts),world.propMat);
+    frameMesh.name=name+' · '+(side<0?'left':'right');
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(arm-.042,height-.105),glass);
+    pane.position.set(-side*arm*.5,height/2,0);
+    pivot.add(frameMesh,pane);
+    leaves.push({side,pivot});
+    root.add(pivot);
+  }
+  group.add(root);
+  let fraction=0,dir=1;
+  const update=({x:px,y:py,z:pz},dt,force=false)=>{
+    const u=(px-x)*c+(pz-z)*s,v=(pz-z)*c-(px-x)*s;
+    const distance=Math.max(Math.abs(v),Math.abs(u)-half);
+    const open=force||(Math.abs(py-sill-1)<2.37&&distance<1.963);
+    if(!open&&fraction===0)return;
+    if(fraction===0&&bothWays)dir=v>0?-1:1;
+    fraction=THREE.MathUtils.clamp(open?Math.max(fraction+dt*1.734,(1.951-distance)/1.16):fraction-.81*dt,0,1);
+    const amount=fraction*fraction*(3-2*fraction);
+    for(const {side,pivot}of leaves)pivot.rotation.y=dir*side*amount*Math.PI/2;
+  };
+  (world.nearbyDoors??=[]).push(update);
+  return update;
+}

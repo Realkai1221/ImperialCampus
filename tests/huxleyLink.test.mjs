@@ -38,7 +38,7 @@ const link=buildHuxleyLink(world,4.07);
 world.group.add(doors,link);
 world.group.updateMatrixWorld(true);
 delete globalThis.document;
-const route=[[-141,-36.592],[-144.32,-36.21],[-146.2,-36],[-146.64,-39.63],[-147.04,-42.88],[-151.71,-42.31],
+const route=[[-141,-37.755],[-144.32,-37.373],[-146.343,-37.137],[-146.64,-39.63],[-147.04,-42.88],[-151.71,-42.31],
   [-155.29,-41.87],[-159.06,-41.41],[-163.76,-42],[-168.46,-42.47],[-175.22,-42.6],
   [-178.3,-42.22],[-180.09,-42.01],[-182.96,-41.65],[-186.54,-41.22]];
 
@@ -65,6 +65,8 @@ test('the west end of the bridge turns onto level 3, descends to reception and e
 });
 
 test('all meshes leave headroom through both portals, preserving the other bays',()=>{
+  for(const update of world.nearbyDoors)update({x:-146.64,y:4.07,z:-39.63},1);
+  world.group.updateMatrixWorld(true);
   const ray=new THREE.Raycaster();
   for (let i=1;i<route.length;i++) {
     const [x,z]=route[i-1], [tx,tz]=route[i],dx=tx-x,dz=tz-z,L=Math.hypot(dx,dz);
@@ -94,11 +96,37 @@ test('stair heights match the actual treads and both sets of floor landings',()=
 });
 
 test('the bridge turns through a flush opening onto the upper landing',()=>{
+  for(const update of world.nearbyDoors)update({x:-146.64,y:4.07,z:-39.63},1);
+  world.group.updateMatrixWorld(true);
   const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0);
   for (let j=0;j<=68;j++) {
-    const t=j/68, x=-146.2-.84*t, z=-36-6.88*t;
+    const t=j/68, x=-146.343-.697*t, z=-37.137-5.743*t;
     ray.set(new THREE.Vector3(x,5.47,z),down);
     const hit=ray.intersectObject(link)[0];
     assert.ok(hit && Math.abs(hit.point.y-4.07)<.01,`threshold obstruction at ${x},${z}`);
+  }
+});
+
+test('the automatic Walkway doors clear the full 1.51 m between their jambs',()=>{
+  const e=data.entrances.find(e=>e.n==='Huxley Building');
+  const c=Math.cos(e.a),s=Math.sin(e.a),toward=new THREE.Vector3(-c,0,s);
+  const at=(u,offset,y=5.64)=>new THREE.Vector3(e.x+u*c+(-32.91+offset)*s,y,e.z-u*s+(-32.91+offset)*c);
+  const update=p=>{
+    for(let i=0;i<80;i++)for(const tick of world.nearbyDoors)tick(p,1/60);
+    world.group.updateMatrixWorld(true);
+  };
+  const hit=offset=>new THREE.Raycaster(at(8.635,offset),toward,0,3).intersectObject(link)[0];
+  update(at(0,20,4.07));
+  assert.ok(hit(-.021)&&hit(.021),'doors do not close');
+  update(at(8.14,0,4.07));
+  for(const side of [-1,1]){
+    for(const v of [0,.52,.743]){
+      const p=at(7.08,v*side);
+      assert.equal(world.solidAt(p.x,p.z,p.y),false);
+      assert.ok(!hit(v*side),'panel at '+v);
+    }
+    const p=at(7.08,side*.769);
+    assert.ok(world.solidAt(p.x,p.z,p.y));
+    assert.ok(hit(side*.769));
   }
 });

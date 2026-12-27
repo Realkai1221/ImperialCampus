@@ -311,13 +311,14 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute}=await import('../web/src/walk.js');
 const walks=[
   ['faculty-walk',facultyRoute,7],
   ['eastside-walk',eastsideRoute,10],
   ['gardens-walk',gardensRoute,16],
   ['library-walk',libraryRoute,10],
-  ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,10],
+  ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,17],
+  ['junior-walk',juniorRoute,7], ['common-room-walk',commonRoomRoute,7],
   ['beit-walk',beitRoute,8], ['sherfield-entrance-walk',sherfieldEntranceRoute,6],
   ['road-walk',roadRoute,14], ['consort-walk',consortRoute,16], ['gate-walk',gateRoute,15],
 ];
@@ -372,10 +373,10 @@ test('the three Sherfield approaches lead to the right floor',()=>{
   }
   for(const [id,x,z] of [['walkway-west',-77.834,-36.041],['walkway-east',-4.95,-44.384]]) {
     const approach=at(id);
-    assert.equal(approach.y,4.07);
+    assert.equal(approach.y,3.85);
     assert.equal(world.placeAt(approach.x,approach.z,approach.y),'Sherfield Walkway');
     const lobby=landing(world,x,z);
-    assert.deepEqual(lobby,{x,z,y:4.07});
+    assert.deepEqual(lobby,{x,z,y:3.85});
     assert.equal(world.placeAt(x,z,lobby.y),'Sherfield Building');
     assert.ok(world.sheltered({x,y:lobby.y+1.72,z}));
   }
@@ -435,7 +436,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    const interval=['junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);

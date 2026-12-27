@@ -3,6 +3,7 @@
 // +u is south along the façade, +v is west towards the street.
 import * as THREE from 'three';
 import { BuildingBuilder, BOX, CYL, part, mergeParts, ringOf } from './geom.js';
+import { automaticDoor } from './doors.js';
 
 const EXIT = -1.4, TURN = -32.91, TOP = -28.2, FOOT = -20.8, TREAD = .33;
 const ALLOY='#b5b9ba', DARK='#263d4d', WHITE='#edeae2', BLUE='#19497a';
@@ -166,38 +167,39 @@ export function buildHuxleyLink(world,Y) {
       return v>0 ? street+.15 : v>-.35 ? street+.30 : lobby;
     }
     if (v<-35 || u < (v<-10 ? -.55:-4.5)) return null;
-    if (v<TURN+2.12 && u<=12.77) return Y;
+    if (v<TURN+2.12 && u<=10.97) return Y;
     return u<=5.95 ? level(v) : null;
   };
 
-  // The glazed elbow is a continuation of the bridge. Its east edge lies at
-  // (-144.2,-36.23), the centre-line then turns into the south wall.
+  // The ramp runs along the outside of Huxley. Its south side remains
+  // open to Wells Way. Turn north at the level landing to enter level 3.
   const roof=Y+2.8;
-  floor(-.53,12.77,-35,TURN+2.02,Y,'#ccc9be',.34);
-  floor(-.53,12.77,-35.12,TURN+2.14,roof+.22,WHITE,.22);
-  for (const z of [TURN-2,TURN+2]) {
-    const width=z<TURN ? 2.99:7.01, centre=5.76+width/2;
-    pane(centre,Y+1.39,z,width,2.76);
-    block(centre,z,width,.135,Y-.37,roof);
-    for (const y of [Y+.08,Y+1.04,roof-.07]) box(WHITE,centre,y,z,width,.13,.134);
-    const count=z<TURN ? 2:4;
-    for(let j=0;j<=count;j++) {
-      const u=5.76+j*width/count;
-      box(DARK,u,Y+1.4,z,.154,2.8,.083);
-      box(WHITE,u,Y+1.4,z,.105,2.8,.14);
-    }
+  floor(-.53,10.98,-35,TURN+2.02,Y,'#aca9a0',.34);
+  floor(-.53,11.04,-35.12,TURN+2.14,roof+.22,WHITE,.22);
+  wall(8.347,TURN+2,5.19,.161,Y,roof,'#e9e4d4');
+  wall(7.094,TURN-2,2.63,.176,Y,roof,'#e6e5e1');
+  block(10.866,TURN,.135,4.14,Y-.37,roof);
+  for(const y of [Y+.075,Y+1.067])box(BLUE,10.787,y,TURN,.104,.091,4.12);
+  for(let i=0;i<34;i++)box(BLUE,10.787,Y+.555,TURN-1.983+.12*i,.043,.961,.081);
+  for(const i of [-1,0,1])box(BLUE,10.787,Y+1.411,TURN+1.992*i,.107,2.822,.121);
+  box('#f3ebd8',9.021,Y+1.357,TURN+1.88,2.237,1.926,.126);
+  for(let i=0;i<8;i++)box(i%2?'#b9c9db':'#d0d8dc',8.982,Y+.638+.16*i,TURN+1.797,1.911,.144,.03);
+  // Two telescoping panels, measured total clear width 1510 mm.
+  for(const d of [-1,1]) {
+    const edge=TURN+d*.793;
+    for(const v of [edge,TURN+d*1.576])box(WHITE,7.08,Y+1.141,v,.119,2.282,.076);
+    pane(7.08,Y+1.145,TURN+d*1.154,.72,2.226,Math.PI/2);
+    for(const y of [.058,2.212])box(WHITE,7.08,Y+y,TURN+d*1.162,.116,.1,.709);
+    box('#e4e3d8',7.08,Y+1.165,TURN+1.817*d,.193,2.334,.421);
+    block(7.08,TURN+d*1.402,.239,1.294,Y-.35,roof);
   }
-  pane(12.76,Y+1.4,TURN,4,2.8,Math.PI/2);
-  // The south return across the end of the landing. The east edge remains open.
-  box(WHITE,12.77,Y+1.4,TURN,.122,2.86,.11);
-  for(const y of [Y+.08,Y+1.04,roof-.07]) box(WHITE,12.77,y,TURN,.134,.13,4.08);
-  block(12.77,TURN,.135,4.14,Y-.37,roof);
-  for(const z of [TURN-1.67,TURN+1.67]) {
-    box(BLUE,7.08,Y+1.28,z,.15,2.56,.62);
-    block(7.08,z,.19,.63,Y-.35,roof);
-  }
-  box(DARK,7.08,Y+2.63,TURN,.21,.32,4);
-  block(7.08,TURN,.24,4,Y+2.47,roof);
+  box(WHITE,7.08,Y+2.52,TURN,.208,.57,4.044);
+  box('#666866',7.182,Y+2.289,TURN,.06,.091,3.194);
+  box('#292b2a',7.214,Y+2.301,TURN,.089,.071,.27);
+  box('#8e9994',7.089,Y+.002,TURN,.213,.004,1.517);
+  block(7.08,TURN,.24,4,Y+2.237,roof);
+  automaticDoor(world,group,{centre:at(7.08,TURN),axis:[s,c],sill:Y,width:1.51,height:2.235,
+    name:'Huxley · Walkway entrance',frame:WHITE});
   lamp(9.5,roof-.016,TURN);
 
   // Bright upper landing, closed double doors and two flights with a rest.
@@ -281,7 +283,9 @@ export function buildHuxleyLink(world,Y) {
     const x=1.53+j*.6;
     box('#b5b0a6',x,Y+1.42,-34.843,.026,2.76,.041);
   }
-  sign('←   Queen’s Gate    ·    Level 2',7.24,Y+2.59,TURN,3.92,.39,Math.PI/2);
+  sign('Huxley Building    ·    Level 3',7.24,Y+2.56,TURN,3.147,.294,Math.PI/2);
+  sign('Huxley Building',9.021,Y+2.109,TURN+1.78,2.043,.284,Math.PI);
+  sign('Entrance   →',9.021,Y+.594,TURN+1.78,2.042,.215,Math.PI);
   sign('Sherfield Walkway    ·    Dalby Court   →',6.92,Y+2.59,TURN,3.94,.39,-Math.PI/2);
   sign('Huxley Building     3',2.64,Y+1.64,-34.79,4.2,.58);
   sign('↑    Queen’s Gate     ·     180',2.66,lid+.39,-17.044,4.08,.51,Math.PI);

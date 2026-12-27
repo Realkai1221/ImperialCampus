@@ -3,9 +3,18 @@
 // Distances in metres. See docs/sherfield.md for the photographs and plans.
 import * as THREE from 'three';
 import { BOX, CYL, part, mergeParts, ringOf, insetRing } from './geom.js';
+import { groundTexture, wetUniforms } from './surfaces.js';
+import { reflectWindows, elevation } from './reflections.js';
+import { lightModel, walkSurface, walkPanes } from './walkwayLight.js';
+import { seniorRoom, aceSteps, penney, labLevel, roomBounds, labCuts } from './walkwayRooms.js';
+import { junior, foodHall, juniorBounds } from './junior.js';
+import {
+  walkPrints, walkwayFittings, westGallery, lowBridge, tilted, galleryLevels, curvedFront, merchandise,
+  GALLERY_DROP, EEE_LIP, EEE_BASE, NARROWS,
+} from './walkwayDetail.js';
 
-const EAST = [43.5,-57.7], WEST = [-122.05,-38.75], TURN = [-144.2,-36.228];
-const BLUE='#15447b', ALLOY='#a9b0b3', DARK='#27333b', CREAM='#dfdfda', PINK='#bf235c';
+const EAST = [43.5,-57.7], WEST = [-122.05,-38.75];
+const BLUE='#15447b', ALLOY='#a9b0b3', DARK='#27333b', CREAM='#dfdfda';
 const length = (a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 
 // Clear widths of the paired doors in metres. u is the distance from EEE.
@@ -23,6 +32,11 @@ function entrances(data,b,Y) {
   const shell=b.r[0].slice(), walls=b.r[0].slice();
   const cut=[],limits=[];
   for(const {u,outer,inner} of [WEST_ENTRY,EAST_ENTRY]) {
+    if(u===EAST_ENTRY.u) {
+      const [left,right,rear]=roomBounds;
+      cut.push(xy(right+.126,6.16),xy(right+.126,rear+.257),xy(left-.126,rear+.257),xy(left-.126,6.16));
+      limits.push(xy(right,2.58),xy(right,rear),xy(left,rear),xy(left,2.58));
+    }
     for(const s of [1,-1]) {
       const jamb=(w,d)=>xy(u+s*w,d);
       const extent=s===1?4.86:LOBBY+.24;
@@ -34,6 +48,11 @@ function entrances(data,b,Y) {
       limits.push(...(s>0?side:side.reverse()));
     }
   }
+  // The back wall of the JCR continues behind the catering counter.
+  // Keep the side wall of the east lift lobby distinct from this room.
+  const [e,w,rear]=juniorBounds;
+  cut.push(xy(w+.035,6.15),xy(w+.032,rear+.17),xy(e-.154,rear+.17),xy(e-.154,6.15));
+  limits.push(xy(w,2.58),xy(w,rear),xy(e,rear),xy(e,2.58));
   shell.splice(2,4,-123.34,-31.15,...cut.flat(),28.61,-48.89);
   walls.splice(2,4,...xy(167.7,2.58),...limits.flat(),...xy(15.82,2.58));
   if(data.colliders) {
@@ -52,28 +71,16 @@ function entrances(data,b,Y) {
 // The former north walls and exported roof outlines crossed the entire
 // walkway at head height. The southern façade and upper labs stay continuous.
 export function prepareSherfield(data,Y) {
+  Y-=GALLERY_DROP;
   // The short link to William Penney is a spur across this same deck. A
   // second bridge here would carry handrails across the main path.
   if (data.walkways) data.walkways=data.walkways.filter(({p})=>
     !(p[0]===-2.4 && p[1]===-51.9 && p[2]===-3 && p[3]===-55.4));
+  const station=basis({Y},EAST,WEST);
   for (const b of data.buildings) {
     if (b.walkwayShell) continue;
     const r=b.r[0], name=data.facades?.[b.fs]?.name;
-    if (name==='ACE Extension') {
-      // Lift the ACEX threshold behind the new six-step lobby. The roof
-      // raster traced a diagonal across the passage on its lowest two layers.
-      const at=r.findIndex((x,i)=>i%2===0 && x===-35.8);
-      if (at>=0 && r[at+1]===-48.7) {
-        const inset=r.slice();
-        inset.splice(at,4,-36.57,-54.87,-42.73,-54.23);
-        b.walkwayShell=[{...b,h:Y-.17-b.b},{...b,r:[inset],m:Y-.17-b.b}];
-      }
-      if (at>=2 && r[at+1]===-49.3) {
-        const inset=r.slice();
-        inset.splice(at-2,8,-39.54,-55.38,-42.67,-54.98);
-        b.walkwayShell=[{...b,r:[inset]}];
-      }
-    } else if (b.m) continue;
+    if (labCuts(data,b,station)||b.m) continue;
     else if (name==='Sherfield Building' && (r[0]===-121 || r[0]===-122)) {
       const ground=insetRing(ringOf(r),2.2);
       const underside=Y-.5-b.b, ceiling=Y+3.24-b.b;
@@ -107,13 +114,14 @@ function artwork(labels) {
     g.fillStyle=ink; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,x,y,w);
   }
   const names=[...new Set(labels.map(l=>l.id).filter(k=>typeof k==='string'))];
+  const lineHeight=Math.min(88,Math.floor(1144/Math.ceil(names.length/2)));
   names.forEach((name,i)=>{
-    const x=i%2*1024, y=Math.floor(i/2)*88;
-    fill(x,y,1024,88,labels.find(l=>l.id===name).ink);
-    line(name,x+512,y+47,945,61);
+    const x=i%2*1024, y=Math.floor(i/2)*lineHeight;
+    fill(x,y,1024,lineHeight,labels.find(l=>l.id===name).ink);
+    line(name,x+512,y+lineHeight*.535,945,lineHeight*.693);
     // Crop short signs to their actual aspect ratio.
     const w=Math.min(1024,g.measureText(name).width+92);
-    rects.set(name,[x+(1024-w)/2,y,w,88]);
+    rects.set(name,[x+(1024-w)/2,y,w,lineHeight]);
   });
   const events=[['SUMMER','BALL','South Kensington'],['CLUBS +','SOCIETIES','Get involved'],
     ['SPORT','IMPERIAL','Move more'],['RESEARCH','SEMINAR','Data Science Institute'],
@@ -132,23 +140,51 @@ function artwork(labels) {
     line(events[i][2],x+160,y+438,280,23,'#f4f2dd',400);
     rects.set(i,[x,y,320,480]);
   }
-  for (let i=0;i<8;i++) {
+  // Eight original panels behind the lab windows. The west half carries
+  // research illustrations and the east half forms a continuous hexagon band.
+  const titles=[['Urban sensing','Mobility'],['Visual analytics','Connected cities'],
+    ['Machine learning','Health'],['Understanding','our environment'],['A wider','perspective'],
+    ['Discovering','patterns'],['Data in','motion'],['Visual','Corridor']];
+  for(let i=0;i<8;i++) {
     const x=i*256;
-    fill(x,1792,256,256,'#083261');
-    for(let j=0;j<10;j++) for (let k=0;k<9;k++) {
-      const n=(i*9+j)*.33+k*.38;
-      g.beginPath();
-      for (let q=0;q<6;q++) {
-        const a=q*Math.PI/3;
-        g.lineTo(x+j*27+17*Math.cos(a),1808+k*31+(j%2)*15+17*Math.sin(a));
+    g.save();g.beginPath();g.rect(x,1792,256,256);g.clip();
+    fill(x,1792,256,256,i<4?'#1c3445':'#36253c');
+    if(i<4) {
+      // A connected grid, a waveform, and two abstract point clouds.
+      for(let j=0;j<56;j++){
+        g.beginPath();
+        g.strokeStyle=['#43c3bb80','#85d8e36b','#788dce80','#88c6a680'][i];
+        g.lineWidth=1.65;
+        for(let k=0;k<=45;k++){
+          const pct=k/45;
+          const y=1896+33*Math.sin(pct*6+i*2+j*.053)+14*Math.sin(pct*11+j*.181+i);
+          g.lineTo(x+pct*256,y+(j-28)*2.164);
+        }
+        g.stroke();
       }
-      g.closePath();
-      g.fillStyle=['#26447c','#f6c441','#05a7c9','#917abb','#e02d74','#0976ac'][Math.floor(2.99+2.98*Math.cos(n))];
-      g.fill(); g.strokeStyle='#102748'; g.lineWidth=1.8; g.stroke();
+      fill(x,1922,256,126,'#091d2bd1');
+      line(titles[i][0],x+128,1944,210,21);
+      line(titles[i][1],x+128,1974,211,16,'#9ddaec');
+    } else {
+      const colours=['#eb85c4','#98dafa','#eee9ed','#e390cf','#91bcda','#91b9c7','#8fbae7'];
+      for(let k=0;k<2;k++)for(let j=0;j<6;j++) {
+        for(let m=0;m<2;m++) {
+          if(m===1&&j===(i+k)%6)continue;
+          g.fillStyle=colours[(i*3+j*5+k*3+m*4)%7];
+          g.beginPath();
+          for(let t=0;t<6;t++){
+            const a=t*Math.PI/3;
+            g.lineTo(x+21.36+42.67*j+17.9*Math.cos(a),1827+k*150+(k?-1:1)*m*44+20.5*Math.sin(a));
+          }
+          g.closePath();g.fill();
+        }
+      }
+      line(titles[i][0],x+128,1894,214,19,'#eae6e9');
+      line(titles[i][1],x+128,1917,214,21);
+      fill(x+75,1932,106,2,colours[i-4]);
     }
-    fill(x+7,1892,242,55,'#102c56');
-    line(['IMPERIAL','DATA','SCIENCE','•','DISCOVER','CONNECT','EXPLORE','IMPERIAL'][i],x+128,1921,205,32);
-    rects.set(10+i,[x+7,1805,242,230]);
+    rects.set(10+i,[x,1804,256,196]);
+    g.restore();
   }
   // Two narrow panels share the spare strip beside the event posters.
   fill(1920,1312,128,166,'#dce1dd');
@@ -197,47 +233,19 @@ function artwork(labels) {
 // light. The fixed pool positions follow the actual globes beneath the soffit.
 function finish(Y) {
   const mat=new THREE.MeshLambertMaterial({vertexColors:true});
-  mat.customProgramCacheKey=()=> 'sherfield-gallery-v2';
+  mat.customProgramCacheKey=()=> 'sherfield-gallery-v3';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.walkLevel={value:Y};
-    const decl='varying vec3 vWalk;\n';
+    shader.uniforms.uWalkGrain=groundTexture;
+    shader.uniforms.uWalkWet=wetUniforms.uWet;
+    shader.uniforms.uWalkNight=wetUniforms.uLampOn;
+    const decl='varying vec3 vWalk, vWalkFace;\n';
     shader.vertexShader=decl+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n vWalk=position;');
-    shader.fragmentShader='uniform float walkLevel;\n'+decl+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      '#include <begin_vertex>\n vWalk=position; vWalkFace=normal;');
+    shader.fragmentShader='uniform float walkLevel;\n'+decl+lightModel+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
-      vec2 p = vWalk.xz-vec2(43.5,-57.7);
-      vec2 uv=vec2(dot(p,vec2(-.99351,.11373)),dot(p,vec2(-.11373,-.99351)));
-      float h=vWalk.y-walkLevel;
-      float daylight=smoothstep(-2.8,2.9,uv.y);
-      float wash=pow(.5+.5*cos((uv.x-1.4)*1.01342),3.)*exp(-.37*uv.y*uv.y);
-      vec2 grid=uv*vec2(1./.61,1./.46);
-      vec2 fw=max(fwidth(grid),vec2(.001));
-      vec2 gap=abs(fract(grid+.5)-.5);
-      vec2 joints=(1.-smoothstep(vec2(.005),vec2(.009)+fw,gap))*min(vec2(1.),.012/fw);
-      float grain=fract(52.982*fract(dot(floor(uv*125.+h*90.),vec2(.06711,.005837))));
-      vec3 lightBounce=vec3(.36,.32,.30)+vec3(.12,.18,.25)*daylight;
-      if(abs(h)<.04) {
-        float tile=fract(52.982*fract(dot(floor(grid),vec2(.06711,.005837))));
-        float d=abs(uv.y);
-        float band=1.-smoothstep(.065,.084,abs(d-2.18));
-        float pillarDist=length(vec2(mod(uv.x-17.05+3.725,7.45)-3.725,d-2.17));
-        float shadow=(1.-smoothstep(.32,.79,pillarDist))*.36*step(15.8,uv.x)*step(uv.x,162.);
-        float spill=max(0.,.2*cos(.844*uv.x+.2))*daylight*step(15.8,uv.x)*
-          (1.-smoothstep(37.5,40.,uv.x)+smoothstep(105.,108.,uv.x));
-        diffuseColor.rgb*=1.-shadow+spill;
-        float edge=1.-.34*smoothstep(1.95,2.68,d);
-        diffuseColor.rgb*=edge*(.95+.12*tile-.6*max(joints.x,joints.y)-.23*band);
-        lightBounce+=vec3(.32,.27,.21)*wash;
-      } else if(h>2.63 && h<3.28) {
-        float rim=1.-.22*smoothstep(1.8,2.87,abs(uv.y));
-        diffuseColor.rgb*=rim;
-        lightBounce+=vec3(.24,.22,.17)*wash;
-      }
-      float baseDark=mix(.53,1.,smoothstep(.0,.35,h));
-      if(abs(uv.y)>1.74&&h>.08&&h<3.2) {
-        float downlight=pow(.5+.5*cos((uv.x-1.4)*1.01342),2.);
-        diffuseColor.rgb*=.91+.11*downlight-.16*smoothstep(2.37,3.2,h);
-      }
+      ${walkSurface}
+      ${foodHall}
       // Dark ribbed entrance mat, reflected ceiling panels in the foyer
       // floor, and rough directional highlights in the stainless lift doors.
       float across=min(abs(uv.x-49.65),abs(uv.x-123.01));
@@ -296,7 +304,7 @@ function finish(Y) {
 // catches more reflection while a frontal view reveals the actual fittings.
 function windows(Y) {
   const mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.22,depthWrite:false});
-  mat.customProgramCacheKey=()=> 'sherfield-windows-v1';
+  mat.customProgramCacheKey=()=> 'sherfield-windows-v2';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.walkLevel={value:Y};
     const decl='varying vec3 vPane;\n';
@@ -304,27 +312,7 @@ function windows(Y) {
       '#include <begin_vertex>\n vPane=position;');
     shader.fragmentShader='uniform float walkLevel;\n'+decl+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      vec3 toPane=normalize(vPane-cameraPosition);
-      vec2 along=vec2(-.99351,.11373), across=vec2(-.11373,-.99351);
-      vec2 coord=vPane.xz-vec2(43.5,-57.7);
-      float u=dot(coord,along), v=dot(coord,across), h=vPane.y-walkLevel;
-      float angle=clamp(abs(dot(toPane.xz,across)),.045,1.);
-      float fresnel=pow(1.-angle,2.8);
-      float width=abs(v);
-      vec2 ray=vec2(dot(toPane.xz,along),toPane.y)/angle;
-      vec2 opposite=vec2(u,h)+ray*(width+2.17);
-      float post=abs(mod(opposite.x-17.05+3.725,7.45)-3.725);
-      float window=step(0.,opposite.y)*step(opposite.y,3.14);
-      vec3 reflected=mix(vec3(.11,.13,.165),vec3(.59,.72,.8),window);
-      vec3 paint=opposite.x<65.?vec3(.033,.131,.27):vec3(.36,.014,.12);
-      float activeRow=step(15.8,opposite.x)*step(opposite.x,162.);
-      reflected=mix(reflected,paint,activeRow*(1.-smoothstep(.22,.31,post))*window);
-      reflected=mix(reflected,vec3(.84,.78,.70),smoothstep(3.08,3.20,opposite.y));
-      vec2 centre=vec2(u,h)+ray*width;
-      float glow=length(vec2(mod(centre.x-1.4+3.1,6.2)-3.1,centre.y-2.96));
-      reflected+=vec3(.98,.88,.65)*(1.-smoothstep(.1,.31,glow));
-      diffuseColor.rgb=mix(diffuseColor.rgb,reflected,.68);
-      diffuseColor.a=(.118+.32*fresnel)*(u>166.62?.69:1.);
+      ${walkPanes}
     `);
   };
   return mat;
@@ -340,13 +328,13 @@ function basis(ctx,start,end) {
   function sign(id,u,h,v,w,t,ink=BLUE,angle=v>0?Math.PI:0) {
     ctx.labels.push({...at(u,h,v),id,w,h:t,ink,a:a+angle});
   }
-  function path(from,to,hw,passage=true) {
-    const p=at(from,0,0), q=at(to,0,0), mid=at((from+to)/2,0,0);
+  function path(from,to,hw,passage=true,v=0,slope=false) {
+    const p=at(from,0,v), q=at(to,0,v), mid=at((from+to)/2,0,v);
     if(passage) ctx.world.addPassage([p.x,p.z],[q.x,q.z],hw,Y+2.65,Y-.45);
-    ctx.world.addPlatform({...mid,a:-a,hu:(to-from)/2+.045,hv:hw+.07,minY:Y-.45});
+    if(!slope)ctx.world.addPlatform({...mid,a:-a,hu:(to-from)/2+.006,hv:hw+.07,minY:Y-.45});
     const inside=(x,z,pad=0)=> {
       const dx=x-start[0],dz=z-start[1],u=c*dx+s*dz;
-      return u>=from-pad && u<=to+pad && Math.abs(-s*dx+c*dz)<=hw+pad;
+      return u>=from-pad && u<=to+pad && Math.abs(-s*dx+c*dz-v)<=hw+pad;
     };
     ctx.path.push(inside);
     return inside;
@@ -355,37 +343,22 @@ function basis(ctx,start,end) {
     const p=at(u,0,0), q=at(u,0,-1);
     return basis(ctx,[p.x,p.z],[q.x,q.z]);
   }
-  return {...ctx,at,box,sign,path,spur,L,a};
+  function print(id,u,h,v,w,t,angle=v>0?Math.PI:0,level=1) {
+    ctx.graphics.push({...at(u,h,v),id,w,h:t,a:a+angle,level});
+  }
+  return {...ctx,at,box,sign,path,spur,print,L,a};
 }
 
 function ceiling(f,start,end,h) {
-  const {box,glow,at,low}=f;
+  const {box}=f;
   const w=end-start,mid=(end+start)/2;
-  box('#d7d7cf',mid,h+.071,0,w,.142,6.2);
-  for(let v=-2.75;v<=2.8;v+=.68) box('#a6a8a5',mid,h-.007,v,w,.014,.018);
-  for(let u=start;u<end;u+=3.1) box('#aaaead',u,h-.012,0,.021,.023,5.87);
-  for(let u=1.4;u<end;u+=6.2) {
-    if(u<start) continue;
-    box('#878886',u,h-.045,0,.16,.088,.16);
-    glow.push(part(new THREE.SphereGeometry(.196,low?8:14,low?5:8),'#fff5d9',at(u,h-.204,0)));
-    if(!low) {
-      box(ALLOY,u,h-.041,1.44,.31,.069,.22);
-      box('#f4f4e6',u,h-.081,1.44,.26,.024,.18,glow);
+  box('#d2d0c6',mid,h+.071,0,w,.142,6.2);
+  for(let u=start;u<end;u+=3.1)box('#b8b8b3',u,h-.004,0,.013,.009,5.87);
+  if(end<16){
+    for(const u of [1.47,7.8,13.97]){
+      box('#b1b1a9',u,h-.018,0,.086,.058,3.772);
+      box('#f4f3e7',u,h-.049,0,.061,.024,3.707,f.glow);
     }
-  }
-}
-
-function railing(f,start,end) {
-  const {box,low}=f;
-  const n=Math.ceil((end-start)/1.55),bay=(end-start)/n;
-  for(const h of [.16,1.04,1.15]) box(BLUE,(start+end)/2,h,2.56,end-start,.053,.06);
-  box('#84a2b9',(start+end)/2,1.178,2.555,end-start,.012,.05);
-  box('#777c80',(start+end)/2,.066,2.65,end-start,.132,.24);
-  for(let i=0;i<=n;i++) {
-    box(BLUE,start+bay*i,.584,2.56,.054,1.14,.066);
-    if(i===n) continue;
-    const count=low?7:12;
-    for(let k=1;k<count;k++) box('#365882',start+bay*(i+k/count),.6,2.56,.019,.883,.022);
   }
 }
 
@@ -421,7 +394,7 @@ function frontage(f,s,start,end,door,name,ink=BLUE,type='foyer') {
   put('#646c72',m,.067,2.68,w,.129,.161);
   const titleWidth=Math.min(w-.2,Math.max(3.06,name.length*.211));
   put(ink,door,2.729,2.582,titleWidth,.481,.149);
-  sign(name,door,2.733,s*2.503,titleWidth-.086,.408,ink);
+  if(type!=='store')sign(name,door,2.733,s*2.503,titleWidth-.086,.408,ink);
   for(const [a,b] of [[start,door-.967],[door+.967,end]]) {
     if (b-a<.1) continue;
     const n=Math.ceil((b-a)/1.65),span=(b-a)/n;
@@ -463,12 +436,16 @@ function frontage(f,s,start,end,door,name,ink=BLUE,type='foyer') {
       continue;
     }
     if(type==='store') {
-      for (let j=0;j<4;j++) {
-        put('#dad0c2',u,.33+.487*j,3.594,2.24,.055,.42);
-        const items=low?4:8;
-        for(let k=0;k<items;k++) {
-          const col=['#da9349','#166185','#cc525b','#b6c1bf','#212f4c','#eaefe3'][(3*i+2*j+5*k)%6];
-          put(col,u+(k-(items-1)*.5)*2.16/items,.514+.487*j,3.6,1.9/items,.31,.316);
+      if(i%3!==1)merchandise(f,u,s,i,3.69,Math.min(2.37,w/n-.023));
+      else {
+        put('#4b4643',u,1.883,3.776,2.162,.061,.084);
+        for(const k of [-1,0,1]){
+          const x=u+k*.68;
+          put('#1e3459',x,1.18,3.722,.558,.879,.244);
+          put('#243657',x,1.647,3.714,.669,.332,.228);
+          for(const t of [-1,1])put('#172942',x+.298*t,1.217,3.64,.088,.677,.126);
+          f.print('hoodie',x,1.325,3.588,.558,.802);
+          put('#6c594c',x,1.783,3.755,.116,.234,.059);
         }
       }
     } else if (type==='food') {
@@ -480,14 +457,6 @@ function frontage(f,s,start,end,door,name,ink=BLUE,type='foyer') {
       for(let j=0;j<(pizza?2:6);j++) put('#c3b5a6',u,1.55+j*.108,5.614,1.28+.23*Math.sin(j*7),.024,.025);
       put('#2a383e',u+.32,1.17,3.61,.519,.316,.11);
       put('#343b3c',u+.32,1,3.61,.084,.161,.15);
-    } else if(type==='dining') {
-      put('#c59b77',u,.766,4.15,1.42,.061,.91);
-      put(ALLOY,u,.374,4.15,.113,.747,.12);
-      for(const j of [-1,1]) {
-        put('#993e45',u+j*.35,.453,3.51,.399,.1,.432);
-        put('#bf6353',u+j*.35,.683,3.32,.39,.483,.06);
-        put(ALLOY,u+j*.35,.236,3.51,.09,.461,.09);
-      }
     } else {
       put('#aea99d',u,1.55,4.5,.484,3.1,.44);
       put('#7c8b90',u+.74,.437,4,.91,.872,.54);
@@ -660,93 +629,61 @@ function sherfieldLobby(f,entry) {
 }
 
 function shops(f) {
-  const {box,sign,glow}=f;
-  // William Penney and Imperial's 8 x 1.5 m Visual Corridor on the right.
-  frontage(f,1,38.6,56,46.66,'William Penney Laboratory',BLUE,'lab');
-  frontage(f,1,56,72.6,70.07,'Data Science Institute',BLUE,'lab');
-  box(DARK,62.55,1.269,2.544,12.15,1.34,.165);
-  for(let i=0;i<8;i++) sign(17-i,57.3+i*1.5,1.268,2.456,1.478,1.125);
-  frontage(f,1,72.6,84.6,79.55,'ACE Extension',BLUE,'steps');
-  frontage(f,1,84.6,96.35,90.11,'UNION SHOP','#152e59','store');
-  frontage(f,1,96.35,106.56,101.68,'Shop Extra','#86285d','store');
-  railing(f,15.8,38.6);
-  railing(f,106.56,f.L);
+  const {box,sign,glass,glow,print}=f;
+  walkwayFittings(f,15.8,NARROWS);
+  penney(f);
+  // A bank of four screens per window, divided by a wide silver mullion.
+  // The displays sit behind the glass, in front of the lit lab.
+  box('#676760',62.49,1.56,3.45,13.068,3.12,.143);
+  box('#8d8a84',62.411,.126,2.922,12.814,.252,.561);
+  for(const side of [-1,1]){
+    const x=62.46+side*3.243;
+    box('#3d4041',x,1.537,2.784,6.087,2.703,.069);
+    box('#ae8967',x,2.233,2.725,6.011,1.207,.026);
+    box('#775634',x,.484,2.725,6.017,.364,.026);
+    box('#91a1a7',x,1.445,2.58,6.002,2.303,.019,glass);
+    for(let i=0;i<4;i++) {
+      const u=x-2.25+i*1.5;
+      box('#111718',u,1.33,2.679,1.502,1.154,.046);
+      sign((side<0?17:13)-i,u,1.332,2.644,1.476,1.105);
+      box('#dec392',u,2.189,2.684,1.475,.292,.042);
+      box('#ffe6b9',u,2.392,2.637,.58,.028,.067,glow);
+      if(i)box('#4b4e4d',u-.75,1.481,2.562,.031,2.485,.052);
+    }
+  }
+  for(const u of [56.081,62.46,68.82]) {
+    box('#a6b0b9',u,1.477,2.549,.393,2.954,.147);
+    for(const s of [-1,1])box('#898e8c',u+s*.174,1.426,2.468,.026,2.84,.019);
+  }
+  box('#312c2d',62.455,.137,2.583,13.091,.275,.21);
+  box('#c3c5c6',62.46,2.849,2.575,13.127,.659,.214);
+  for(const x of [57.984,60.963,63.964,66.941])box('#636668',x,2.834,2.461,.017,.596,.015);
+  box('#55595b',62.462,2.798,2.46,12.976,.018,.015);
+  frontage(f,1,69.007,72.6,70.77,'Data Science Institute',BLUE,'lab');
+  aceSteps(f);
+  frontage(f,1,85.95,106.56,94.48,'UNION SHOP','#213e62','store');
+  print('shop',94.48,2.731,2.493,2.427,.436);
+  print('hours',96.433,1.683,2.611,.442,.638);
+  for(const u of [89.52,102.69]) {
+    box('#137282',u,2.474,1.964,.083,.579,1.409);
+    for(const s of [-1,1])print('shop',u+.044*s,2.474,1.963,1.325,.274,s*Math.PI/2);
+  }
   frontage(f,-1,15.8,22.4,19.66,'EENG 210',BLUE);
-  frontage(f,-1,22.4,30,26.83,'Rasa Kitchen','#813028','food');
-  frontage(f,-1,30,48,37.84,'Junior Common Room',BLUE,'dining');
+  frontage(f,-1,22.4,29.36,26.25,'Rasa Kitchen','#813028','food');
+  junior(f,AISLE);
   sherfieldLobby(f,EAST_ENTRY);
-  frontage(f,-1,EAST_ENTRY.u+LOBBY+.118,60,56.92,'Pizza Pi','#983739','food');
-  frontage(f,-1,60,84.6,79.55,'Senior Common Room',BLUE,'dining');
-  frontage(f,-1,84.6,100.4,95.42,'SCR Restaurant','#334f4c','food');
-  galleryWindows(f,100.4,WEST_ENTRY.u-LOBBY);
+  curvedFront(f,EAST_ENTRY.u+LOBBY+.118,61.4,'Pizza Pi',56.89,'#842f36');
+  seniorRoom(f,AISLE);
+  curvedFront(f,93.99,112.85,'Shop Extra',99.94,'#272c31',true);
+  galleryWindows(f,112.85,WEST_ENTRY.u-LOBBY);
   sherfieldLobby(f,WEST_ENTRY);
-  galleryWindows(f,WEST_ENTRY.u+LOBBY,128.8);
-  frontage(f,-1,128.8,143.5,133.52,'Student Hub   ·   Level 3',BLUE,'steps');
-  galleryWindows(f,143.5,f.L);
-  for (const x of [68,110.83,119.12,151.7]) notices(f,x,-1,4);
-  // Square painted columns, the sheltered arm under the concrete frame.
-  for(let i=0;i<20;i++) {
-    const u=17.05+i*7.45;
-    for(const s of [-1,1]) {
-      const v=s*2.171, colour=i<4?'#305b88':i<7?'#367883':PINK;
-      box(colour,u,1.56,v,.478,3.12,.495);
-      box('#596061',u,.054,v,.503,.108,.523);
-      box('#d1cfca',u,3.097,v,.547,.12,.551);
-      if ((i+1)%3===0 && s===1) {
-        box('#c2c5c0',u,1.428,v-.26,.412,.66,.042);
-        sign(i%6,u,1.428,v-.284,.381,.619);
-      }
-    }
-    if(!f.low) box('#deddd6',u,3.117,0,.482,.084,5.82);
-  }
-  for(const [u,west,east] of [
-    [21,'↑   Sherfield Walkway','↑   Dalby Court'],
-    [45,'↑   Huxley Building','↑   Main Entrance'],
+  frontage(f,-1,WEST_ENTRY.u+LOBBY+.138,NARROWS,128.583,'Student Hub   ·   Level 3',BLUE,'steps');
+  for(const u of [67.4,117.671])notices(f,u,-1,3);
+  for(const [u,west,east]of [
+    [30,'↑   Sherfield Walkway','↑   Dalby Court'],
     [77,'ACE Extension   →','←   ACE Extension'],
-    [118,'↑   Huxley Building','↑   Union Shop'],
-    [161,'↑   Huxley Building','↑   Sherfield Walkway'],
-  ]) wayfinding(f,u,west,east);
-  for (const u of [34.4,103.3,143.2]) {
-    const p=f.at(u,1.06,-2.315);
-    f.walls.push(part(CYL(.269,.233,.85,12),'#606c71',{...p,y:p.y-.63}));
-    f.walls.push(part(CYL(.281,.274,.11,12),'#a7b6af',{...p,y:p.y-.177}));
-    f.walls.push(part(CYL(.203,.203,.02,12),DARK,{...p,y:p.y-.116}));
-  }
-  box('#fff3d2',63,2.405,2.44,12,.021,.064,glow);
-}
-
-function bridge(f) {
-  const {box,L,path,glass,glow,world,at,Y}=f;
-  path(-.15,L+.04,1.838);
-  box('#a1a1a0',L/2,-.248,0,L+.016,.496,4.22);
-  box(CREAM,L/2,3.017,0,L+.018,.434,4.42);
-  const bays=13,d=L/bays;
-  for(const s of [-1,1]) {
-    box('#709da8',L/2,1.516,1.993*s,L,2.51,.023,glass);
-    box('#567588',L/2,.174,1.995*s,L,.338,.153);
-    for (const h of [.347,2.32,2.709]) box('#e8e8e5',L/2,h,1.991*s,L,.13,.135);
-    box(BLUE,L/2,2.955,s*2.223,L,.24,.04);
-    box(ALLOY,L/2,1.032,1.835*s,L,.064,.069);
-    box('#929ca3',L/2,-.251,2.111*s,L,.357,.083);
-    for(let i=0;i<=bays;i++) {
-      const u=i*d;
-      box(DARK,u,1.5,1.991*s,.168,2.334,.085);
-      box(CREAM,u,1.381,1.991*s,.13,2.753,.144);
-      box(ALLOY,u,1.047,1.889*s,.066,.055,.122);
-    }
-  }
-  for(let i=0;i<bays;i++) {
-    box('#b5b7b1',i*d,2.762,0,.094,.082,3.93);
-    if (i%2===0) {
-      box(ALLOY,(i+.5)*d,2.744,0,1.249,.083,.29);
-      box('#fff5d5',(i+.5)*d,2.688,0,1.2,.04,.228,glow);
-    }
-  }
-  for (const u of [d*3,d*10]) {
-    const {x,z}=at(u,0,0),h=Y-.47-world.heightAt(x,z);
-    box('#c3c6bf',u,-h/2-.485,0,.583,h+.21,.62);
-    box('#b6bcbf',u,-.571,0,.61,.21,3.77);
-  }
+    [120,'↑   Huxley Building','↑   Union Shop'],
+  ])wayfinding(f,u,west,east);
 }
 
 // The Walkway starts with a glazed splay, gradually moving south to the
@@ -759,9 +696,16 @@ function electricalPassage(ctx,f) {
   mouth.path(-.046,mouth.L+.084,2.363);
   const turn=basis(ctx,point(-3.71,1.853),EAST);
   turn.path(-.17,turn.L+.17,2.104);
-  path(-.53,15.86,2.178);
+  path(-.53,EEE_LIP,2.178);
+  path(EEE_LIP-.003,EEE_BASE+.01,2.08,true,0,true);
   box('#b5ae98',-2.714,-.046,1.019,5.453,.114,6.594);
-  box('#c3bdaa',7.884,.004,0,15.818,.018,4.72);
+  box('#b7b2a2',EEE_LIP/2,-.055,0,EEE_LIP,.112,4.72);
+  tilted(f,'#a29f90',EEE_LIP,EEE_BASE,0,-GALLERY_DROP,0,4.72,.124);
+  for(const u of [EEE_LIP,EEE_BASE]){
+    const y=u===EEE_LIP?0:-GALLERY_DROP;
+    box('#383c38',u,y+.004,0,.083,.008,4.23);
+    for(let i=-8;i<=8;i++)box('#d7bb4a',u,y+.009,i*.243,.07,.005,.121);
+  }
   box('#aaa597',-2.754,2.752,1.613,5.414,.119,5.522);
   const frame='#27302f';
   function wall(p,s,n) {
@@ -817,17 +761,20 @@ function electricalPassage(ctx,f) {
 export function buildWalkway(world,Y) {
   const group=new THREE.Group();
   group.name='Sherfield Walkway';
-  const ctx={world,Y,low:world.quality==='low',walls:[],glass:[],glow:[],labels:[],path:[],lobbies:[]};
+  const ctx={world,group,Y:Y-GALLERY_DROP,low:world.quality==='low',walls:[],glass:[],glow:[],labels:[],graphics:[],path:[],lobbies:[]};
   const f=basis(ctx,EAST,WEST);
   const {path,box,L}=f;
-  electricalPassage(ctx,f);
-  box('#797979',L*.5,-.109,0,L,.222,5.974);
-  box('#d4d6d5',L*.5,-.31,0,L,.313,5.974);
-  ceiling(f,15.8,L,3.157);
+  const east={...ctx,Y};
+  electricalPassage(east,basis(east,EAST,WEST));
+  box('#89857e',(L+EEE_BASE)/2,-.114,0,L-EEE_BASE,.228,5.974);
+  box('#d4d6d5',(L+EEE_BASE)/2,-.31,0,L-EEE_BASE,.313,5.974);
+  ceiling(f,15.8,NARROWS,3.157);
   shops(f);
   // Passage resolution uses the first matching strip. Doorways must take
   // priority here so a player can turn off the aisle before its side rail.
-  path(15.81,L+.15,AISLE);
+  path(EEE_BASE,NARROWS-.75,AISLE);
+  westGallery(f);
+  lowBridge(f);
   // Retain the original recessed ground-floor supports at the same cadence
   // as the piers facing the library. The gallery carries on above them.
   for (const b of world.data.buildings) {
@@ -838,23 +785,29 @@ export function buildWalkway(world,Y) {
       const n=Math.max(1,Math.round(d/7.4)),c=(B[0]-A[0])/d,s=(B[1]-A[1])/d;
       for(let k=0;k<n;k++) {
         const x=A[0]+c*d*k/n-.45*s,z=A[1]+s*d*k/n+.45*c;
-        const h=Y-.43-b.b;
+        const h=ctx.Y-.43-b.b;
         ctx.walls.push(part(BOX,CREAM,{x,y:b.b+h*.5,z,ry:Math.atan2(-s,c),sx:.5,sy:h,sz:.5}));
       }
     }
   }
-  bridge(basis(ctx,WEST,TURN));
   world.inSherfieldLobby=(x,z)=>ctx.lobbies.some(inside=>inside(x,z));
-  world.sherfieldHeight=(x,z)=>ctx.path.some(on=>on(x,z,0))?Y:null;
+  world.sherfieldHeight=galleryLevels(f,ctx.path,labLevel);
   world.hideTrees((x,z)=>ctx.path.some(on=>on(x,z,3.89)));
-  const shell=new THREE.Mesh(mergeParts(ctx.walls),finish(Y));
+  const shell=new THREE.Mesh(mergeParts(ctx.walls),finish(ctx.Y));
   shell.name='Sherfield level 2 and covered bridge';
   shell.castShadow=!ctx.low; shell.receiveShadow=true;
-  const glazing=new THREE.Mesh(mergeParts(ctx.glass),windows(Y));
+  const plane=(a,b,v)=>{
+    const p=f.at(a,0,v),q=f.at(b,0,v);
+    return elevation([p.x,p.z],[q.x,q.z],ctx.Y,ctx.Y+2.68,9.65);
+  };
+  const panes=reflectWindows(windows(ctx.Y),[
+    plane(-1,15.8,-2.391),plane(15.8,NARROWS,-2.614),plane(106.56,38.6,2.631),
+  ]);
+  const glazing=new THREE.Mesh(mergeParts(ctx.glass),panes);
   glazing.name='Walkway windows';
   const lamps=new THREE.Mesh(mergeParts(ctx.glow),new THREE.MeshBasicMaterial({vertexColors:true}));
   const panels=artwork(ctx.labels);
   world.nightHooks.push(n=>{panels.material.emissiveIntensity=.67+.32*n;});
-  group.add(shell,glazing,lamps,panels);
+  group.add(shell,glazing,lamps,panels,walkPrints(ctx.graphics));
   return group;
 }
