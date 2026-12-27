@@ -10,6 +10,7 @@ import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
 import { levelQueensGateRoad } from './queensGateRoad.js';
 import { levelPrincesStreets } from './princesStreets.js';
+import { cutLightwells } from './terrainCuts.js';
 import { levelPrincesEast } from './princesEast.js';
 import { levelBeitCourt } from './beit.js';
 import { levelConsortRoad } from './consortRoad.js';
@@ -895,6 +896,7 @@ export class World {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
+    cutLightwells(g,T,this.data.lightwells);
     g.computeVertexNormals();
     g.computeBoundingSphere();
 
@@ -1522,6 +1524,7 @@ export class World {
 
   // Weather is centred on the camera, including while replaying a walk.
   sheltered({x,y,z}) {
+    if (this.eastsideShelter?.(x,y,z)) return true;
     if (this.beitPassageContains?.(x,y,z) || this.beitShelterContains?.(x,y,z)) return true;
     if (y<3.5 && (this.sherfieldEntranceContains?.(x,z) || this.libraryEntranceContains?.(x,z))) return true;
     if (this.huxleyHeight?.(x,z)!=null && y<7) return true;

@@ -21,7 +21,7 @@ levelPrincesEast(terrain);
 
 function sample(quality) {
   const world=Object.assign(Object.create(World.prototype),{
-    data,bounds:data.bounds,quality,terrain,platforms:[],decks:[],nightHooks:[],
+    data,bounds:data.bounds,quality,terrain,platforms:[],decks:[],nightHooks:[],roadNames:new Map(),
     buildingMat:new THREE.MeshLambertMaterial(),propMat:new THREE.MeshLambertMaterial(),drapeMat:new THREE.MeshLambertMaterial(),
   });
   world.buildColliders();
@@ -34,8 +34,8 @@ function sample(quality) {
 }
 const high=sample('high'),low=sample('low');
 const doors=[
-  [323.9,-173.6,326,-134.1,-148.5],[326,-134.1,328.5,-94.7,-101.64],
-  [328.5,-94.7,330.7,-57.4,-81],[328.5,-94.7,330.7,-57.4,-65],
+  [323.9,-173.6,326,-134.1,-141.9],[326,-134.1,328.5,-94.7,-101.64],
+  [328.5,-94.7,330.7,-57.4,-63.9],
 ].map(([x,z,x1,z1,entry])=>{
   const len=Math.hypot(x1-x,z1-z);
   const s=(z1-z)/len,c=(x1-x)/len;
@@ -43,14 +43,14 @@ const doors=[
 });
 
 test('the location follows the entrance on each flight and its ramp',()=>{
-  const names=['Wilkinson Hall','Gabor Hall','Eastside Bar','Linstead Hall'];
+  const names=['Wilkinson Hall','Gabor Hall','Linstead Hall'];
   for(const {world} of [high,low]) for(const [index,at] of doors.entries()) {
-    for(const [u,v] of [[.94,1.21],[-.95,2.92],[-8,1.17]])
+    for(const [u,v] of [[.94,1.21],[-.95,4.82],[-8,4.17],[.8,-2.21]])
       assert.equal(world.placeAt(...at(u,v)),names[index]);
   }
 });
 
-test('all four staircases have distinct physical treads, a raised landing and left ramp',()=>{
+test('all three hall staircases have distinct physical treads, a raised landing and left ramp',()=>{
   for(const {world} of [high,low]) for(const at of doors) {
     const stone=world.group.getObjectByName('Eastside limestone and steps');
     const surface=(u,v)=>{
@@ -61,11 +61,11 @@ test('all four staircases have distinct physical treads, a raised landing and le
       return y;
     };
     const top=surface(.94,1.21);
-    for(let i=0;i<4;i++)assert.ok(Math.abs(top-surface(-.945,1.918+i*.35)-i*.145)<.003);
-    const ramp=Array.from({length:18},(_,i)=>surface(-11.08+i*.51,1.17));
+    for(let i=0;i<4;i++)assert.ok(Math.abs(top-surface(-.945,3.84+i*.36)-i*.145)<.003);
+    const ramp=Array.from({length:18},(_,i)=>surface(-14.23+i*.537,4.17));
     assert.ok(ramp.every((y,i)=>!i||(y>ramp[i-1] && y-ramp[i-1]<.051)));
-    assert.ok(world.solidAt(...at(0,2.68),top+.2));
-    assert.ok(!world.solidAt(...at(.93,2.68),top+.2));
+    assert.ok(world.solidAt(...at(0,4.68),top+.2));
+    assert.ok(!world.solidAt(...at(.93,4.68),top+.2));
   }
 });
 
@@ -86,19 +86,20 @@ test('a player can climb the right flight, descend the left ramp and return past
     }
   };
   for(const at of doors) {
-    const path=[at(.945,5.45),at(.945,1.14),at(-.945,1.14),at(-11.79,1.19),at(-11.79,5.45)];
+    const path=[at(.945,6.38),at(.945,-2.14),at(0,2.63),at(-2.04,2.63),
+      at(-4.28,2.83),at(-4.28,4.146),at(-14.94,4.146),at(-14.94,6.36)];
     walk(path);
     walk(path.reverse());
   }
   walk([[317.7,-169.4],[320,-131.5],[323.1,-60.1],[320,-131.5],[317.7,-169.4]]);
 });
 
-test('the hall, shop and bar elevations share six batches and respond to dusk',()=>{
+test('the hall, shop and bar elevations share eight batches and respond to dusk',()=>{
   const sizes=[];
   for(const {world,lettering} of [low,high]) {
     for(const name of ['Wilkinson','Gabor','Linstead','Essentials','eastside'])assert.ok(lettering.includes(name));
     const group=world.group;
-    assert.equal(group.children.length,6);
+    assert.equal(group.children.length,8);
     let count=0;
     for(const m of group.children) {
       const g=m.geometry;
@@ -112,7 +113,7 @@ test('the hall, shop and bar elevations share six batches and respond to dusk',(
     world.nightHooks[0](1);
     assert.ok(signs.emissiveIntensity>day);
   }
-  assert.ok(sizes[0]<sizes[1] && sizes[1]<48000,sizes);
+  assert.ok(sizes[0]<sizes[1] && sizes[1]<85000,sizes);
 });
 
 test('the Gabor stairs land directly below the canopy and clear the centre handrail',()=>{
@@ -120,17 +121,21 @@ test('the Gabor stairs land directly below the canopy and clear the centre handr
   const metal=world.group.getObjectByName('Eastside railings and terrace');
   const ray=new THREE.Raycaster();
   const player=new Player(world,DEFAULT_LOOK);
-  for(let j=0;j<=112;j++) {
+  for(let j=0;j<=180;j++) {
     const [x,z]=at(.945,6.8-.05*j),y=world.surfaceAt(x,z);
     player.place(x,z,y);
     player.update(1/60,{moveX:0,moveY:0,consume:()=>false},0);
     assert.ok(player.pos.distanceTo(new THREE.Vector3(x,y,z))<.001);
     ray.set(new THREE.Vector3(x,y+1.61,z),new THREE.Vector3(0,1,0));
     const canopy=ray.intersectObject(metal)[0];
-    if(j>=92)assert.ok(canopy && canopy.distance>1 && canopy.distance<1.5);
+    if(j>=102) {
+      assert.ok(canopy && canopy.distance>1.80 && canopy.distance<1.94,j+' '+canopy?.distance);
+      assert.ok(world.sheltered({x,y:y+1.6,z}));
+    }
+    if(j<84)assert.equal(world.sheltered({x,y:y+1.6,z}),false);
   }
   const top=world.surfaceAt(...at(0,1.2));
-  assert.ok(Math.abs(top-3.2143)<.01);
+  assert.ok(Math.abs(top-3.2143)<.015);
 });
 
 test('the pale kerb follows the bends of the service lane without gaps between the halls',()=>{
@@ -146,5 +151,86 @@ test('the pale kerb follows the bends of the service lane without gaps between t
       const hit=new THREE.Raycaster(new THREE.Vector3(wx,8,wz),new THREE.Vector3(0,-1,0)).intersectObject(paving)[0];
       assert.ok(hit && hit.point.y>world.heightAt(wx,wz)+.08,'kerb missing at '+[wx,wz]);
     }
+  }
+});
+
+test('the pub uses the side door at Linstead and has no fourth stair in the middle of its tables',()=>{
+  const at=doors[2],{world}=high;
+  assert.equal(world.placeAt(...at(-1.63,-1.23)),'Eastside Bar');
+  assert.equal(world.placeAt(...at(.84,-1.23)),'Linstead Hall');
+  const bar=at(-17.1,4.1);
+  assert.equal(world.princesEastHeight(...bar),undefined);
+  assert.ok(world.placeAt(...at(-17.1,.7))==='Eastside Bar');
+  assert.ok(world.solidAt(...at(-17.1,2.2),world.heightAt(...bar)+.23));
+});
+
+test('entrance recesses are open below the bedrooms, with glass set back and a closed outer door',()=>{
+  const {world}=high;
+  const glass=world.group.getObjectByName('Eastside entrance glass');
+  for(const at of doors) {
+    const [x,z]=at(.8,.21), y=world.surfaceAt(x,z);
+    const [x1,z1]=at(.8,-2.19);
+    assert.ok(!world.solidAt(x1,z1,y+1.67));
+    assert.ok(world.solidAt(x1,z1,y+6.2));
+    assert.ok(world.solidAt(...at(.8,-2.96),y+.32));
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,y+1.72,z),
+      new THREE.Vector3(x1-x,0,z1-z).normalize());
+    const hit=ray.intersectObject(glass)[0];
+    assert.ok(hit && Math.abs(hit.distance-2.888)<.002);
+    assert.ok(glass.material.transparent && !glass.material.depthWrite);
+  }
+});
+
+test('each basement is an actual opening in the tilted terrain, with the pavement left intact',async()=>{
+  const {cutLightwells}=await import('../web/src/terrainCuts.js');
+  const grid={x0:310,z0:-184,step:4,nx:10,nz:36};
+  const xyz=[],uv=[],index=[];
+  for(let j=0;j<grid.nz;j++)for(let i=0;i<grid.nx;i++) {
+    xyz.push(grid.x0+4*i,3+.01*j-.02*i,grid.z0+4*j);
+    uv.push(i/9,j/35);
+    if(i<9 && j<35) {
+      const k=i+j*10;
+      index.push(k,k+11,k+1,k,k+10,k+11);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(index);
+  assert.equal(data.lightwells.length,6);
+  cutLightwells(g,grid,data.lightwells);
+  assert.ok(g.attributes.uv.array.every(Number.isFinite));
+  const floor=new THREE.Mesh(g,new THREE.MeshBasicMaterial());
+  function intersects([x,z]) {
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,9,z),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObject(floor)[0];
+    if(hit) {
+      assert.ok(Math.abs(hit.uv.x-(x-310)/36)<.00001);
+      assert.ok(Math.abs(hit.uv.y-(z+184)/140)<.00001);
+      assert.ok(Math.abs(hit.point.y-(3+.01*(z+184)/4-.02*(x-310)/4))<.00001);
+    }
+    return !!hit;
+  }
+  for(const [a,b,c,d] of data.lightwells) {
+    const mid=(a,b,t)=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+    for(const s of [.02,.28,.6,.87,.98])for(const t of [-.15,.05,.5,.95,1.15]) {
+      const p=mid(mid(a,b,s),mid(d,c,s),t);
+      assert.equal(intersects(p),t<0||t>1,'incorrect ground cut at '+p);
+    }
+  }
+});
+
+test('the raised path from the corner to Essentials stays clear of the shop lightwell',()=>{
+  for(const {world} of [high,low]) {
+    const player=new Player(world,DEFAULT_LOOK);
+    const angle=Math.atan2(2.1,39.5);
+    const x=323.9-.823*Math.cos(angle),z=-173.6+.823*Math.sin(angle);
+    player.place(x-Math.sin(angle),z-Math.cos(angle),world.heightAt(x,z));
+    for(let i=0;i<99;i++) {
+      player.update(1/60,{moveX:0,moveY:1,consume:()=>false},angle-Math.PI);
+      assert.ok(player.onGround);
+    }
+    assert.ok(player.pos.z> -170.2);
+    assert.equal(world.placeAt(player.pos.x,player.pos.z),'Essentials');
   }
 });

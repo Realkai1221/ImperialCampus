@@ -57,6 +57,46 @@ export const gardensRoute=[
   [324.2,-48.4,331.18,-40.95,.16,null,1.56],
 ];
 
+// Cross between the north bollards. Climb the right centre lane at Gabor,
+// return behind the post and descend the side ramp. Linstead and the bar
+// share the second landing, with the restaurant door on its north wall.
+export const eastsideRoute=[
+  [316.54,-177.67,323.5,-170.3,.054,'eastside-walk',1.6],
+  [316.59,-173.93,319.87,-162,-.047,null,1.35],
+  [317.83,-170.49,324.3,-168.4,.065,'essentials',1.7],
+  [318.26,-163.57,324.92,-166.32,.105],
+  [318.6,-156.1,322.21,-143,.027],
+  [318.64,-149.1,325.5,-141.88,.119,'wilkinson',1.65],
+  [318.77,-142.18,327.74,-141.96,.117,null,1.57],
+  [319.46,-135.57,324,-114,.162],
+  [320.15,-125.68,326.3,-105,.225],
+  [320.67,-115.1,328.7,-101.68,.153,'gabor',1.93],
+  [321.25,-104.33,329,-102.1,.069,null,1.48],
+  [321.283,-100.268,330.6,-101.85,-.11,'gabor-steps',.99],
+  [322.47,-100.343,329,-101.37,-.257,null,.858],
+  [324.58,-100.477,330.72,-101.7,.026,null,.874],
+  [327.022,-100.632,330.66,-101.68,.029,'gabor-porch',1.03],
+  [329.467,-100.787,330.75,-101.53,-.095,null,.59],
+  [328.5,-101.76,327.75,-104.01,.02,null,.54],
+  [326.164,-101.52,319,-106.26,-.12,null,1.05],
+  [325.25,-104.62,322,-108.6,-.164,'gabor-ramp',.91],
+  [325.04,-105.807,322.5,-109.72,-.18,null,.91],
+  [323.684,-105.701,323.17,-115.55,-.106,null,.98],
+  [323.03,-115.69,314.6,-120,-.014,null,1.51],
+  [322.951,-116.937,298,-113,.016,null,1.02],
+  [320.386,-116.774,318.71,-98,.067,null,1.42],
+  [321.21,-102.4,323,-87,.045],
+  [321.92,-92.03,329.81,-82.1,.092,'eastside-bar',1.8],
+  [322.24,-81.23,329,-81,.092,null,1.73],
+  [322.646,-70.5,331.9,-64.05,.087,'linstead',1.56],
+  [323.36,-64.38,332.9,-63.54,.059,null,1.26],
+  [323.534,-62.558,332.27,-63.61,-.157,null,.95],
+  [325.51,-62.67,332.08,-63.579,-.089,null,.84],
+  [327.62,-62.8,332.68,-64,.066,null,1.03],
+  [329.28,-63.01,331.6,-65.71,.018,'eastside-door',.95],
+  [331.502,-64.85,331.77,-66.15,-.054,null,.79],
+];
+
 export const walkRoute = [
   [179.77,-80.64,166,-79,.23,'entrance-walk'],
   [175.77,-80.16,166,-79,.09],
@@ -348,6 +388,12 @@ export const gateRoute=[
 ];
 
 const sections={
+  'eastside-walk':['Eastside','Walk between the steel bollards and follow the garden lane towards Wilkinson Hall.'],
+  'essentials':['Essentials','The shop doors are across the lightwell on a level path from the street.'],
+  'gabor-porch':['Gabor Hall porch','Look through the doors to the red reception area, then turn back towards the garden.'],
+  'gabor-ramp':['Gabor Hall ramp','Turn behind the handrail and take the ramp along the lightwell to the lane.'],
+  'linstead':['Linstead Hall','The long ramp rises to a landing shared with the restaurant.'],
+  'eastside-door':['Eastside entrance','Under the canopy the restaurant door is on the left. Linstead Hall faces the garden.'],
   'gardens-walk':['Weeks Hall','Look up at the concrete tower, then follow the white terrace west towards Ethos.'],
   'gardens-terrace':['The north terrace','A line of shallow stone steps leads to the porches below the balustraded balconies.'],
   'ethos':['Ethos Sports Centre','Two ramps flank the entrance below the timber canopy. Cross to the garden gates.'],
@@ -355,8 +401,8 @@ const sections={
   'gardens-arc':['Under the planes','Follow the gravel bend across the lawn. The low lights mark the route after dark.'],
   'wilkinson':['Eastside','Wilkinson Hall stands beyond the trees. Turn right along the lane for Gabor Hall.'],
   'gabor':['Gabor Hall','The stepped entrance comes into view on the left. Line up with the right-hand stairs.'],
-  'gabor-steps':['Gabor steps','Climb four treads to the landing. Look back across the garden as you descend.'],
-  'eastside-bar':['Eastside Bar','Walk past the tables below the raised terrace and turn right at the railings.'],
+  'gabor-steps':['Gabor steps','Climb four treads to the landing. Follow the vertical lettering to the recessed glass doors.'],
+  'eastside-bar':['Eastside Bar','The garden tables stand beside a lightwell. Look across it for the second, raised terrace.'],
   'gardens-east':['Eastside fork','Take the curved path past the low lights and the tall plane trees.'],
   'princes-gardens':['Prince’s Gardens','At the crossing, turn left towards the wooden benches on the southwest path.'],
   'gardens-fork':['Southwest path','Join the straight path beside the hedge, then turn left at the west wall.'],
@@ -468,6 +514,7 @@ function compile(title,points,pace){
   return {title,length,route};
 }
 const walks=new Map([
+  ['eastside-walk',compile('Eastside',eastsideRoute,2.36)],
   ['gardens-walk',compile('Prince’s Gardens',gardensRoute,2.47)],
   ['library-walk',compile('Sherfield to Imperial College Road',libraryRoute,2.08)],
   ['beit-walk',compile('Beit Hall to the Union',beitRoute,2.18)],

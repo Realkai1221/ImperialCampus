@@ -2,6 +2,7 @@
 // u follows the frontage east from Falmouth, v projects towards the square.
 // See docs/princes-south.md for survey positions and approximate dimensions.
 import * as THREE from 'three';
+import {elevation,reflectWindows} from './reflections.js';
 import {BOX, CYL, buildingUniforms} from './geom.js';
 
 const length=Math.hypot(99.7,13.8), c=99.7/length, s=13.8/length;
@@ -70,7 +71,10 @@ function treeLine(trees,low,origin,tangent,inward) {
         for(let k=Math.max(0,Math.ceil(a-dx));k<=Math.min(w-1,a+dx);k++) {
           const offset=(j*w+k)*4+channel;
           pixels[offset]=255;
-          pixels[offset+1]=colour;
+          // Fine crown variation remains fixed to the reflected tree.
+          const grain=Math.sin(14.721*k+31.973*j)*15842.71;
+          const speck=grain-Math.floor(grain);
+          pixels[offset+1]=Math.min(255,colour*(.63+.67*speck));
         }
       }
     }
@@ -102,13 +106,19 @@ function treeLine(trees,low,origin,tangent,inward) {
 // the room side so their slats shift relative to the exterior mullions.
 // Shared by the two garden-facing wings. Both use uv.x across each pane,
 // plus a blind attribute with its tint and bottom edge in world metres.
+const eastWall=elevation([323.79,-173.6],[330.58,-57.4],1.86,24.61);
+const southWall=elevation([354.12,-44.26],[254.4,-30.46],1.32,21.5);
+const treeTextures=new WeakMap();
 export function glazing(low,trees,east=false) {
   const origin=east?new THREE.Vector2(323.9,-173.6):new THREE.Vector2(254.4,-30.3);
   const tangent=east?new THREE.Vector2(.05842,.99829):new THREE.Vector2(c,-s);
   const inward=east?new THREE.Vector2(.99829,-.05842):new THREE.Vector2(s,c);
   const m=new THREE.MeshLambertMaterial();
-  const park=treeLine(trees||[],low,origin,tangent,inward);
-  m.customProgramCacheKey=()=>'princes-gardens-windows-v3-'+low;
+  const key=(east?'east':'south')+(low?'512':'1024');
+  const cache=treeTextures.get(trees)??{};
+  const park=cache[key]??=treeLine(trees||[],low,origin,tangent,inward);
+  if(trees)treeTextures.set(trees,cache);
+  m.customProgramCacheKey=()=>'princes-gardens-windows-v4-'+low;
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,buildingUniforms,{
       uGarden:{value:park},uGardenOrigin:{value:origin},
@@ -135,14 +145,18 @@ export function glazing(low,trees,east=false) {
       // Hazy distant windows between trunks, with the grass and terrace below.
       vec2 cell=abs(fract(projected/vec2(3.06,3.57))-.5);
       float mullion=smoothstep(.24,.36,max(cell.x,cell.y));
-      vec3 back=mix(vec3(.109,.173,.2),vec3(.38,.36,.31),mullion);
+      vec3 back=mix(vec3(.063,.092,.121),vec3(.25,.247,.245),mullion);
       vec3 scene=mix(back,sky,smoothstep(12.,17.,projected.y));
       scene=mix(scene,vec3(.131,.207,.084),1.-smoothstep(.4,2.,projected.y));
       vec2 farTree=texture2D(uGarden,(wall+direction*51.+vec2(30.,2.))/vec2(160.,40.)).ba;
       vec2 nearTree=texture2D(uGarden,(wall+direction*21.+vec2(30.,2.))/vec2(160.,40.)).rg;
-      scene=scene*(1.-farTree.x)+vec3(.11,.224,.047)*farTree.y;
-      scene=scene*(1.-nearTree.x)+vec3(.12,.242,.054)*nearTree.y;
+      scene=scene*(1.-farTree.x)+vec3(.079,.147,.059)*farTree.y;
+      scene=scene*(1.-nearTree.x)+vec3(.088,.167,.061)*nearTree.y;
       scene=mix(scene,vec3(.174,.177,.17),1.-smoothstep(.6,.91,wall.y+tilt*12.));
+      ${low?'':`
+      vec2 bow=.0017*sin(vec2(vPane.w*6.283,vPane.y*1.94));
+      scene=throughWindow(vPane.xyz,scene,bow);
+      `}
       float h=vPane.y+clamp(tilt,-1.6,1.6)*.18;
       float r=vBlind.x;
       float slat=.0;
@@ -154,12 +168,12 @@ export function glazing(low,trees,east=false) {
       vec3 interior=mix(vec3(.047,.061,.064),shade,blind);
       float nightLamp=step(.68,r)*uNight;
       float edge=smoothstep(.0,.06,min(vPane.w,1.-vPane.w));
-      diffuseColor.rgb=interior*(.57+.35*edge);
-      totalEmissiveRadiance+=scene*(.33+.33*pow(1.-min(1.,facing),2.))*(1.-.88*uNight)
+      diffuseColor.rgb=interior*(.38+.42*edge);
+      totalEmissiveRadiance+=scene*(.225+.307*pow(1.-min(1.,facing),2.))*(1.-.88*uNight)
         +vec3(1.,.745,.416)*nightLamp*(.15+.25*blind);
     `);
   };
-  return m;
+  return low ? m : reflectWindows(m,[east?eastWall:southWall]);
 }
 
 // Atlas in a single batch for the freestanding entrance boards and lintels.

@@ -78,3 +78,72 @@ test('sashes keep their occupancy flag and follow the same moving sun as the bui
     assert.equal(shader.fragmentShader.includes('#define SIMPLE_PANE'),low);
   }
 });
+
+const {elevation,mirrorCamera,reflectWindows,windowPass}=await import('../web/src/reflections.js');
+test('the mirror sees the court through the glass plane and clips the room behind it',()=>{
+  const real=new THREE.PerspectiveCamera(62,1.6,.3,3000), virtual=real.clone();
+  const face=elevation([-20,0],[20,0],0,20);
+  real.position.set(3,6,11);
+  real.lookAt(1,5,0);
+  real.updateMatrixWorld();
+  assert.ok(mirrorCamera(real,virtual,face.plane));
+  assert.deepEqual(virtual.position.toArray(),[3,6,-11]);
+  const projected=z=>new THREE.Vector3(0,6,z).project(virtual);
+  assert.ok(projected(7).z>-1 && projected(7).z<1);
+  assert.ok(projected(-3).z< -1);
+  assert.ok(new THREE.Vector3(2,5,2).project(virtual).unproject(virtual).distanceTo(new THREE.Vector3(2,5,2))<.0001);
+});
+
+test('the nearest bank of glass shares one reflection and never reads its active render target',()=>{
+  const view=new THREE.PerspectiveCamera(62,1.6,.3,3000);
+  view.position.set(0,4,11);
+  view.lookAt(0,4,0);
+  const size=new THREE.Vector2(1200,700), scene=new THREE.Scene();
+  const face=elevation([-20,0],[20,0],0,20);
+  const glasses=[1,2].map(()=>{
+    const material=reflectWindows(new THREE.MeshLambertMaterial(),[face]);
+    const shader={...THREE.ShaderLib.lambert,uniforms:{}};
+    material.onBeforeCompile(shader);
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(4,2),material));
+    return shader.uniforms;
+  });
+  let target='main',renders=0;
+  const renderer={
+    getRenderTarget:()=>target,setRenderTarget(t){target=t;},
+    shadowMap:{autoUpdate:true,needsUpdate:false},
+    render(){
+      for(const g of glasses)assert.equal(g.uViewPhoto.value,null);
+      assert.ok(target.isWebGLRenderTarget);
+      assert.ok(!this.shadowMap.autoUpdate);
+      renders++;
+    },
+  };
+  const update=windowPass(renderer,scene,view);
+  update(size);
+  assert.equal(renders,1);
+  assert.equal(target,'main');
+  assert.equal(renderer.shadowMap.autoUpdate,true);
+  assert.ok(glasses[0].uViewBlend.value>.7);
+  assert.ok(glasses[0].uViewPhoto.value.isTexture);
+  assert.equal(glasses[0].uViewPhoto.value,glasses[1].uViewPhoto.value);
+  update(size);
+  assert.equal(renders,1);
+  view.position.x+=1;
+  update(size);
+  assert.equal(renders,2);
+  view.lookAt(0,4,20);
+  update(size);
+  assert.equal(renders,2);
+  for(const g of glasses)assert.equal(g.uViewBlend.value,0);
+  view.position.z=-8;
+  update(size);
+  assert.equal(renders,2);
+  view.position.z=6;
+  view.lookAt(0,4,0);
+  update(size);
+  const texture=glasses[0].uViewPhoto.value;
+  update(null);
+  for(const g of glasses)assert.equal(g.uViewPhoto.value,null);
+  update(size);
+  assert.notEqual(glasses[0].uViewPhoto.value,texture);
+});

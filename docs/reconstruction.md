@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Walk from Essentials to Eastside Bar](princes-east.md). Follow the three separate flights over the lightwells. At Linstead, turn left under the canopy for the bar.
+
 [Walk around Prince’s Gardens](princes.md). Start at Weeks Hall, cross the square, climb the steps at Gabor Hall and return through the south gate to the three fronts along Watt’s Way.
 
 [Walk from Sherfield through the Abdus Salam Library to Imperial College Road](library.md). Compare the entrance from both sides, follow the garden path past the study windows and look back from across the road.

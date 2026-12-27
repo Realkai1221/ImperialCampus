@@ -24,4 +24,6 @@ On supported High settings the [renderer](../web/src/photography.js) estimates a
 
 The [sash material](../web/src/glazing.js) projects an approximate terrace across the glass at Mines, Beit and Dyson. The colour and angle of the reflection respond to the light and camera. It does not trace the actual view behind the player. The [tree renderer](trees.md) uses a simpler silhouette at distance.
 
+On High, the [reflection pass](../web/src/reflections.js) places a second camera behind the nearest visible bank of glass. At [Eastside](princes-east.md) and [Southside](princes-south.md) it shows the actual modelled trees, the facing buildings and the sky. A single reduced-resolution view serves all the panes on that elevation. The renderer clips away the building behind the mirror plane and reuses the existing sunlight shadows. Small head turns reuse the image, with a new view on translation, substantial turns or changes over time. Steep angles, distant glass and lower settings use the lighter tree and sky projections. Narrow returns and recessed doors share their main façade’s plane so their reflected depth is approximate.
+
 From the repository root, run `node --test tests/*.test.mjs`. For a visual check compare High, Medium and Low, try a wet evening by the Business School and walk up the Mines steps to inspect the ribs from below.

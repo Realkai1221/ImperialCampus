@@ -1,7 +1,8 @@
 // Ambient shading for reveals, steps, cornices and objects touching the ground.
-// Read linear radiance and the existing perspective depth buffer. No extra scene
-// traversal, shadow pass, normal buffer or history that can ghost when jumping.
+// The ambient mask uses the existing perspective depth buffer. A separate
+// reflection pass supplies nearby glass when a modelled elevation is visible.
 import * as THREE from 'three';
+import { windowPass } from './reflections.js';
 
 const depthFunctions = `
   uniform sampler2D depthTex;
@@ -109,6 +110,7 @@ export function campusRenderer(renderer, scene, camera, quality) {
   screen.frustumCulled = false;
   const ortho = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   renderer.info.autoReset = false;
+  const reflect=windowPass(renderer,scene,camera);
   let enabled = true;
   return () => {
     renderer.info.reset();
@@ -116,6 +118,7 @@ export function campusRenderer(renderer, scene, camera, quality) {
     // Cap offscreen allocation on large displays. Keep the native-resolution
     // antialiased renderer for those displays and unsupported combinations.
     if (!enabled || size.x*size.y > 4500000 || size.x < 2 || size.y < 2) {
+      reflect(null);
       if (target.width !== 1) { target.setSize(1,1); shade.setSize(1,1); }
       return direct();
     }
@@ -126,12 +129,14 @@ export function campusRenderer(renderer, scene, camera, quality) {
     if (changed && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
       renderer.setRenderTarget(null);
       target.dispose();
+      reflect(null);
       enabled = false;
       return direct();
     }
     uniforms.pixel.value.set(1/size.x, 1/size.y);
     uniforms.lens.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
     uniforms.clipRange.value.set(camera.near, camera.far);
+    reflect(size);
     renderer.render(scene,camera);
     renderer.setRenderTarget(shade);
     screen.material = ambient;
