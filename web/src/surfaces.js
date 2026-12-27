@@ -152,8 +152,9 @@ vec3 groundDetail(vec3 base, float id, vec2 uv, vec2 w) {
   float aggregate = fine.r * 0.31 + 0.08 * broad.r;
   if (id < 0.5) return base;
   if (id > 7.5) {
-    // Square flags outside Sherfield, smaller mixed granite blocks on the diagonal path.
+    // Offset flags on the terrace, small blocks on the diagonal and square granite elsewhere.
     vec3 rock = base * (1.0 + aggregate * .88 + mottling);
+    if (id > 9.5) return gPavers(rock, uv, pixel, vec2(1.08, .54), .5, .225, .005);
     if (id > 8.5) return gPavers(rock, uv, pixel, vec2(.36, .24), .5, .75, .003);
     return gPavers(rock, uv, pixel, vec2(.72), 0., .13, .0045);
   }

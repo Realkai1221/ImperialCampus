@@ -45,10 +45,22 @@ export function buildPlaza(world) {
       [u,v,u+l,v,u+l,v+w,u,v+w]);
   }
   // The flags meet the light granite at the eastern end of the covered way.
-  flags(north,-13.6,-9.25,84.8,12.1,'#b2ada3');
+  flags(north,-13.6,-9.25,84.8,12.1,'#b5b1aa',SURF.terrace);
+  // The colonnade cuts daylight along the inside edge of the walk.
+  for(let i=0;i<paving.p.length;i+=3) {
+    const v=paving.uv[i/3*2+1];
+    const k=1-.37*Math.max(0,Math.min(1,(-v-5.2)/3.3));
+    for(let j=0;j<3;j++) paving.c[i+j]*=k;
+  }
   flags(north,-13.6,-9.25,84.8,1.55,'#a59f97');
   flags(north,-13.6,-1.17,84.8,.36,'#918f8b');
-  flags(north,-13.6,-1.01,84.8,.045,'#524f49',SURF.plain);
+  flags(north,-13.6,-1.01,84.8,.045,'#494844',SURF.plain);
+  for(const v of [-1.033,-.956]) flags(north,-10,v,66,.014,'#bbb8ad',SURF.plain);
+  for(let i=0;i<12;i++) {
+    const u=i*4.32-.3;
+    flags(north,u,-1.114,.425,.244,'#454748',SURF.plain);
+    for(let k=0;k<9;k++) flags(north,u+.014+k*.047,-1.104,.022,.224,'#91918a',SURF.plain);
+  }
   for (let i=-2;i<=11;i++) {
     const u=i*6.48;
     flags(north,u,-8.64,.31,7.49,'#a09a93');
@@ -84,11 +96,16 @@ export function buildPlaza(world) {
       slabAt('#aca597',length/2,y-.36,v+.018,length,.635,depth-.02);
       slabAt('#827e76',length/2,y-.062,v,length,.034,depth-.009);
       slabAt('#d1cabf',length/2,y-.023,v,length,.046,depth+.006);
+      // Return the joints over the nose into the riser. Stagger the
+      // joints between courses so the treads read as separate stones.
+      for(let u=.47+(i%2)*.72;u<length;u+=1.44) {
+        slabAt('#928d84',u,y+.001,v,.009,.003,depth);
+        slabAt('#8d897e',u,y-.026,v-depth/2-.005,.009,.05,.005);
+      }
       world.addPlatform({x,z,a,hu:length/2,hv:depth/2+.002,y});
     }
     slabAt('#8e897f',length/2,top+.001,1.03,length,.003,.042);
-    for(let u=.54;u<length;u+=1.44)
-      slabAt('#a7a297',u,top+.002,1.74,.008,.004,1.81);
+
   }
   terrace(north,angle,43.8);
   terrace(westSteps,angle-Math.PI/2,26.7);
@@ -139,6 +156,29 @@ export function buildPlaza(world) {
   for(let i=0;i<12;i++) bench(north,angle,1.85+3.38*i,i<5?-1:1);
   bench(westSteps,angle-Math.PI/2,20.5,-1);
   bench(westSteps,angle-Math.PI/2,6.9,-1);
+
+  // Timber-clad litter bins in gaps between seats. Both faces have a
+  // pressed metal ring round the aperture. Keep the three treads clear.
+  for(const u of [6.92,23.82,37.34]) {
+    const put=(col,dx,y,dz,w,h,d)=>slab(metal,north,angle,col,u+dx,top+y,1.69+dz,w,h,d);
+    contact(north,u,1.69,angle,.98,.94);
+    put('#4b4840',0,.465,0,.535,.92,.51);
+    put('#abaead',0,.98,0,.585,.119,.558);
+    put('#d5d5cd',0,1.046,0,.611,.03,.594);
+    for(const side of [-1,1]) {
+      for(let i=-3;i<=3;i++){
+        put(wood[(i+3)%5],i*.072,.386,side*.262,.065,.64,.029);
+        put(wood[3-i%2],side*.27,.5,i*.072,.024,.866,.067);
+      }
+      for(const end of [-1,1]) put('#b2b1ac',end*.274,.5,side*.261,.038,.903,.047);
+      put('#979998',0,.838,side*.266,.5,.263,.021);
+      for(const [r,col,d] of [[.117,'#eeece4',.28],[.092,'#222426',.285]]) {
+        const [x,z]=north(u,1.69+side*d);
+        metal.push(part(CYL(r,r,.009,20),col,{x,y:top+.835,z,rx:Math.PI/2,rz:angle}));
+      }
+    }
+    world.addCollider([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>north(u+i*.29,1.69+j*.28)),top,top+1.06);
+  }
 
   // An engraved limestone seat at the crook of the steps, facing the diagonal.
   const sign=frame(...path(2.81,3.26),pathAngle+Math.PI/2);

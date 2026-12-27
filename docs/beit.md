@@ -4,6 +4,8 @@ Start at [Beit Hall](https://imperial-simulator.pages.dev/#beit-arch) on Prince 
 
 The [view from Prince Consort Road](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4998215,-0.1780678&heading=353&pitch=18) shows the radial ironwork, the circular plaque to the left and the alternating arched windows and roundels. The street model adds concentric rings, raised keystones and sills, a darker foot to the stonework and streaks under the projecting course. Fine details of the plaque and carving are simplified.
 
+[Follow the new walk and compare the two entrances](beit-sherfield.md). See the [street frontage](beit-front.md), [residence and Union façades](beit-inner.md) and [court paths and shelters](beit-paths.md) for the details of each reconstruction.
+
 ## Plan and heights
 
 The reference frame in [beit.js](../web/src/beit.js) starts at the OpenStreetMap footpath node (−81.9, −171.4) in the existing simulator's east and south coordinates, in metres. The passage follows the mapped footpath to (−82.9, −181.9). The Union entrance is at (−87.6, −225.51). The earlier automatic frontage marker at (−101.35, −169.32) picked a straight section of the street elevation about 19.6 m west of the passage.
@@ -19,7 +21,7 @@ For the two small roof structures, the local Environment Agency 1 m last-return 
 - The [south range and gardens](https://commons.wikimedia.org/wiki/File:South_Side_and_Quadrangle,_Beit_Hall,_Beit_Quadrangle.jpg), [west wing](https://commons.wikimedia.org/wiki/File:West_Wing_looking_across,_Beit_Hall,_Beit_Quadrangle.jpg) and [opposite wing](https://commons.wikimedia.org/wiki/File:Beit_Quadrangle_-_geograph.org.uk_-_7509599.jpg) informed the differing window groups, paired gables, grey roof, warm red brick and dark-framed top floors. The same images show the paired lawns, transverse brick strips and cycle shelters.
 - [Omar Shahpo’s photograph](https://commons.wikimedia.org/wiki/File:Beit_Quad.jpg) and [a later courtyard view](https://commons.wikimedia.org/wiki/File:Beit_Quadrangle_-_geograph.org.uk_-_7482286.jpg) show the Union’s projecting clock bay, pale bands, brick piers, lanterns and sheltered terrace. The clock in the model reads the simulator's selected London time.
 
-The arch radius of 1.72 m, 3.36 m spring line, window divisions and stone profiles are visual estimates. The vault is a continuous semicircle in the model. The real passage has intersecting vaults. The heraldry, glazing, posters, bicycles and furniture are illustrative. Glazing and brickwork are generated in the browser. No photographic textures are included.
+The arch radius of 1.72 m, 3.36 m spring line, window divisions and stone profiles are visual estimates. The passage uses three intersecting vaults, modelled as equal bays with a narrow projecting stone lip and stepped imposts. The bay spacing and the gate hardware are inferred from the views through both ends. The heraldry, glazing, posters, bicycles and furniture are illustrative. Glazing and brickwork are generated in the browser. No photographic textures are included.
 
 ## Checks
 

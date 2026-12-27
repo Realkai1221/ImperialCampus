@@ -30,6 +30,8 @@ const {levelConsortRoad}=await import('../web/src/consortRoad.js');
 levelConsortRoad(world.terrain);
 const {levelQueensGateRoad}=await import('../web/src/queensGateRoad.js');
 levelQueensGateRoad(world.terrain);
+const {levelBeitCourt}=await import('../web/src/beit.js');
+levelBeitCourt(world.terrain);
 world.buildColliders();
 world.buildDecks();
 const context = new Proxy({measureText:s=>({width:s.length*19})},{ get:(o,k)=>o[k]??(()=>{}) });
@@ -194,7 +196,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=66);
+  assert.ok(points.size>=69);
   for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
@@ -305,8 +307,41 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute}=await import('../web/src/walk.js');
-for(const [id,route,count] of [['entrance-walk',walkRoute,9],['sherfield-walk',sherfieldRoute,8],['road-walk',roadRoute,14],['consort-walk',consortRoute,16],['gate-walk',gateRoute,15]]) {
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute}=await import('../web/src/walk.js');
+const walks=[
+  ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,10],
+  ['beit-walk',beitRoute,8], ['sherfield-entrance-walk',sherfieldEntranceRoute,6],
+  ['road-walk',roadRoute,14], ['consort-walk',consortRoute,16], ['gate-walk',gateRoute,15],
+];
+
+test('each walk has a working guide destination, route selector and matching start',()=>{
+  const options=readFileSync(page,'utf8').matchAll(/<option value="([a-z-]+-walk)">/g);
+  assert.deepEqual(new Set([...options].map(o=>o[1])),new Set(walks.map(w=>w[0])));
+  for(const [id,route] of walks) {
+    const {x,z}=at(id);
+    assert.deepEqual([x,z],route[0].slice(0,2));
+  }
+});
+
+test('the three Sherfield approaches lead to the right floor',()=>{
+  for(const id of ['sherfield-doors','sherfield-foyer']) {
+    const spot=at(id);
+    assert.ok(spot.y<1);
+    assert.equal(world.placeAt(spot.x,spot.z,spot.y),'Sherfield Building');
+    assert.ok(world.sheltered({...spot,y:spot.y+1.72}));
+  }
+  for(const [id,x,z] of [['walkway-west',-77.834,-36.041],['walkway-east',-4.95,-44.384]]) {
+    const approach=at(id);
+    assert.equal(approach.y,4.07);
+    assert.equal(world.placeAt(approach.x,approach.z,approach.y),'Sherfield Walkway');
+    const lobby=landing(world,x,z);
+    assert.deepEqual(lobby,{x,z,y:4.07});
+    assert.equal(world.placeAt(x,z,lobby.y),'Sherfield Building');
+    assert.ok(world.sheltered({x,y:lobby.y+1.72,z}));
+  }
+});
+
+for(const [id,route,count] of walks) {
 
   test(id+' is walkable in both directions',()=>{
     for(const points of [route,[...route].reverse()]) {
@@ -467,4 +502,23 @@ test('Alexandra Court has one visible shell, two projecting bays and a closed ga
   assert.ok(!world.solidAt(...point(25.5,4),1.3));
   const view=streetViewWorld();
   for(const u of [4,24,42,60])assert.equal(view.placeAt(...point(u,4)),"Queen's Gate");
+});
+
+test('Beit shaders stay separate from the Sherfield concrete under cascaded shadows',async()=>{
+  const {Env}=await import('../web/src/env.js');
+  // The shadow pass wraps the original compile hooks. Three uses the
+  // resulting function text as the cache key unless a material specifies one.
+  const materials=['Brick elevations','Stonework, vault and shelters','Aggregate panels']
+    .map(name=>campus.getObjectByName(name).material);
+  const sample=new THREE.Group();
+  for(const source of materials) {
+    const m=source.clone();
+    m.onBeforeCompile=source.onBeforeCompile;
+    m.customProgramCacheKey=source.customProgramCacheKey;
+    sample.add(new THREE.Mesh(new THREE.BufferGeometry(),m));
+  }
+  const csm={setupMaterial(m){m.onBeforeCompile=()=>{};}};
+  Env.prototype.setupMaterials.call({csm},sample);
+  const keys=sample.children.map(o=>o.material.customProgramCacheKey());
+  assert.equal(new Set(keys).size,3);
 });

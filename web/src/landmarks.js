@@ -86,13 +86,13 @@ function albertMemorial(L, world) {
 // building meshes are baked. LiDAR mistook objects at two doors for tree crowns.
 export function prepareCampus(data) {
   prepareAlbert(data);
-  prepareLawn(data);
   preparePlaza(data);
   prepareExhibition(data);
   prepareDyson(data);
   prepareChemistry(data);
   prepareSkempton(data);
   prepareDalby(data);
+  prepareLawn(data);
   prepareImperialRoad(data);
   prepareWestRoad(data);
   prepareRoyalMusic(data);

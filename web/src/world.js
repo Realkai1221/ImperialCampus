@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
 import { levelQueensGateRoad } from './queensGateRoad.js';
+import { levelBeitCourt } from './beit.js';
 import { levelConsortRoad } from './consortRoad.js';
 import { planeMaterial, planeTrunk } from './planeTrees.js';
 
@@ -720,6 +721,7 @@ export class World {
       this.terrain = { ...terrain.meta, h };
       levelConsortRoad(this.terrain);
       levelQueensGateRoad(this.terrain);
+      levelBeitCourt(this.terrain);
     }
     this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
     // roads and paths laid over sloping ground: drawn in order on top of it, never hiding anything else
@@ -1516,6 +1518,8 @@ export class World {
 
   // Weather is centred on the camera, including while replaying a walk.
   sheltered({x,y,z}) {
+    if (this.beitPassageContains?.(x,y,z) || this.beitShelterContains?.(x,y,z)) return true;
+    if (y<3.5 && this.sherfieldEntranceContains?.(x,z)) return true;
     if (this.huxleyHeight?.(x,z)!=null && y<7) return true;
     if (y>=3.5 && y<7 && this.sherfieldHeight?.(x,z)!=null) return true;
     if (this.foyerHeight?.(x,z)!=null && y<10) return true;
@@ -1641,10 +1645,12 @@ export class World {
   }
 
   placeAt(x, z, y=this.surfaceAt(x,z)) {
+    if (this.beitPassageContains?.(x,y,z)) return 'Beit Hall';
+    if (y<3.5 && this.sherfieldEntranceContains?.(x,z)) return 'Sherfield Building';
     const huxley=this.huxleyHeight?.(x,z);
     if (huxley!=null && Math.abs(y-huxley)<2.5) return 'Huxley Building';
     const walkway=this.sherfieldHeight?.(x,z);
-    if (walkway!=null && Math.abs(y-walkway)<2.5) return 'Sherfield Walkway';
+    if (walkway!=null && Math.abs(y-walkway)<2.5) return this.inSherfieldLobby?.(x,z) ? 'Sherfield Building' : 'Sherfield Walkway';
     const foyer = this.foyerHeight?.(x,z);
     if (foyer != null && Math.abs(y-foyer)<2.5) return x<143 ? 'City & Guilds Building' : 'Imperial College Main Entrance';
     // A nearby building's centroid can be misleading on a raised walkway,

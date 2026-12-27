@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Walk through Beit Hall and enter Sherfield](beit-sherfield.md). Compare Beit’s entrance arch, west residence, quad and Union terrace, then follow the turn into Sherfield beside the library café. The two raised entrances are on the existing Walkway route.
+
 [Follow Queen’s Gate from Blackett to Imperial College Road](queens-gate.md). The 15 comparisons cover the cycle court, the Huxley entrance, the stucco terraces opposite, the recessed garden at Alexandra Court and the two-stage crossing.
 
 [Prince Consort Road from Exhibition Road to Queen’s Gate](prince-consort.md) pairs the 16 sections of the walk with Street View. The [Sir Ernst Chain building notes](wolfson.md) cover the shared Chemistry entrance and stepped roof opposite the library.

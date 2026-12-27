@@ -11,10 +11,12 @@ registerHooks({ resolve(specifier, context, next) {
 const THREE = await import('three');
 const { buildLawn, prepareLawn } = await import('../web/src/lawn.js');
 const { BuildingBuilder, pointInRing, ringOf } = await import('../web/src/geom.js');
+const { prepareSherfield } = await import('../web/src/sherfield.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json', page)));
 const lib = data.buildings.find(b => data.facades[b.fs]?.name === 'Abdus Salam Library');
 const original = structuredClone(lib.r);
 const collider = data.colliders.find(b => b.p[0] === original[0][0] && b.p[1] === original[0][1]);
+prepareSherfield(data, data.decks.find(d => d.n === 'Dalby Court').y);
 prepareLawn(data);
 const lettering = [];
 globalThis.document = {
@@ -23,11 +25,11 @@ globalThis.document = {
 const h = -0.7;
 function sample(quality) {
   const world = { data, quality, surfaceAt: () => h, propMat: new THREE.MeshLambertMaterial(),
-    buildingMat: new THREE.MeshLambertMaterial(), nightHooks: [], addShrubs() {} };
+    buildingMat: new THREE.MeshLambertMaterial(), nightHooks: [], addShrubs() {}, addCollider() {}, addPlatform() {} };
   const group = buildLawn(world, data);
   const bb = new BuildingBuilder(() => h);
   for (const b of data.buildings) if (['Sherfield Building', 'Abdus Salam Library'].includes(data.facades[b.fs]?.name)) {
-    bb.addBuilding(b, data.facades);
+    for (const volume of b.walkwayShell || [b]) bb.addBuilding(volume, data.facades);
   }
   const shell = new THREE.Mesh(bb.geometry(), world.buildingMat);
   function ray(origin, dir) {
@@ -38,12 +40,15 @@ function sample(quality) {
 }
 const high = sample('high'), low = sample('low');
 
-test('only the upper wing steps back, the original entrance still blocks the player', () => {
+test('the upper library wing steps back, the bay stays solid and the porch opens at ground level', () => {
   const prepared = structuredClone(lib.r);
   prepareLawn(data);
   assert.deepEqual(prepared, lib.r);
   assert.deepEqual(collider.p, original[0]);
-  assert.ok(pointInRing(-66, 2, ringOf(collider.p)));
+  const lower = data.colliders.find(c => c.p[0] === original[0][0] && c.p[1] === original[0][1] && c.b < 0);
+  assert.ok(pointInRing(-66, 2, ringOf(lower.p)));
+  assert.ok(!pointInRing(-72.72, -16.59, ringOf(lower.p)));
+  assert.ok(pointInRing(-72.72, -16.59, ringOf(collider.p)));
   assert.ok(!pointInRing(-66, 2, ringOf(lib.r[0])));
   assert.ok(pointInRing(-77, -9, ringOf(lib.r[0])));
   assert.ok(!pointInRing(-72.5, -9, ringOf(lib.r[0])));
@@ -91,4 +96,73 @@ test('low quality uses fewer triangles, signs and colonnade respond to dusk', ()
       assert.ok(mat.emissiveIntensity > day);
     }
   }
+});
+
+test('the canopy faces the terrace and the recessed doors face south, around the corner', () => {
+  assert.ok(lettering.includes('Queen’s Tower Rooms'));
+  assert.ok(lettering.includes('café'));
+  for (const { ray } of [high, low]) {
+    const sign = ray([-61, h + 3.63, -17.95], [-0.9925, 0, 0.122]);
+    assert.equal(sign.object.name, 'Library and Sherfield signs');
+    assert.ok(sign.face.normal.x > 0.99);
+    const back = ray([-61, h + 1.68, -18.4], [-0.9925, 0, 0.122]);
+    assert.equal(back.object.name, 'Glazing');
+    assert.ok(back.distance - sign.distance > 6.1);
+    const innerDoors = ray([-72.72, h + 1.68, -16.59], [-0.122, 0, -0.9925]);
+    assert.ok(innerDoors.distance > 10.4 && innerDoors.distance < 11);
+    const height = ray([-72.72, h + 1.68, -16.59], [0, 1, 0]).point.y - h;
+    assert.ok(height > 3 && height < 3.22);
+  }
+});
+
+test('walk from both plaza paths, turn right into the foyer and walk back between the folded doors', async () => {
+  const { World } = await import('../web/src/world.js');
+  const { Player, DEFAULT_LOOK } = await import('../web/src/player.js');
+  const { prepareCampus } = await import('../web/src/landmarks.js');
+  const campus = JSON.parse(readFileSync(new URL('data/world.json', page)));
+  const terrain = readFileSync(new URL('data/terrain.bin', page));
+  const heights = new Int16Array(terrain.buffer, terrain.byteOffset, terrain.byteLength / 2);
+  prepareCampus(campus);
+  const world = Object.assign(Object.create(World.prototype), {
+    data: campus, quality: 'high', bounds: campus.bounds, platforms: [], nightHooks: [],
+    decks: campus.decks.map(d => ({ n: d.n, y: d.y, solid: d.s.map(ringOf), bridge: d.b.map(ringOf) })),
+    terrain: { ...campus.terrain, h: Float32Array.from(heights, h => h / 10) },
+    group: new THREE.Group(), buildingMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
+    propMat: new THREE.MeshLambertMaterial(), addShrubs() {},
+  });
+  world.buildColliders();
+  world.buildDecks();
+  world.buildBuildings();
+  world.group.add(buildLawn(world, campus));
+  const player = new Player(world, DEFAULT_LOOK);
+  const terrace = [[-61, -17.95], [-69.64, -16.95]];
+  const diagonal = [[-61, -9.2], [-69.7, -15.7]];
+  const entrance = [[-72.72, -16.59], [-73.36, -21.75], [-73.88, -26]];
+  for (const approach of [terrace, diagonal]) {
+    const route = approach.concat(entrance);
+    player.place(...route[0], world.surfaceAt(...route[0]));
+    for (const [x, z] of [...route.slice(1), ...route.reverse().slice(1)]) {
+      const p = player.pos;
+      const dir = new THREE.Vector3(x - p.x, 0, z - p.z).normalize();
+      for (const offset of [-0.36, 0.36]) {
+        const eye = new THREE.Vector3(p.x - dir.z * offset, p.y + 1.65, p.z + dir.x * offset);
+        const hit = new THREE.Raycaster(eye, dir, 0, Math.hypot(x - p.x, z - p.z)).intersectObject(world.group)[0];
+        assert.ok(!hit, `blocked by ${hit?.object.name} at ${hit?.point.toArray()}`);
+      }
+      for (let i = 0; i < 600; i++) {
+        const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+        if (d < 0.065) break;
+        assert.ok(i < 599, `blocked at ${p.toArray()} walking towards ${x},${z}`);
+        player.update(1 / 60, { moveX: dx / d, moveY: -dz / d, consume: () => false }, 0);
+        assert.ok(!world.solidAt(p.x, p.z, p.y + 1.65));
+      }
+    }
+  }
+  for (const [x, z] of entrance) {
+    assert.equal(world.placeAt(x, z, 0.98), 'Sherfield Building');
+    assert.ok(world.sheltered({ x, z, y: 0.98 }));
+  }
+  assert.ok(world.solidAt(-73.36, -21.75, 3.1));
+  assert.ok(world.solidAt(-66, 2, 0.98));
+  assert.ok(world.solidAt(-74.2, -28.65, 0.98));
 });

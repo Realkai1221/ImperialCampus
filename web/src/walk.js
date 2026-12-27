@@ -37,6 +37,49 @@ export const walkRoute = [
   [-34,10.8,0,0,.195],
 ];
 
+// Follow the pavement, turn into the arch and take the west branch of the
+// cross path to the residence. Look back across the quad on the return.
+export const beitRoute = [
+  [-57,-170.4,-80,-173,.216,'beit-walk'],
+  [-67,-169.19,-80,-173,.336],
+  [-75.7,-168.13,-81.8,-171.41,.38,null,1.64],
+  [-81.55,-167.37,-81.9,-171.4,.337,'beit-gateway',1.25],
+  [-81.9,-171.4,-82.48,-177.16,.291,null,1.32],
+  [-82.22,-174.61,-83.1,-179.22,.469,'beit-vault',1.28],
+  [-82.55,-177.91,-87.6,-225.51,.151,null,1.5],
+  [-82.95,-181.88,-87.6,-225.51,.103,null,1.52],
+  [-83.46,-186.89,-92.39,-189.3,.158,'beit-shelter',1.45],
+  [-89.43,-186.29,-102.26,-186.54,.248],
+  [-95.40,-185.69,-102.26,-186.54,.25,'beit-west-door',1.58],
+  [-99.18,-185.31,-102.26,-186.54,.237,null,1.05],
+  [-95.40,-185.69,-95.9,-202,.321,null,1.41],
+  [-89.43,-186.29,-62.46,-190.54,.219,'beit-east-door'],
+  [-83.46,-186.89,-65,-198,.233,null,1.53],
+  [-84.17,-193.99,-87.6,-225.51,.22,'beit-quad'],
+  [-85.06,-203.01,-87.6,-225.51,.161],
+  [-86.24,-214.69,-87.6,-225.51,.34,'beit-union',1.6],
+  [-86.81,-220.39,-87.6,-225.51,.359,null,1.37],
+  [-87.12,-223.07,-87.6,-225.51,.143,null,1.12],
+];
+
+// The sign is on the return of the library façade. Cross the colonnade
+// before turning north through the recessed doors underneath Sherfield.
+export const sherfieldEntranceRoute = [
+  [12,-24.85,-32,-17,.12,'sherfield-entrance-walk'],
+  [-2.5,-23.4,-26,-20,.168],
+  [-14,-21.4,-32,-25,.236],
+  [-23.7,-19.6,-65,-15,.117,'sherfield-terrace'],
+  [-38,-17.9,-57,-19,.089],
+  [-49,-16.86,-67,-14,.139,'sherfield-glass'],
+  [-56,-17.21,-69.64,-16.95,.145],
+  [-61,-17.95,-69.64,-16.95,.102,'sherfield-entrance',1.56],
+  [-66.6,-17.31,-71.1,-16.78,.185,null,1.4],
+  [-69.64,-16.95,-73.36,-18.18,.091,null,1.19],
+  [-72.72,-16.59,-73.36,-21.75,.053,'sherfield-doors',1.12],
+  [-73.36,-21.75,-73.88,-26,.035,'sherfield-foyer',1.29],
+  [-73.60,-23.69,-74.3,-30,.086,null,1.09],
+];
+
 // Sightlines follow the changing shop fronts. Keep the centre of the
 // walkway clear through the projecting signs and across the glazed bridge.
 export const sherfieldRoute = [
@@ -48,7 +91,8 @@ export const sherfieldRoute = [
   [18,-54.467,6.2,-50.7,.05],
   [9,-53.334,1.2,-52.45,.07],
   [2.1,-52.466,-3.15,-54.82,.13,null,2.1],
-  [-2.4,-51.9,-16.2,-53.1,.06,'william-penney',2.35],
+  [-1.48,-52.01,-16.2,-53.1,.06,'william-penney',1.48],
+  [-5.964,-51.52,-5.505,-49.232,.088,'walkway-east',1.24],
   [-12,-50.879,-18.5,-53.2,-.025,null,2.1],
   [-18,-50.241,-24,-52.53,-.045,null,2.1],
   [-24,-49.603,-35.6,-49.9,.115],
@@ -56,7 +100,8 @@ export const sherfieldRoute = [
   [-41,-47.797,-46.35,-50.03,.13,null,2.15],
   [-51,-46.733,-58,-47.96,.12],
   [-62.6,-45.5,-73.5,-44.4,.035],
-  [-75,-44.092,-88.9,-40.02,.08],
+  [-75,-44.092,-78.389,-40.889,.08,'walkway-west',1.64],
+  [-78.848,-43.654,-78.389,-40.889,.063,null,1.26],
   [-85.5,-42.9,-89.1,-40,.135,null,2.1],
   [-96,-41.708,-116,-39.65,.03],
   [-108,-40.345,-121,-43.8,.05],
@@ -218,6 +263,22 @@ export const gateRoute=[
 ];
 
 const sections={
+  'beit-walk':['Prince Consort Road','Follow the stone arches and round windows to the black iron fanlight.'],
+  'beit-gateway':['Beit Hall','Look up at the carved keystone, then pass between the open gates.'],
+  'beit-vault':['Under the arch','Three pale vaults cross the passage. The bronze memorial is on the right.'],
+  'beit-shelter':['Beit Quad','Take the path left in front of the covered cycle racks.'],
+  'beit-west-door':['Beit Hall · west wing','The residence steps lead to a timber door. Turn back here to see the opposite wing.'],
+  'beit-east-door':['Beit Hall · east wing','Look across the paving to the east entrance, then turn left between the lawns.'],
+  'beit-quad':['Beit Quadrangle','Follow the central path between the lamps towards the clock.'],
+  'beit-union':['Imperial College Union','The Union entrance is under the blue canopy. Turn round on foot to see the gables above the arch.'],
+  'sherfield-entrance-walk':['Dangoor Plaza','With Queen’s Tower on your left, follow the terrace beside Sherfield.'],
+  'sherfield-terrace':['Sherfield terrace','Keep the café tables on your right and the long flight of steps on your left.'],
+  'sherfield-glass':['Library corner','Look past the library glazing for the white letters above the recessed entrance.'],
+  'sherfield-entrance':['Sherfield Building','Follow the paving under the sign. The doors are round the corner to the right.'],
+  'sherfield-doors':['South entrance','Turn right and walk through the glazed doors beneath the colonnade.'],
+  'sherfield-foyer':['Sherfield foyer','Step inside the ground-floor lobby. The two Walkway entrances are one floor above.'],
+  'walkway-west':['Sherfield Building · West','The west lift lobby is on your left beside the pink column.'],
+  'walkway-east':['Sherfield Building · East','Look left beside Pizza Pi for the east entrance and its second pair of doors.'],
   'gate-walk':['Prince Consort Road','Head south beside the stone end wall of Blackett Laboratory. Pass the red roof of the bus shelter on your right.'],
   'gate-cycles':['Queen’s Gate cycle hire','The hire docks run along the kerb. Look over the pale wall to the green panels of the physics laboratories.'],
   'blackett-court':['Blackett cycle court','Look back across the stands to the small square windows in the red brick wall. Huxley closes the south end of the court.'],
@@ -296,6 +357,8 @@ function compile(title,points,pace){
   return {title,length,route};
 }
 const walks=new Map([
+  ['beit-walk',compile('Beit Hall to the Union',beitRoute,2.18)],
+  ['sherfield-entrance-walk',compile('Dangoor Plaza to Sherfield',sherfieldEntranceRoute,2.36)],
   ['entrance-walk',compile('Walk to Queen’s Lawn',walkRoute)],
   ['sherfield-walk',compile('Sherfield Walkway to Queen’s Gate',sherfieldRoute,2.7)],
   ['consort-walk',compile('Prince Consort Road',consortRoute,2.85)],

@@ -349,11 +349,25 @@ function addSherfieldFront(world, data, parts) {
   box('#9b978f', tt + 0.9, 0.36, 3.9, 0.3, 0.72, 1.2);
   box('#2f5d48', tt, 0.75, 3.9, 2.74, 0.06, 1.525);
   box('#e8e8e4', tt, 0.785, 3.9, 2.74, 0.005, 0.04);
-  box('#d6d6d2', tt, 0.86, 3.9, 0.03, 0.15, 1.68);
+  for(const side of [-1,1]) {
+    box('#eaeae3',tt,.785,3.9+side*.735,2.74,.007,.028);
+    box('#eaeae3',tt+side*1.35,.785,3.9,.031,.007,1.473);
+    box('#494d54',tt,.865,3.9+side*.815,.032,.208,.032);
+  }
+  for(let i=-16;i<=16;i++) box('#797e7c',tt,.86,3.9+i*.048,.014,.15,.013);
+  for(const h of [.798,.867,.938])box('#ebebe1',tt,h,3.9,.018,.016,1.66);
   // café tables under blue parasols at the Library end
   for (const t of [tCafe + 2.5, tCafe + 6.5, tCafe + 10.5, tCafe + 14.5]) {
     if (t > t1) break;
     const p = at(t, 0, 3.4);
+    // Weighted foot and aluminium rim below the slatted outdoor tables.
+    parts.push(part(CYL(.228,.258,.066,14),'#615f59',{...p,y:p.y+.103}));
+    parts.push(part(CYL(.411,.405,.032,24),'#949797',{...p,y:p.y+.717}));
+    parts.push(part(CYL(.056,.056,.088,8),'#e8e4da',{...p,y:p.y+2.744}));
+    for(const side of [-1,1]) {
+      box('#305c89',t,2.141,3.4+side*1.02,2.053,.083,.021);
+      box('#305c89',t+side*1.02,2.141,3.4,.021,.083,2.053);
+    }
     parts.push(part(CYL(0.03, 0.03, 2.4, 6), '#d9d9d6', { ...p, y: p.y + 1.2 }));
     parts.push(part(PARASOL, '#2c6db5', { ...p, y: p.y + 2.45, ry: a + Math.PI / 4 }));
     parts.push(part(CYL(0.4, 0.4, 0.04, 14), '#c9c9c4', { ...p, y: p.y + 0.74 }));

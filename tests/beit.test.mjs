@@ -67,7 +67,7 @@ test('the Union clock follows chosen time and the room lights follow night', () 
   const day = lights.emissiveIntensity;
   world.nightHooks.forEach(f => f(1));
   assert.ok(lights.emissiveIntensity>day+0.4);
-  assert.ok(hall.children.length<=6);
+  assert.ok(hall.children.length<=7);
   for (const child of hall.children) {
     for (const attr of Object.values(child.geometry.attributes)) {
       assert.equal(attr.count, child.geometry.attributes.position.count);
@@ -108,4 +108,25 @@ test('the cycle shelters and paired lamp posts leave a continuous central route'
   for (let z=-1;z>-53;z-=0.25) {
     for (const dx of [-1,0,1]) assert.equal(blocked(dx,z),false);
   }
+});
+
+test('three groin vaults open up over the side bays and shelter the footpath', () => {
+  const overhead = (x,z) => {
+    const p = hall.localToWorld(new THREE.Vector3(x,1.6,z));
+    ray.set(p,new THREE.Vector3(0,1,0));
+    const hit = ray.intersectObject(hall)[0];
+    assert.ok(hit);
+    return hit.point.y-hall.position.y;
+  };
+  for (const side of [-1,1]) {
+    const x=side*1.28;
+    for (const mid of [-1.755,-5.265,-8.775]) {
+      assert.ok(Math.abs(overhead(x,mid)-5.08)<.02);
+      assert.ok(overhead(x,mid)-overhead(x,mid+1.41)>.51);
+      const p=hall.localToWorld(new THREE.Vector3(x,1.72,mid));
+      assert.ok(world.sheltered(p));
+      assert.equal(world.placeAt(p.x,p.z,p.y),'Beit Hall');
+    }
+  }
+  assert.ok(!world.sheltered(hall.localToWorld(new THREE.Vector3(0,1.72,1))));
 });

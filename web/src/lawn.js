@@ -1,6 +1,10 @@
 // The two façades meeting at the west end of Dangoor Plaza. Dimensions and sources in docs/lawn.md.
 import * as THREE from 'three';
 import { BOX, BuildingBuilder, mergeParts, part, rgb } from './geom.js';
+import {
+  buildSherfieldEntrance, prepareSherfieldEntrance, entranceArtwork, entrancePanel, entrancePaving,
+  SHERFIELD_ANGLE,
+} from './sherfieldEntrance.js';
 
 const PANEL_UV = BOX.toNonIndexed().getAttribute('uv');
 const LIBRARY = 'Abdus Salam Library';
@@ -9,8 +13,8 @@ const DARK = '#302d30', ALLOY = '#b7bdc0', CHARCOAL = '#38404a';
 const atGround = (data, name) => data.buildings.find(b => !b.m && data.facades?.[b.fs]?.name === name);
 
 // The rounded vestibule is part of the mapped outline, but only three screens high.
-// Behind it the upper north wing steps back by about 6 m in the laser scan. The original
-// footprint still blocks feet and cameras. Each array below is separate from the collider.
+// Behind it the upper north wing steps back by about 6 m in the laser scan.
+// Keep the rounded bay solid, cutting back only the corner under the Sherfield canopy.
 export function prepareLawn(data) {
   const b = atGround(data, LIBRARY);
   if (!b) return;
@@ -18,13 +22,14 @@ export function prepareLawn(data) {
   const i = r.findIndex((x, j) => j % 2 === 0 && x === -69.8 && r[j + 1] === -1.5);
   if (i < 0 || r[i + 16] !== -68.4 || r[i + 17] !== 7) return;
   if (r[i - 2] !== -72 || r[i - 1] !== -19.7) return;
+  prepareSherfieldEntrance(data, b, atGround(data, SHERFIELD));
   b.r = [r.slice(0, i - 2).concat([-78.2, -18.94, -74.9, 7.8], r.slice(i + 16)), ...b.r.slice(1)];
 }
 
-// One texture for the two fascias and the three notices on the library glazing.
+// Both fascias, window notices, foyer signs and entrance floor share one texture.
 function lettering() {
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = 512;
+  c.width = 1024; c.height = 1024;
   const ctx = c.getContext('2d');
   function line(text, x, y, size, colour) {
     ctx.fillStyle = colour;
@@ -51,6 +56,8 @@ function lettering() {
     ctx.fillStyle = ['#68ab9d', '#af7fba', '#4a76c2'][i];
     for (let k = 0; k < 6; k++) ctx.fillRect(x + 16 + k * 27, 432 - k * 7, 21, 20 + k * 7);
   }
+  entranceArtwork(ctx);
+  entrancePaving(ctx);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
@@ -100,11 +107,11 @@ function frame(batch, x, y, z, a) {
     }
   }
   function sign(row, u, h, v, width, height) {
-    const [x0, y0, w, b] = row < 2 ? [0, row * 128, 1024, 128] : [(row - 2) * 192, 256, 192, 256];
+    const [x0, y0, w, b] = entrancePanel(row) ?? (row < 2 ? [0, row * 128, 1024, 128] : [(row - 2) * 192, 256, 192, 256]);
     for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
       const p = at(u + (i - 0.5) * width, h + (j - 0.5) * height, v);
       batch.positions.push(p.x, p.y, p.z);
-      batch.uv.push((x0 + 2 + i * (w - 4)) / 1024, 1 - (y0 + 2 + (1 - j) * (b - 4)) / 512);
+      batch.uv.push((x0 + 2 + i * (w - 4)) / 1024, 1 - (y0 + 2 + (1 - j) * (b - 4)) / 1024);
     }
   }
   return { box, slab, glass, at, sign, a };
@@ -211,20 +218,7 @@ function vestibule(batch, f, low) {
 }
 
 function forecourt(world, f) {
-  const { box, glass, sign, at } = f;
-  // The ground-level link fills the gap between the two wings. The corner door serves Sherfield.
-  box(DARK, 8.8, 1.81, -7.79, 27, 4.14, 6.23);
-  box('#797976', 8.8, 3.86, -7.74, 27.1, 0.16, 6.36);
-  box(DARK, 13.25, 3.46, -4.55, 18.2, 0.96, 0.29);
-  glass(4.12, 22.2, 0.06, 3, -4.61, 10);
-  for (let i = 0; i <= 10; i++) box(DARK, 4.12 + i * 1.8, 1.5, -4.57, 0.073, 3.03, 0.13);
-  box(DARK, 19.22, 3.49, -3.48, 6.05, 1.01, 2.44);
-  sign(1, 19.22, 3.47, -2.25, 5.62, 0.83);
-  for (let i = 0; i < 10; i++) box(ALLOY, 16.5 + i * 0.6, 2.95, -3.43, 0.049, 0.055, 2.16);
-  for (const u of [18.25, 19.27, 20.3]) box(ALLOY, u, 1.22, -4.46, 0.055, 2.5, 0.07);
-  box(ALLOY, 19.27, 2.43, -4.48, 2.1, 0.08, 0.11);
-  box(ALLOY, 19.27, 1.17, -4.41, 1.93, 0.044, 0.06);
-  for (let i = 0; i < 4; i++) box('#aed4db', 5.8 + 2.73 * i, 1.1, -4.54, 2.69, 0.34, 0.04);
+  const { box, at } = f;
   // Slatted seats along the glazed bay. Leave the two mapped side approaches clear.
   const low = world.quality === 'low';
   for (const u of [-4.05, -2.03, 0, 2.03, 4.05]) {
@@ -263,7 +257,7 @@ function forecourt(world, f) {
 
 function sherfield(batch, world, b) {
   const base = world.surfaceAt(-46, -21);
-  const { box, glass, slab, at, a } = frame(batch, -72, base, -19.7, Math.atan2(17.4, 141.3));
+  const { box, glass, slab, at, a } = frame(batch, -72, base, -19.7, SHERFIELD_ANGLE);
   const length = Math.hypot(97.4, 12), mid = length / 2;
   const top = Math.max(...world.data.buildings.filter(p => p.fs === b.fs && p.m && p.m < b.h)
     .map(p => p.h + (p.b || 0)), (b.b || 0) + b.h);
@@ -334,6 +328,7 @@ export function buildLawn(world, data) {
   wing(-64.4, 41, -4, -34, false);
   wing(-74.9, 7.8, -3.3, -26.74, true);
   vestibule(batch, bay, low);
+  const finish = buildSherfieldEntrance(world, batch, frame, bay);
   forecourt(world, bay);
   sherfield(batch, world, sh);
   const add = (name, geometry, material, cast) => {
@@ -349,14 +344,14 @@ export function buildLawn(world, data) {
   geo.computeVertexNormals();
   const text = lettering();
   const lamp = new THREE.MeshLambertMaterial({ color: '#e2dfd2', emissive: '#ffebbe' });
-  add('Window frames, fins and benches', mergeParts(batch.solid), world.propMat, true);
+  add('Window frames, fins and benches', mergeParts(batch.solid), finish, true);
   add('Aggregate panels', mergeParts(batch.stone), concrete(), true);
   add('Glazing', batch.glass.geometry(), world.buildingMat, false);
   add('Library and Sherfield signs', geo, text, false);
   add('Colonnade lighting', mergeParts(batch.lights), lamp, false);
   world.nightHooks.push(n => {
     text.emissiveIntensity = 0.22 + 0.76 * n;
-    lamp.emissiveIntensity = 0.12 + 1.1 * n;
+    lamp.emissiveIntensity = 0.42 + 0.8 * n;
   });
   return group;
 }

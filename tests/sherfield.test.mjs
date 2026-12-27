@@ -97,3 +97,66 @@ test('railings and inset lab walls leave the gallery clear between both rows of 
   }
   assert.deepEqual(obstacles,[]);
 });
+
+const lobbies=[
+  {side:'East',door:[-5.505,-49.232],outer:1.22,inner:1.34},
+  {side:'West',door:[-78.389,-40.889],outer:1.54,inner:1.54},
+];
+for(const {side,door:[x,z],outer,inner} of lobbies) {
+  const toward=new THREE.Vector3(18.95,0,165.55).normalize();
+  const pos=(d,offset=0,h=0)=>new THREE.Vector3(
+    x+d*toward.x-offset*toward.z,Y+h,z+d*toward.z+offset*toward.x);
+
+  test(side+' Sherfield entrance, both pairs of doors and the lift lobby are walkable in both directions',()=>{
+    assert.ok(text.has('Sherfield Building ('+side+')'));
+    assert.ok(text.has(side+' lifts   ↑'));
+    const player=new Player(world,DEFAULT_LOOK), start=pos(-3.86);
+    player.place(start.x,start.z,Y);
+    for(const d of [1.44,8.99,-3.86]) {
+      const end=pos(d);
+      for(let i=0;i<=300;i++) {
+        const delta=end.clone().sub(player.pos);
+        if(delta.length()<.061) break;
+        assert.ok(i<300,'stopped at '+player.pos.toArray());
+        delta.normalize();
+        player.update(1/60,{moveX:delta.x,moveY:-delta.z,consume:()=>false},0);
+        assert.equal(player.onGround,true);
+        assert.equal(player.pos.y,Y);
+        assert.equal(world.sheltered(player.pos.clone().setY(Y+1.72)),true);
+      }
+      assert.equal(world.inSherfieldLobby(player.pos.x,player.pos.z),d>0);
+      assert.equal(world.placeAt(player.pos.x,player.pos.z,Y),d>0?'Sherfield Building':'Sherfield Walkway');
+    }
+    for(const [d,width] of [[0,outer],[3.6,inner]]) {
+      for(const s of [-1,1]) {
+        const clear=pos(d,s*(width/2-.02)), jamb=pos(d,s*(width/2+.06));
+        assert.equal(world.solidAt(clear.x,clear.z,Y+1.6),false);
+        assert.equal(world.solidAt(jamb.x,jamb.z,Y+1.6),true);
+        assert.equal(world.solidAt(clear.x,clear.z,Y-1),true);
+      }
+    }
+    // Continuing forward must stop at the lift, without teleporting back
+    // through the exported building footprint or falling off the slab.
+    const lobby=pos(8.75);
+    player.place(lobby.x,lobby.z,Y);
+    for(let i=0;i<60;i++) player.update(1/60,{moveX:toward.x,moveY:-toward.z,consume:()=>false},0);
+    assert.ok(player.pos.distanceTo(pos(9.28))<.075,player.pos.toArray().join(','));
+  });
+
+  test(side+' doorway does not catch a player following the southern edge of the Walkway',()=>{
+    const player=new Player(world,DEFAULT_LOOK), start=pos(-1.297,-1.8);
+    player.place(start.x,start.z,Y);
+    for(let i=0;i<72;i++) player.update(1/60,{moveX:-toward.z,moveY:-toward.x,consume:()=>false},0);
+    assert.ok(player.pos.distanceTo(pos(-1.297,1.95))<.1,player.pos.toArray().join(','));
+  });
+
+  test(side+' entrance has clear sightlines through the complete generated building and level 2 shell',()=>{
+    for(const offset of [-.44,0,.44]) for(const h of [.21,1.02,1.72,2]) {
+      const origin=pos(-3.87,offset,h);
+      const hit=new THREE.Raycaster(origin,toward,0,13.12).intersectObject(world.group)[0];
+      assert.ok(!hit,'unexpected obstruction at '+hit?.point.toArray()+' ('+hit?.object.name+')');
+    }
+    const lift=new THREE.Raycaster(pos(5,0,1.4),toward,0,5).intersectObject(world.group)[0];
+    assert.ok(lift?.distance>4.35 && lift.distance<4.9,'missing lift wall');
+  });
+}

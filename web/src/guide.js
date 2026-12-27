@@ -10,6 +10,18 @@ export const places = [
     'The teal screens wrap the low, curved entrance. Look above them for the taller reading rooms behind.'],
   ['sherfield', 'Sherfield Building', 'Dangoor Plaza', -32, 14, -31, -24, .17,
     'Look along the row of columns beneath the windows, then follow the café tables towards the tower.'],
+  ['sherfield-entrance-walk', 'Walk into Sherfield', 'Dangoor Plaza → Sherfield Building', 12,-24.85,-32,-17,.12,
+    'Follow the terrace past the café, turn beneath the sign and walk through the south entrance.'],
+  ['sherfield-terrace', 'Sherfield terrace', 'Dangoor Plaza', -23.7,-19.6,-65,-15,.117,
+    'The terrace passes the café tables on the right and the long benches above Queen’s Lawn on the left.'],
+  ['sherfield-glass', 'Library corner', 'Sherfield terrace', -49,-16.86,-67,-14,.139,
+    'The ground-floor glazing runs along the library café to the dark canopy at the end of the path.'],
+  ['sherfield-entrance', 'Sherfield entrance', 'Beside the library café', -61,-17.95,-69.64,-16.95,.102,
+    'Walk under the lettering and turn right beside the pillar box for the glass doors.'],
+  ['sherfield-doors', 'Sherfield south doors', 'Ground floor', -72.72,-16.59,-73.36,-21.75,.053,
+    'The south-facing doors open onto a short lobby beneath the raised Walkway.'],
+  ['sherfield-foyer', 'Sherfield foyer', 'Looking out towards the plaza', -73.88,-26,-73.36,-21.75,.023,
+    'Go through the open doors and turn left to return to Dangoor Plaza.'],
   ['dangoor-plaza', 'Dangoor Plaza', 'Queen’s Tower steps', -2.5, -25.5, -.5, -7.9, .17,
     'Two stone lions flank the steps to the tower. The covered way to Dalby Court is east of the plaza.'],
   ['tower-gallery', 'Tower gallery', 'Queen’s Tower · 66 m', -.27, -5.75, -27, -247, -.30,
@@ -30,6 +42,10 @@ export const places = [
     'Follow the globe lights past Rasa Kitchen and the common room on the left.'],
   ['william-penney', 'William Penney Laboratory', 'Sherfield Walkway', -1, -52.1, -9.8, -53.4, .04,
     'Look to the right for William Penney Laboratory and the eight screens in the Visual Corridor.'],
+  ['walkway-east', 'Sherfield · East', 'Sherfield Walkway · Level 2', -5.964,-53.246,-5.505,-49.232,.025,
+    'From the Walkway beside Pizza Pi, pass through both sets of doors to the east lift lobby.'],
+  ['walkway-west', 'Sherfield · West', 'Sherfield Walkway · Level 2', -78.848,-44.903,-78.389,-40.889,.018,
+    'Pass the pink column and step through the glazed vestibule towards the west lift lobby.'],
   ['sherfield-shops', 'Union shops', 'Sherfield Walkway', -37, -48.2, -49, -49.6, .06,
     'The two Union shops line the north side of the walkway. Continue to the open railings and the Sherfield doors.'],
   ['huxley-bridge', 'Huxley bridge', 'Sherfield Walkway', -125, -38.4, -146.2, -36, .025,
@@ -74,12 +90,24 @@ export const places = [
     'Follow the stone base of Beit Hall west and look across the road for Roderic Hill.'],
   ['roderic-hill', 'Roderic Hill Building', 'Prince Consort Road', -82,-165.2,-84,-148,.31,
     'The entrance steps are recessed behind two dark pillars. The upper floors face Beit Hall.'],
+  ['beit-walk', 'Walk through Beit Hall', 'Prince Consort Road → Union', -57,-170.4,-80,-173,.216,
+    'Walk through the gateway, visit the west wing and follow the path between the lawns to the Union.'],
   ['beit-arch', 'Beit Hall', 'Prince Consort Road', -80.2, -152.1, -81.9, -171.4, .31,
     'The arch cuts through the red-brick south range. Walk straight through into the quadrangle.'],
-  ['beit-vault', 'Under the arch', 'Beit Hall', -82.3, -175, -87.6, -225.5, .05,
-    'From the shade of the pale vault, look along the path towards the clock above the Union entrance.'],
+  ['beit-vault', 'Under the arch', 'Beit Hall', -82.3, -175, -87.6, -225.5, .194,
+    'Look past the folded iron gates to the clock over the Union entrance. Turn round to see the fanlight from inside.'],
+  ['beit-ceiling', 'Inside the vault', 'Beit Hall', -82.15,-173.1,-83,-178,.655,
+    'The pale vaults meet along diagonal seams above the passage. The bronze plaque is on your right.'],
+  ['beit-gate', 'Looking back at the arch', 'Beit Quadrangle', -83.6,-189,-83,-182,.25,
+    'Look back between the cycle shelters to the inner arch, windows and twin brick gables.'],
+  ['beit-west-door', 'Beit Hall · west wing', 'Beit Quadrangle', -95.4,-185.69,-102.26,-186.54,.25,
+    'The west residence door and steps stand at the end of the path beside the cycle shelter.'],
+  ['beit-east-door', 'Beit Hall · east wing', 'Beit Quadrangle', -67.54,-188.49,-62.46,-190.54,.24,
+    'The other residence entrance faces west across the quad. The cross path joins the two doors.'],
   ['beit-quad', 'Beit Quadrangle', 'Imperial College Union', -84.7, -195.5, -87.6, -225.5, .21,
     'The Union stands opposite the entrance arch. Turn around to see the courtyard side of the gate.'],
+  ['beit-union', 'Imperial College Union', 'Beit Quadrangle', -86.26,-211,-87.64,-225.51,.351,
+    'The clock above the projecting bay follows the time you choose in the simulator. Look for the paired lanterns below.'],
   ['blackett-east', 'Blackett approach', 'Prince Consort Road', -106,-159,-138,-145,.208,
     'Look across the service drive towards Blackett. The church stands on the opposite pavement.'],
   ['holy-trinity', 'Holy Trinity', 'Prince Consort Road', -136,-149,-132,-165,.45,
@@ -198,7 +226,9 @@ const comparisons = {
   'falmouth-gate': [51.4978511,-0.1786385,82.2],
   'queens-gate': [51.4977962,-0.1791372,356.8],
   'road-west': [51.4977961,-0.179586,82.8],
-  'sherfield-terrace': [51.4984907,-0.1772402,99.5],
+  'sherfield-terrace': [51.4984907,-0.1772402,276,6],
+  'sherfield-entrance': [51.498475,-0.1775672,276,6,75],
+  'sherfield-glass': [51.4984296,-0.1776087,276,6,75],
   'entrance-walk': [51.4991069,-0.1744085,60.12],
   'reception': [51.4990876,-0.174657,166.16],
   'dalby-bridge': [51.4990735,-0.1750657,266.9],
@@ -231,23 +261,36 @@ const comparisons = {
   'main-entrance': [51.4988979,-0.1741330,311],
   'princes-gardens': [51.4991719,-0.1729728,175.7],
 };
-export function streetViewURL(id) {
+export function streetViewURL(id, viewHeading, viewPitch) {
   const camera = comparisons[id];
   if (!Array.isArray(camera)) return null;
-  const [lat,lon,heading,pitch=10] = camera;
-  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${heading}&pitch=${pitch}&fov=90`;
+  const [lat,lon,heading,pitch=10,fov=90] = camera;
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${viewHeading??heading}&pitch=${viewPitch??pitch}&fov=${fov}`;
 }
 
 // The nearest indoor panorama can be on the road below the bridge or in
 // a teaching room. Use photographs of the gallery and access route there.
 const bridgeGuide=['Huxley access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley'];
+const sherfieldGuide=['Sherfield access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/sherfield-building'];
+const passagePhoto=['Passage photo','https://commons.wikimedia.org/wiki/File:Beit_Quadrangle_through_Arch.jpg'];
+const quadView=(heading,pitch)=>['Google Street View',streetViewURL('beit-quad',heading,pitch)];
 const references=new Map([
+  ['walkway-west',['West door photos','https://www.imperial.ac.uk/media/imperial-college/faculty-of-engineering/bioengineering/public/Directions-to-Service-Point-Print-room.pdf']],
+  ['walkway-east',sherfieldGuide],
+  ['sherfield-doors',sherfieldGuide], ['sherfield-foyer',sherfieldGuide],
+  ['beit-gateway',['Google Street View',streetViewURL('beit-arch')]],
+  ['beit-ceiling',passagePhoto], ['beit-vault',passagePhoto],
+  ['beit-gate',quadView(163,21)], ['beit-west-door',quadView(239.36,11)],
+  ['beit-shelter',quadView(239.36,11)], ['beit-east-door',quadView(83.66,16)],
+  ['beit-union',quadView(354.5,14)],
   ['sherfield-east',['Rasa Kitchen','https://www.imperial.ac.uk/food-and-drink/catering-outlets/rasa-kitchen/']],
   ['william-penney',['Visual Corridor','https://www.imperial.ac.uk/data-science/facilities/visual-corridor/']],
   ['sherfield-shops',['Walkway photo','https://www.geograph.org.uk/photo/7508971']],
   ['huxley-bridge',bridgeGuide], ['huxley-stairs',bridgeGuide], ['huxley-reception',bridgeGuide],
 ]);
-const starts=new Map([['gate-walk','gate-walk'],['consort-walk','consort-walk'],['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
+const starts=new Map([
+  ['beit-walk','beit-east'], ['sherfield-entrance-walk','plaza-east'],
+  ['gate-walk','gate-walk'],['consort-walk','consort-walk'],['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
 function showReference(id) {
   const link=get('guide-reference');
   const [caption,url]=references.get(id) || ['Google Street View',streetViewURL(starts.get(id) || id)];
