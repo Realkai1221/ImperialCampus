@@ -158,7 +158,7 @@ export function addWolfson(ctx,frame) {
 // Reconstruct the backing bands, blinds and ceiling lights in this pass.
 export function laboratoryGlass(low) {
   const mat=new THREE.MeshLambertMaterial({vertexColors:true});
-  mat.customProgramCacheKey=()=>'wolfson-library-2-'+low;
+  mat.customProgramCacheKey=()=>'wolfson-library-3-'+low;
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,buildingUniforms);
     const decl='varying vec3 labPoint;\n';
@@ -178,7 +178,7 @@ export function laboratoryGlass(low) {
       vec2 axis=vec2(.99241,-.12297), south=vec2(-axis.y,axis.x);
       vec2 delta=labPoint.xz-vec2(-88.2,43.95);
       float cosine=max(.04,-dot(ray.xz,south));
-      float path=(dot(delta,south)-.53)/cosine;
+      float path=(dot(delta,south)-.365)/cosine;
       vec2 hit=vec2(dot(axis,delta+ray.xz*path),labPoint.y+ray.y*path);
       vec2 paneLocation=vec2(dot(labPoint.xz-vec2(0.,58.5),vec2(.993164,-.116733))+107.84,
                        labPoint.y-1.965)/vec2(1.410625,3.998);
@@ -188,11 +188,16 @@ export function laboratoryGlass(low) {
       hit+=bend+vec2(variation-.5,room-.5)*.12;
       float pixel=clamp(max(fwidth(hit.x),fwidth(hit.y)),.024,.58);
       float slot=abs(fract(hit.x/1.713)-.5);
-      float solid=smoothstep(.115-pixel*.42,.123+pixel*.42,slot);
-      float fins=step(4.7,hit.y)*step(hit.y,15.74);
-      float lintel=step(3.7,hit.y)*step(hit.y,4.7)+step(15.74,hit.y)*step(hit.y,16.);
+      float solid=smoothstep(.101-pixel*.42,.109+pixel*.42,slot);
+      // Two storeys of precast fins. Two silver-framed glazed floors
+      // turn the corner at the same level as the Queen's Lawn elevation.
+      float fins=step(4.26,hit.y)*step(hit.y,12.24);
+      float lintel=step(3.25,hit.y)*step(hit.y,4.26)+step(12.24,hit.y)*step(hit.y,13.30);
+      float upperPost=abs(fract(hit.x/2.398+.5)-.5);
+      float bar=step(13.30,hit.y)*max(1.-smoothstep(.009,.024+pixel*.1,upperPost),
+        1.-smoothstep(.11,.163+pixel*.2,abs(hit.y-15.98)));
       vec3 wall=mix(vec3(.194,.252,.254),vec3(.82,.79,.69),
-        clamp(mix(.21*step(slot,.03),solid,fins)+lintel,0.,1.));
+        clamp(mix(.21*step(slot,.03),solid,fins)+lintel+.53*bar,0.,1.));
       wall*=.38+.62*smoothstep(.4,13.,hit.y);
       float mask=(1.-smoothstep(23.84-pixel,23.99+pixel,abs(hit.x)))*
         (1.-smoothstep(19.7-pixel,19.8+pixel,hit.y));

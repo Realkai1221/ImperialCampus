@@ -107,7 +107,7 @@ export function prepareCampus(data) {
   const targets = {
     'City & Guilds Building': [121.9, -84.1],
     'Royal School of Mines': [83.1, -171.7],
-    'Abdus Salam Library': [-61.4, 1.4],
+    'Abdus Salam Library': [-67.903, -3.641],
     'Imperial College Main Entrance': [174.6, -82.3],
     'Imperial College Business School': [174.2, -101.6],
   };

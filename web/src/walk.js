@@ -80,6 +80,36 @@ export const sherfieldEntranceRoute = [
   [-73.60,-23.69,-74.3,-30,.086,null,1.09],
 ];
 
+// Start at Sherfield's south doors. The two short paths on either side
+// of the library meet in the glazed bay. Take the inner door to the desk,
+// then turn back through the same opening and leave by the south doors.
+export const libraryRoute=[
+  [-73.36,-21.75,-72.72,-16.59,.035,'library-walk',1.28],
+  [-72.72,-16.59,-69.27,-16.95,.061,null,1.19],
+  [-69.27,-16.95,-67.1,-12.86,.048,null,1.23],
+  [-68.22,-12.83,-67.7,-2.06,.25,'library-approach',1.49],
+  [-68.42,-7.81,-67.708,-2.063,.204,null,1.18],
+  [-67.903,-3.641,-67.191,2.115,.041,'library-north',1.15],
+  [-67.708,-2.063,-66.7,6.293,.018,null,1.25],
+  [-67.191,2.115,-73.6,2.91,.034,'library-lobby',1.1],
+  [-69.176,2.36,-73.7,2.92,.018,null,1.13],
+  [-70.704,2.55,-73.32,1.29,.025,'library-welcome',.70],
+  [-69.176,2.36,-70.5,4.15,.018,null,.72],
+  [-67.191,2.115,-66.67,6.3,.051,null,1.18],
+  [-66.673,6.293,-65.96,12.04,.037,'library-exit',1.29],
+  [-66.33,9.062,-64.31,25,.074],
+  [-65.962,12.039,-64.8,23,.105,'library-garden',1.63],
+  [-65.17,18.45,-67.23,24.6,.1],
+  [-64.31,25.8,-63.2,35.5,.113],
+  [-63.2,35.5,-60.8,50,.126,'library-crossing',1.75],
+  [-62.4,43.3,-61.25,50.3,.047,null,1.72],
+  [-61.3,50.3,-75.9,42.6,.23,'library-corner',1.42],
+  [-67.4,51,-77.4,42,.217],
+  [-77,52,-83.19,43.25,.286,'library-road',1.85],
+  [-87.45,53.12,-86.46,43.7,.396],
+  [-92.1,53.72,-73.43,42.31,.294,null,1.42],
+];
+
 // Sightlines follow the changing shop fronts. Keep the centre of the
 // walkway clear through the projecting signs and across the glazed bridge.
 export const sherfieldRoute = [
@@ -263,6 +293,16 @@ export const gateRoute=[
 ];
 
 const sections={
+  'library-walk':['Leaving Sherfield','Step out under the canopy. Turn left past the blue banner and right beside the library café.'],
+  'library-approach':['Abdus Salam Library','Follow the café windows to the north doors. Look up at the three tiers of glass fins.'],
+  'library-north':['North entrance','Enter the glass vestibule below the blue sign. Look through to the doors on the opposite side.'],
+  'library-lobby':['Library vestibule','Turn right through the inner doors for the welcome desk. Queen’s Lawn is behind you.'],
+  'library-welcome':['Welcome desk','The reader gates are to the left of the desk. Return to the glass lobby and turn right for the south exit.'],
+  'library-exit':['South exit','Leave by the opposite doors. Follow the windows with the raised garden on your left.'],
+  'library-garden':['Library garden path','Continue past the study rooms. Watch the reflection of Queen’s Tower move across the glass.'],
+  'library-crossing':['Queen’s Lawn crossing','Follow the end of the planting bed to the zebra crossing opposite the Chemistry steps.'],
+  'library-corner':['Imperial College Road','Turn west along the road and look up at the narrow windows cut into the concrete.'],
+  'library-road':['Library south wing','Look back along the two glazed storeys. At street level the reading rooms face the silver birches.'],
   'beit-walk':['Prince Consort Road','Follow the stone arches and round windows to the black iron fanlight.'],
   'beit-gateway':['Beit Hall','Look up at the carved keystone, then pass between the open gates.'],
   'beit-vault':['Under the arch','Three pale vaults cross the passage. The bronze memorial is on the right.'],
@@ -357,6 +397,7 @@ function compile(title,points,pace){
   return {title,length,route};
 }
 const walks=new Map([
+  ['library-walk',compile('Sherfield to Imperial College Road',libraryRoute,2.08)],
   ['beit-walk',compile('Beit Hall to the Union',beitRoute,2.18)],
   ['sherfield-entrance-walk',compile('Dangoor Plaza to Sherfield',sherfieldEntranceRoute,2.36)],
   ['entrance-walk',compile('Walk to Queen’s Lawn',walkRoute)],

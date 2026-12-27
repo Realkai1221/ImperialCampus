@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Walk from Sherfield through the Abdus Salam Library to Imperial College Road](library.md). Compare the entrance from both sides, follow the garden path past the study windows and look back from across the road.
+
 [Walk through Beit Hall and enter Sherfield](beit-sherfield.md). Compare Beit’s entrance arch, west residence, quad and Union terrace, then follow the turn into Sherfield beside the library café. The two raised entrances are on the existing Walkway route.
 
 [Follow Queen’s Gate from Blackett to Imperial College Road](queens-gate.md). The 15 comparisons cover the cycle court, the Huxley entrance, the stucco terraces opposite, the recessed garden at Alexandra Court and the two-stage crossing.
@@ -35,6 +37,7 @@ No material from these games was imported. The photographs and panoramas below w
 | Area | Features checked |
 | --- | --- |
 | [Queen’s Tower](https://commons.wikimedia.org/wiki/Category:Queen%27s_Tower,_Imperial_College_London) and [north entrance detail](https://commons.wikimedia.org/wiki/File:Imperial_Lion_-_geograph.org.uk_-_8347988.jpg) | The low red brick panels, inset double doors, two shrubs, steps and outward-looking stone lions. The upper windows and stone carving are simplified. The [gallery](https://imperial-simulator.pages.dev/#tower-gallery) uses the same walkable floor as the lift. |
+| [Abdus Salam Library](library.md) | North and south doors, welcome desk, curved glass screen, garden and the south wing |
 | [Queen’s Lawn and Dangoor Plaza](lawn.md) | Library entrance, stepped north wing and Sherfield curtain wall |
 | [Exhibition Road](exhibition.md) | Main Entrance, Business School, atrium, canopy, lecture theatre and steps |
 | [Royal School of Mines](mines.md) | Prince Consort Road frontage, arched recess, inscriptions and paired memorials |

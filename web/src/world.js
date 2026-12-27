@@ -1519,7 +1519,7 @@ export class World {
   // Weather is centred on the camera, including while replaying a walk.
   sheltered({x,y,z}) {
     if (this.beitPassageContains?.(x,y,z) || this.beitShelterContains?.(x,y,z)) return true;
-    if (y<3.5 && this.sherfieldEntranceContains?.(x,z)) return true;
+    if (y<3.5 && (this.sherfieldEntranceContains?.(x,z) || this.libraryEntranceContains?.(x,z))) return true;
     if (this.huxleyHeight?.(x,z)!=null && y<7) return true;
     if (y>=3.5 && y<7 && this.sherfieldHeight?.(x,z)!=null) return true;
     if (this.foyerHeight?.(x,z)!=null && y<10) return true;
@@ -1647,6 +1647,7 @@ export class World {
   placeAt(x, z, y=this.surfaceAt(x,z)) {
     if (this.beitPassageContains?.(x,y,z)) return 'Beit Hall';
     if (y<3.5 && this.sherfieldEntranceContains?.(x,z)) return 'Sherfield Building';
+    if (y<3.5 && this.libraryEntranceContains?.(x,z)) return 'Abdus Salam Library';
     const huxley=this.huxleyHeight?.(x,z);
     if (huxley!=null && Math.abs(y-huxley)<2.5) return 'Huxley Building';
     const walkway=this.sherfieldHeight?.(x,z);

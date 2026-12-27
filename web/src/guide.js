@@ -7,7 +7,7 @@ export const places = [
   ['queens-tower', 'Queen’s Tower', 'Queen’s Lawn', -53, 36, .4, .4, .52,
     'Follow the red bands up the stone shaft to the belfry and newly restored copper dome. Walk to the base and press E to visit the gallery.'],
   ['library', 'Abdus Salam Library', 'Queen’s Lawn', -42, 19, -65, 1.8, .21,
-    'The teal screens wrap the low, curved entrance. Look above them for the taller reading rooms behind.'],
+    'The glass fins curve around both corners. Follow the path to the right of the blue sign for the main doors.'],
   ['sherfield', 'Sherfield Building', 'Dangoor Plaza', -32, 14, -31, -24, .17,
     'Look along the row of columns beneath the windows, then follow the café tables towards the tower.'],
   ['sherfield-entrance-walk', 'Walk into Sherfield', 'Dangoor Plaza → Sherfield Building', 12,-24.85,-32,-17,.12,
@@ -22,6 +22,28 @@ export const places = [
     'The south-facing doors open onto a short lobby beneath the raised Walkway.'],
   ['sherfield-foyer', 'Sherfield foyer', 'Looking out towards the plaza', -73.88,-26,-73.36,-21.75,.023,
     'Go through the open doors and turn left to return to Dangoor Plaza.'],
+  ['library-walk', 'Walk past the library', 'Sherfield → Imperial College Road', -73.36,-21.75,-72.72,-16.59,.035,
+    'Leave Sherfield, step inside the Abdus Salam Library, then follow its garden path to Imperial College Road.'],
+  ['library-approach', 'Library Café', 'Approach from Sherfield', -68.22,-12.83,-67.7,-2.06,.25,
+    'The café windows lead to the north entrance on the short side of the rounded bay.'],
+  ['library-screen', 'Library glass screen', 'Queen’s Lawn', -56,16.16,-65.5,2.2,.32,
+    'Three rows of pale glass fins turn both corners. The curved glass below frames the path between the two entrances.'],
+  ['library-north', 'Library north doors', 'Main entrance', -68.42,-7.81,-67.708,-2.063,.204,
+    'Walk through the automatic doors and turn right for the welcome desk.'],
+  ['library-lobby', 'Library vestibule', 'Inside the glass entrance', -67.191,2.115,-73.6,2.91,.034,
+    'The inner doors lead to the reader gates and desk. The two outer doors connect the café and garden paths.'],
+  ['library-welcome', 'Library welcome desk', 'Ground floor', -70.49,2.52,-73.32,1.29,.025,
+    'Turn back through the glass doors to return to the lawn. The model ends at the desk and reader gates.'],
+  ['library-south', 'Library south doors', 'Garden side', -65.67,11.52,-66.9,6,.147,
+    'Look through the vestibule to the opposite entrance, or turn around to follow the garden wall to the road.'],
+  ['library-garden', 'Library garden path', 'West side of Queen’s Lawn', -65.17,18.45,-63,37,.048,
+    'The narrow drainage channel follows the brick wall. The long ground-floor windows are on your right.'],
+  ['library-crossing', 'Library crossing', 'End of the garden path', -63.2,35.5,-60.8,50,.126,
+    'The path reaches the zebra opposite Chemistry. Turn right onto Imperial College Road for the south wing.'],
+  ['library-corner', 'Library corner doors', 'Imperial College Road', -57.5,51.32,-76.06,41.5,.236,
+    'The dark doors beside the crossing are separate from the main entrance on Queen’s Lawn.'],
+  ['library-road', 'Library south wing', 'Imperial College Road', -90.6,54.3,-79,42,.372,
+    'Look above the birches for a deep band of concrete between the study windows and two glazed floors.'],
   ['dangoor-plaza', 'Dangoor Plaza', 'Queen’s Tower steps', -2.5, -25.5, -.5, -7.9, .17,
     'Two stone lions flank the steps to the tower. The covered way to Dalby Court is east of the plaza.'],
   ['tower-gallery', 'Tower gallery', 'Queen’s Tower · 66 m', -.27, -5.75, -27, -247, -.30,
@@ -248,7 +270,11 @@ const comparisons = {
   'faculty-ramp': [51.4990364,-0.1754581,230.5],
   'bessemer': [51.4991135,-0.1757232,23.4],
   'sherfield-walkway': [51.4989967,-0.1761111,260.5],
-  'library': [51.4981878,-0.1775439,306.8],
+  'library-north': [51.4983821,-0.1775741,202.7,-6,75],
+  'library-south': [51.498295,-0.1775582,354.42,-11,75],
+  'library-garden': [51.4981878,-0.1775439,170,1,75],
+  'library-crossing': [51.4980303,-0.1775092,170,1,75],
+  'library-corner': [51.4979011,-0.1779394,299.92,12.58,75],
   'sherfield': [51.4982451,-0.1773393,1.5],
   'queens-tower': [51.4980310,-0.1776611,56.3],
   'dangoor-plaza': [51.498577,-0.176878,173.5],
@@ -274,7 +300,15 @@ const bridgeGuide=['Huxley access guide','https://www.accessable.co.uk/imperial-
 const sherfieldGuide=['Sherfield access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/sherfield-building'];
 const passagePhoto=['Passage photo','https://commons.wikimedia.org/wiki/File:Beit_Quadrangle_through_Arch.jpg'];
 const quadView=(heading,pitch)=>['Google Street View',streetViewURL('beit-quad',heading,pitch)];
+const libraryGuide=['Library access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/abdus-salam-library'];
 const references=new Map([
+  ['library',['Google Street View',streetViewURL('sherfield',291,12)]],
+  ['library-walk',['Google Street View',streetViewURL('sherfield-entrance',204,7)]],
+  ['library-approach',['Google Street View',streetViewURL('sherfield-glass',167.87,-4)]],
+  ['library-screen',['Entrance photo','https://commons.wikimedia.org/wiki/File:Entrance_of_Abdus_Salam_Library.jpg']],
+  ['library-lobby',libraryGuide], ['library-welcome',libraryGuide],
+  ['library-exit',['Google Street View',streetViewURL('library-south',161.56,-7)]],
+  ['library-road',['Google Street View',streetViewURL('wolfson',19,38)]],
   ['walkway-west',['West door photos','https://www.imperial.ac.uk/media/imperial-college/faculty-of-engineering/bioengineering/public/Directions-to-Service-Point-Print-room.pdf']],
   ['walkway-east',sherfieldGuide],
   ['sherfield-doors',sherfieldGuide], ['sherfield-foyer',sherfieldGuide],
@@ -289,7 +323,7 @@ const references=new Map([
   ['huxley-bridge',bridgeGuide], ['huxley-stairs',bridgeGuide], ['huxley-reception',bridgeGuide],
 ]);
 const starts=new Map([
-  ['beit-walk','beit-east'], ['sherfield-entrance-walk','plaza-east'],
+  ['library-walk','sherfield-entrance'], ['beit-walk','beit-east'], ['sherfield-entrance-walk','plaza-east'],
   ['gate-walk','gate-walk'],['consort-walk','consort-walk'],['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
 function showReference(id) {
   const link=get('guide-reference');

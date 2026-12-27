@@ -196,7 +196,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=69);
+  assert.ok(points.size>=73);
   for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
@@ -307,8 +307,9 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['library-walk',libraryRoute,10],
   ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,10],
   ['beit-walk',beitRoute,8], ['sherfield-entrance-walk',sherfieldEntranceRoute,6],
   ['road-walk',roadRoute,14], ['consort-walk',consortRoute,16], ['gate-walk',gateRoute,15],
@@ -339,6 +340,17 @@ test('the three Sherfield approaches lead to the right floor',()=>{
     assert.equal(world.placeAt(x,z,lobby.y),'Sherfield Building');
     assert.ok(world.sheltered({x,y:lobby.y+1.72,z}));
   }
+});
+
+test('the two library stops land indoors, with the race finish outside the north doors',()=>{
+  for(const id of ['library-lobby','library-welcome']) {
+    const {x,y,z}=at(id);
+    assert.equal(world.placeAt(x,z,y),'Abdus Salam Library');
+    assert.ok(world.sheltered({x,y:y+1.72,z}));
+  }
+  const {x,z}=data.dash.find(t=>t.n==='Abdus Salam Library');
+  assert.ok(Math.hypot(x+67.708,z+2.063)<1.65);
+  assert.ok(!world.libraryEntranceContains(x,z));
 });
 
 for(const [id,route,count] of walks) {
@@ -378,7 +390,8 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    for(let distance=walk.length;distance>=0;distance-=.25) {
+    const interval=id==='library-walk' ? .05 : .25;
+    for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);
       player.update(1/60,stand,0);

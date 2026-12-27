@@ -1,5 +1,8 @@
 // The two façades meeting at the west end of Dangoor Plaza. Dimensions and sources in docs/lawn.md.
 import * as THREE from 'three';
+import { buildLibraryScreen } from './libraryScreen.js';
+import { LIBRARY_GLASS } from './libraryWings.js';
+import { buildLibraryEntrance, libraryArtwork, prepareLibraryEntrance } from './libraryEntrance.js';
 import { BOX, BuildingBuilder, mergeParts, part, rgb } from './geom.js';
 import {
   buildSherfieldEntrance, prepareSherfieldEntrance, entranceArtwork, entrancePanel, entrancePaving,
@@ -14,7 +17,7 @@ const atGround = (data, name) => data.buildings.find(b => !b.m && data.facades?.
 
 // The rounded vestibule is part of the mapped outline, but only three screens high.
 // Behind it the upper north wing steps back by about 6 m in the laser scan.
-// Keep the rounded bay solid, cutting back only the corner under the Sherfield canopy.
+// Cut the Sherfield porch first, then the two doors in the same ground outline.
 export function prepareLawn(data) {
   const b = atGround(data, LIBRARY);
   if (!b) return;
@@ -23,6 +26,7 @@ export function prepareLawn(data) {
   if (i < 0 || r[i + 16] !== -68.4 || r[i + 17] !== 7) return;
   if (r[i - 2] !== -72 || r[i - 1] !== -19.7) return;
   prepareSherfieldEntrance(data, b, atGround(data, SHERFIELD));
+  prepareLibraryEntrance(data, b);
   b.r = [r.slice(0, i - 2).concat([-78.2, -18.94, -74.9, 7.8], r.slice(i + 16)), ...b.r.slice(1)];
 }
 
@@ -38,7 +42,11 @@ function lettering() {
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = '#234eaa'; ctx.fillRect(0, 0, 1024, 128);
-  line(LIBRARY, 512, 87, 65, '#ffffff');
+  // The long blue panel uses lighter, narrower lettering than the
+  // painted capitals on the neighbouring Sherfield canopy.
+  ctx.fillStyle='#ffffff';
+  ctx.font='400 62px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText(LIBRARY,512,86,514);
   ctx.fillStyle = DARK; ctx.fillRect(0, 128, 1024, 128);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
   line('SHERFIELD  BUILDING', 512, 212, 55, '#ffffff');
@@ -58,28 +66,78 @@ function lettering() {
   }
   entranceArtwork(ctx);
   entrancePaving(ctx);
+  libraryArtwork(ctx);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   return new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff });
 }
 
-// Speckles in the exposed aggregate are fixed to the panels and mipmapped at distance.
-function concrete() {
-  let seed = 4157;
-  const pixels = new Uint8Array(128 * 128 * 4);
-  for (let i = 0; i < pixels.length; i += 4) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const tone = 142 + (seed >>> 25) * 0.88;
-    pixels.set([tone, tone, tone, 255], i);
+// Rough exposed aggregate, shared by both library wings and the Imperial
+// College Road return. Small pieces of flint and chalk sit in a warm matrix.
+// Build once at load time. A mip chain merges the grains at walking distance.
+export function concrete() {
+  const n=256, pixels=new Uint8Array(n*n*4);
+  let seed=4157;
+  function rand() {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
   }
-  const map = new THREE.DataTexture(pixels, 128, 128);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.generateMipmaps = true;
-  map.needsUpdate = true;
-  return new THREE.MeshLambertMaterial({ map, vertexColors: true });
+  function grain(x,y,r,g,b) {
+    const k=((x&255)+(y&255)*n)*4;
+    pixels[k]=Math.min(255,r);
+    pixels[k+1]=Math.min(255,g);
+    pixels[k+2]=Math.min(255,b);
+    pixels[k+3]=255;
+  }
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
+    const v=137+90*rand();
+    grain(x,y,v,v,v-2);
+  }
+  for(let i=0;i<4300;i++) {
+    const x=Math.floor(rand()*n),y=Math.floor(rand()*n);
+    const w=1.15+rand()*2.46,h=.8+rand()*1.94, shear=rand()-.5;
+    const tone=rand()>.36 ? 189+59*rand() : 62+101*rand();
+    for(let j=-3;j<=3;j++) for(let k=-5;k<=5;k++) {
+      const r=((k+j*shear)/w)**2+(j/h)**2;
+      if(r>.85+rand()*.31) continue;
+      const lit=tone+18*j/h+17*(rand()-.5);
+      grain(x+k,y+j,lit+4,lit,lit-6);
+    }
+  }
+  const map=new THREE.DataTexture(pixels,n,n);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.magFilter=THREE.LinearFilter;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;
+  map.anisotropy=4;
+  map.needsUpdate=true;
+  const mat=new THREE.MeshLambertMaterial({map,vertexColors:true});
+  mat.customProgramCacheKey=()=> 'library-exposed-aggregate-v1';
+  mat.onBeforeCompile=shader=>{
+    const varying='varying vec3 vPanelMetres;\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      // The plans share the same 7 degree axis. Project the broad faces,
+      // thin returns and sloping caps at a common real-world grain size.
+      vec2 axis=vec2(.9925,-.1223);
+      vec2 plan=vec2(dot(position.xz,axis),dot(position.xz,vec2(-axis.y,axis.x)));
+      float along=abs(dot(normal.xz,axis))>.6 ? plan.y : plan.x;
+      vPanelMetres=vec3(along,abs(normal.y)>.6 ? plan.y : position.y,position.y);
+      vMapUv=vPanelMetres.xy/.864;
+    `);
+    shader.fragmentShader=varying+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 m=vPanelMetres.xy;
+      float h=vPanelMetres.z;
+      float stain=.48+.21*sin(m.x*18.1+.23*m.y)+.16*sin(m.x*4.63)+.115*cos(m.x*41.3+.018*m.y);
+      float wash=.054*sin(m.x*2.1+.13*m.y)+.024*sin(m.y*1.88+m.x*.96);
+      float foot=1.-smoothstep(-.55,.5+.39*stain,h);
+      float lip=1.-smoothstep(0.,.63,abs(h-3.36));
+      diffuseColor.rgb*=1.045+wash-.098*stain-.28*foot-.19*lip*stain;
+    `);
+  };
+  return mat;
 }
 
 // Local right, up, out coordinates measured from each elevation, as seen from the lawn.
@@ -121,137 +179,294 @@ function libraryWing(f, left, right, north, top, low) {
   const { box, glass, slab } = f;
   const mid = (left + right) / 2, width = right - left;
   const bays = north ? 13 : 18, step = width / bays;
-  const cap = north ? 13.4 : 14.0;
-  // The dark continuous ground storey and the narrow, recessed windows above.
-  box(DARK, mid, 1.9, 0.035, width, 4.2, 0.14);
-  glass(left, right, 0.28, 3.36, 0.12, bays);
-  glass(left, right, 4.83, cap - 1.05, 0.08, bays, '#1b252c');
-  slab('#ded6ca', mid, 4.42, 0.16, width, 1.07, 0.33);
-  slab('#e2dbd1', mid, cap - 0.54, 0.16, width, 1.06, 0.33);
-  if (north) glass(left, right, cap, 16.63, 0.08, bays);
-  for (let i = 0; i <= bays; i++) {
-    const u = left + i * step;
-    box(DARK, u, 1.83, 0.17, 0.105, 3.32, 0.13);
-    if (i === bays) continue;
-    const colour = ['#dbd4c6', '#e2dbcf', '#ddd4c4'][i % 3];
-    const end = i === 0 || i === bays - 1;
-    const cx = u + step * 0.5 + (i === 0 ? -0.08 : i === bays - 1 ? 0.08 : 0);
-    const faceWidth = step - (end ? 0.21 : 0.37);
-    const h = (cap - 6.06) / 2;
-    for (let j = 0; j < 2; j++) slab(colour, cx, 4.97 + h * (j + 0.5), 0.16, faceWidth, h - 0.025, 0.33);
-    if (north) slab('#766f67', cx, 14.99, 0.15, faceWidth, 3.15, 0.31);
-    if (!low) {
-      box('#faf1e1', u, 4.43, 0.332, 0.025, 1.04, 0.024);
-      box('#faf1e1', u, cap - 0.54, 0.332, 0.025, 1.04, 0.024);
-    }
-  }
-  for (const y of [5.34, 6.78, 8.48, 10.2, 11.8]) box(CHARCOAL, mid, y, 0.12, width, 0.069, 0.065);
-  if (north) slab('#756e68', mid, 15.94, 0.21, width, 1.28, 0.25);
-  // The southern wing has two levels of reflective glazing, the northern end only one exposed.
-  const glassBase = north ? 16.55 : cap;
-  const seam = glassBase + 2.68;
+  const cap = north ? 13.4 : 14, glassBase = north ? 16.55 : cap;
+  const bronze = '#382e2b', gasket = '#292829', alloy = '#a8ada9';
+  const band = (colour, h, v, height, depth) => box(colour, mid, h, v, width, height, depth);
+  // The northern ground-storey wall is hidden behind the low café and
+  // the lobby. The glazed wall along the planted walk is on the south.
   if (!north) {
-    glass(left, right, glassBase, seam, 0.16, bays);
-    box('#c3c8c9', mid, seam, 0.18, width, 0.39, 0.27);
+    band('#2e2927', 1.85, .03, 4.07, .14);
+    band(LIBRARY_GLASS, 1.831, .124, 3.033, .027);
+    band(bronze, 3.636, .136, .611, .205);
+    band('#201f1e', 3.32, .15, .072, .153);
+    band('#514941', .164, .13, .329, .14);
+    band('#897d6e', .337, .151, .037, .242);
+    // Two secondary closed doors interrupt the rhythm of the lights.
+    // Preserve the walkable route to the rounded entrance on the right.
+    for (let i = 0; i <= bays; i++) {
+      const u = left + step * i;
+      box(gasket, u, 1.835, .17, .064, 3.05, .098);
+      if (!low) box('#726865', u - .018, 1.819, .222, .011, 3.028, .015);
+      if (i !== 9 && i !== 12) continue;
+      const pair = i === 12, cx = u + (pair ? .5 : .09) * step;
+      const w = pair ? step - .075 : 1.113;
+      box(bronze, cx, 1.249, .176, w, 2.495, .137);
+      box('#a29b8f', cx, .083, .223, w, .128, .083);
+      box('#1c1d1d', cx, 2.496, .217, w + .093, .127, .096);
+      for (let k = 0; k < (pair ? 2 : 1); k++) {
+        const span = pair ? .5 * w : w, sign = k ? 1 : -1;
+        const x = pair ? cx + sign * .25 * w : cx;
+        box(LIBRARY_GLASS, x, pair ? 1.707 : 1.307, .253, span - .115, pair ? 1.274 : 2.069, .027);
+        if (pair) box('#4b433b', x, .601, .249, span - .121, .852, .036);
+        box('#a3a7a1', x, 1.073, .288, span - .13, .052, .045);
+        box('#bbbcb2', x - sign * (span / 2 - .081), 1.197, .304, .026, .49, .044);
+      }
+    }
   }
-  glass(left, right, north ? glassBase : seam + 0.16, top - 0.48, 0.165, bays);
+  // Narrow vertical slots recessed behind coarse, pale precast panels.
+  // Keep the glazing in two storeys so its reflected sky, transoms and
+  // light behind the sill are distinct in oblique views along the walk.
+  const foot = 4.96, head = cap - 1.06, rise = (head - foot) / 2;
+  slab('#d7cfc4', mid, 4.434, .172, width, 1.052, .346);
+  slab('#d9d2c8', mid, cap - .53, .172, width, 1.061, .346);
+  band('#878077', 3.93, .176, .062, .372);
+  band('#f4f0e6', 4.932, .342, .058, .071);
+  band('#989388', head + .039, .344, .061, .049);
+  band('#423d38', cap - .044, .322, .074, .096);
+  for (let j = 0; j < 2; j++) {
+    const y = foot + j * rise;
+    glass(left, right, y, y + rise, .098, bays, '#253841');
+    for (const k of [.23, .73]) band(gasket, y + rise * k, .132, .064, .062);
+  }
+  band('#494949', foot + rise, .134, .14, .066);
+  if (north) glass(left, right, cap, 15.41, .105, bays, '#394c58');
+  const tones = ['#d5cbbb', '#e1d8c6', '#dcd4c9', '#e0d9cb', '#d7d0c3'];
+  for (let i = 0; i < bays; i++) {
+    const leftEdge = left + i * step + (i ? .166 : -.031);
+    const rightEdge = left + (i + 1) * step - (i === bays - 1 ? -.031 : .166);
+    const x = (leftEdge + rightEdge) / 2, span = rightEdge - leftEdge;
+    for (let j = 0; j < 2; j++)
+      slab(tones[(3 * i + 2 * j + i % 3) % tones.length], x, foot + (j + .5) * rise,
+        .185, span, rise - .022, .36);
+    // Fine horizontal concrete joints and warm grey aluminium reveals.
+    box('#9b9488', x, foot + rise, .31, span, .023, .089);
+    if (i) {
+      const u = left + i * step;
+      for (const side of [-1, 1]) {
+        box('#393635', u + side * .152, (foot + head) / 2, .142, .045, 2 * rise, .126);
+      }
+      if (!low) {
+        box('#a1998e', u, 4.43, .346, .017, .97, .014);
+        box('#a9a295', u, cap - .55, .346, .015, .913, .014);
+      }
+    }
+    if (north) {
+      slab('#716c64', x, 14.411, .165, span, 1.983, .32);
+      if (!low && i) box('#454239', left + i * step, 14.755, .139, .356, .052, .052);
+    }
+  }
+  if (north) {
+    slab('#777269', mid, 15.991, .165, width, 1.199, .32);
+    band('#4d4e4e', 15.395, .313, .096, .11);
+  }
+  // The reading rooms have long horizontal curtain walls, two rows to
+  // the south and one on top of the darker slotted band to the north.
+  const seam = glassBase + 2.68, crown = top - .48;
+  const lastRow = north ? glassBase : seam + .12;
+  if (!north) {
+    glass(left, right, glassBase, seam, .142, bays, '#3a5261');
+    band('#9ea5a6', seam, .19, .31, .247);
+    band('#d6d9d8', seam + .121, .293, .066, .099);
+    band('#525962', seam - .146, .211, .044, .224);
+  }
+  glass(left, right, lastRow, crown, .142, bays, '#3a5261');
   for (let i = 0; i <= bays; i++) {
-    const u = left + i * step;
-    box(i % 2 ? '#3b4147' : ALLOY, u, (top + glassBase) / 2, 0.19, 0.05, top - glassBase, 0.09);
+    const u = left + i * step, h = crown - glassBase;
+    box('#42494e', u, glassBase + h / 2, .192, .071, h, .128);
+    if (!low) box(alloy, u, glassBase + h / 2, .269, .032, h, .033);
     if (north && i % 2 === 0) {
-      box(ALLOY, u, top + 0.55, -0.25, 0.08, 1.1, 0.09);
-      box(ALLOY, u, top + 1.05, -1.27, 0.08, 0.08, 2.1);
+      box(alloy, u, top + .55, -.25, .062, 1.1, .072);
+      box(alloy, u, top + 1.05, -1.27, .066, .063, 2.1);
     }
   }
-  if (north) box(ALLOY, mid, top + 1.05, -0.25, width, 0.09, 0.11);
-  box('#e2e4e3', mid, top - 0.22, 0.13, width, 0.55, 0.43);
-  box(ALLOY, mid, glassBase, 0.18, width, 0.09, 0.44);
+  if (north) {
+    band(alloy, top + 1.05, -.25, .068, .072);
+    if (!low) band('#797e81', top + .54, -.25, .044, .041);
+  }
+  band('#c9c9c6', top - .221, .135, .51, .432);
+  band('#686d6c', crown + .042, .311, .074, .084);
+  band('#e2e1da', top - .027, .266, .085, .261);
+  band(alloy, glassBase, .177, .123, .452);
+  band('#585d5b', glassBase + .087, .188, .054, .128);
 }
 
-function vestibule(batch, f, low) {
-  const { box, at, sign } = f;
-  box(DARK, 0, 1.85, -2.55, 8.1, 4.1, 4.95);
-  box('#263940', 0, 9.42, -2.74, 7.98, 11.12, 4.89);
-  // The blue name also appears on the north return, above the entry from the plaza.
-  const faces = [f];
-  for (const side of [-1, 1]) {
-    const p = at(side * 4.21, 0, -2.6);
-    faces.push(frame(batch, p.x, p.y, p.z, f.a + side * Math.PI / 2));
-  }
-  faces.forEach(({ box, sign, glass }, side) => {
-    const w = side ? 2.02 : 3.55, n = side ? 4 : 5;
-    box(DARK, 0, 3.43, -0.05, w * 2, 0.94, 0.26);
-    glass(-w, w, -0.16, 3.0, 0.045, n, '#162328');
-    box(DARK, 0, 0.095, 0.07, w * 2, 0.18, 0.095);
-    for (let i = 0; i <= n; i++) box('#212529', w * (2 * i / n - 1), 1.48, 0.085, 0.065, 3.03, 0.09);
-    if (side !== 1) sign(0, 0, 3.44, 0.093, 2 * w - 0.04, 0.86);
-    glass(-w, w, 3.9, 14.98, -0.18, n);
-    for (const h of [3.92, 7.6, 11.3, 15.0]) {
-      box('#474b4d', 0, h, 0.027, w * 2, 0.078, 0.52);
-      box('#acb8b7', 0, h - 0.14, -0.185, w * 2, 0.16, 0.11);
-    }
-    // Each pale glass blade has an exposed thin edge and a deeper, darker return.
-    const count = side ? 19 : 34;
-    for (let i = 0; i < count; i++) {
-      const u = w * (2 * (i + 0.5) / count - 1);
-      box('#96c2c0', u, 9.46, 0.052, 0.069, 11.1, 0.405, 0.095);
-      if (!low) box('#c2dfda', u + 0.019, 9.46, 0.255, 0.048, 11.08, 0.02);
-    }
-  });
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < 6; k++) {
-      const t = (k + 0.5) * Math.PI / 12, u = side * (3.55 + Math.sin(t) * 0.66), v = -0.63 + Math.cos(t) * 0.66;
-      box('#223438', u, 1.44, v, 0.21, 3.12, 0.16, side * t);
-      box(DARK, u, 3.43, v, 0.225, 0.94, 0.2, side * t);
-      box('#54797e', u, 9.43, v - 0.14, 0.23, 11.1, 0.19, side * t);
-      box('#a5cbca', u, 9.46, v, 0.091, 11.1, 0.4, side * t);
-    }
-  }
-  box('#536365', 0, 14.95, -2.5, 7.95, 0.12, 4.8);
-  for (const h of [3.95, 7.61, 11.31, 15.01]) box('#454d51', 0, h, 0.27, 7.22, 0.076, 0.032);
-  for (let i = 0; i < 3; i++) sign(2 + i, -2.83 + i * 2.83, 1.5, 0.061, 0.69, 0.94);
-  for (const side of [-1, 1]) {
-    const face = faces[side === 1 ? 2 : 1];
-    face.box('#21262b', 0, 2.45, 0.096, 2.09, 0.105, 0.105);
-    for (const d of [-1, 1]) face.box(ALLOY, d * 0.105, 1.14, 0.165, 0.032, 0.53, 0.048);
-  }
-}
-
-function forecourt(world, f) {
-  const { box, at } = f;
-  // Slatted seats along the glazed bay. Leave the two mapped side approaches clear.
+function forecourt(world, f, batch) {
+  const { box, slab, at } = f;
   const low = world.quality === 'low';
-  for (const u of [-4.05, -2.03, 0, 2.03, 4.05]) {
-    const p = at(u, 0, 2.73), h = world.surfaceAt(p.x, p.z) - p.y;
-    const seat = (x, y, z, sx, sy, sz) => box('#686568', x + u, y + h, z + 2.73, sx, sy, sz);
-    for (const s of [-0.86, 0.86]) {
-      seat(s, 0.48, -0.25, 0.066, 0.99, 0.063);
-      seat(s, 0.32, 0.22, 0.066, 0.68, 0.065);
-      seat(s, 0.67, 0, 0.071, 0.05, 0.6);
-    }
-    seat(0, 0.45, 0, 1.78, 0.08, 0.53);
-    seat(0, 0.96, -0.25, 1.77, 0.078, 0.072);
-    const count = low ? 9 : 17;
-    for (let k = 0; k < count; k++) seat((k + 0.5) * 1.66 / count - 0.83, 0.71, -0.24, 1.24 / count, 0.47, 0.04);
-  }
-  const shrubs = [], greens = ['#799348', '#587d47', '#536339', '#758345', '#386238'];
-  for (let i = 0; i < 28; i++) {
-    const u = -6.85 - i * 1.07;
-    for (const v of [-3.2, -2.28, -1.6]) {
-      const p = at(u + 0.31 * Math.sin(3 * i + v), 0, v);
-      const ground = world.surfaceAt(p.x, p.z);
-      const r = 0.61 + 0.17 * Math.cos(1.5 * i + v);
-      shrubs.push([p.x, ground + 0.37, p.z, r, greens[i % 5]]);
-      if (i % 3 === 0 && v === -3.2) {
-        for (let j = 0; j < 4; j++) shrubs.push([p.x, ground + 0.88 + j * 0.38, p.z,
-          0.68 - j * 0.092, i % 2 ? '#344c2f' : '#803f4c']);
+  const ground = (u, v) => {
+    const p = at(u, 0, v);
+    return world.surfaceAt(p.x, p.z) - p.y;
+  };
+  const obstruction = (u, v, w, d, h, top) => {
+    const corners = [[-1,-1], [1,-1], [1,1], [-1,1]].map(([i,j]) => {
+      const p = at(u + i*w/2, 0, v + j*d/2);
+      return [p.x,p.z];
+    });
+    const base = at(u,h,v).y;
+    world.addCollider(corners, base-.1, base+top);
+  };
+
+  // Weathered slats in dark frames, facing the lawn. The shoe on each
+  // upright meets the sloping paving, but each seat and rail stays level.
+  const timbers = ['#766760','#796d65','#665c56','#877a70','#706762'];
+  const cast = '#4c4b4d', edge = '#867f76', vSeat = 2.78;
+  for (let i = 0; i < 4; i++) {
+    const u = (i-1.5)*1.99, h = ground(u,vSeat)+.091;
+    const seat = (col,x,y,z,w,l,d) => box(col,u+x,h+y,vSeat+z,w,l,d);
+    for (const x of [-.845,.845]) {
+      for (const z of [-.243,.229]) {
+        const bottom = ground(u+x,vSeat+z)+.091-h, top = z < 0 ? .936 : .651;
+        seat(cast,x,(bottom+top)/2,z,.067,top-bottom+.022,.064);
+        seat('#302c29',x,bottom+.018,z,.092,.055,.093);
       }
-      if (!low && v === -1.6) for (let j = 0; j < 4; j++) {
-        const q = at(u + j * 0.21, 0, v + 0.5);
-        shrubs.push([q.x, ground + 0.55 + 0.2 * Math.sin(i + j), q.z, 0.13, i % 3 ? '#bbad6a' : '#d7d8a2']);
+      seat('#5d5751',x,.65,-.015,.083,.058,.594);
+      seat(edge,x,.681,-.015,.076,.018,.58);
+      seat(cast,x,.39,0,.065,.057,.52);
+    }
+    for (const y of [.477,.915]) seat(cast,0,y,-.246,1.77,.069,.066);
+    for (let k=0; k<6; k++)
+      seat(timbers[(i+k)%5],0,.439,k*.082-.173,1.76,.044,.074);
+    const count = low ? 10 : 17;
+    for (let k=0; k<count; k++)
+      seat(timbers[(i+3*k)%5],(k+.5)*1.6/count-.8,.698,-.243,1.17/count,.381,.036);
+    seat('#968676',0,.957,-.242,1.798,.041,.079);
+    obstruction(u,vSeat,1.78,.538,h,.974);
+  }
+  for (const u of [-4.368,4.368]) {
+    const h = ground(u,vSeat)+.091;
+    box('#444643',u,h+.466,vSeat,.48,.96,.475);
+    for (const s of [-1,1]) {
+      box('#262926',u,h+.813,vSeat+s*.24,.369,.141,.017);
+      box('#9e9e99',u,h+.731,vSeat+s*.244,.411,.024,.031);
+      if (!low) for (let k=-3;k<=3;k++) {
+        box(timbers[(k+3)%5],u+k*.066,h+.38,vSeat+s*.243,.058,.609,.026);
+        box(timbers[(3-k)%5],u+s*.247,h+.38,vSeat+k*.066,.026,.609,.058);
+      }
+    }
+    box('#a2a4a2',u,h+.935,vSeat,.525,.053,.525);
+    box('#717470',u,h+.977,vSeat,.42,.031,.434);
+    obstruction(u,vSeat,.51,.51,h,.996);
+  }
+
+  const shrubs = [];
+  const plant = (u,y,v,r,col) => {
+    const p = at(u,y,v);
+    shrubs.push([p.x,p.y,p.z,r,col]);
+  };
+  // A short return of planting at the road end. The former border sat
+  // on the mapped footpath, obscuring both the path and side doors.
+  const greens = ['#687b41','#496137','#43592e','#879048','#566f36'];
+  const end = ground(-33,-3.73);
+  box('#665c51',-32.29,end+.187,-3.776,7.12,.225,.632);
+  box('#453c2c',-32.29,end+.301,-3.78,7.04,.035,.55);
+  for (let i=0; i<5; i++) {
+    const u = -28.73-(i+.5)*1.424;
+    slab(i%3 ? '#ada59a' : '#bcb5aa',u,end+.205,-3.47,1.415,.269,.101);
+    box('#d2c9b9',u,end+.342,-3.465,1.414,.034,.132);
+  }
+  for (const u of [-28.78,-35.8]) slab('#b7b1a8',u,end+.209,-3.769,.098,.28,.644);
+  for (let i=0; i<12; i++) {
+    const u = -29.05-i*.578;
+    plant(u,end+.503+.046*Math.sin(2*i),-3.744+.05*Math.cos(i),.368+.058*Math.cos(i*2.15),greens[i%5]);
+    if (i%5===2) for (let j=0; j<4; j++)
+      plant(u,end+.844+j*.252,-3.799,.354-.046*j,i===2 ? '#733f3c' : '#2e4e2c');
+  }
+  obstruction(-32.29,-3.76,7.12,.69,end,1.05);
+
+  // The east retaining wall runs from (-63.1,10.1) to (-60,37.7). Its
+  // bearings differ slightly from the building. Use a single level datum
+  // for the coping, exposing fewer brick courses where the lawn rises.
+  const run = 27.77, skew = -Math.atan2(.315,run);
+  const head = ground(-8.43,.518)+.607;
+  const vAt = d => .518-.315*d/run;
+  const wall = (col,h,v,t,w) => box(col,-8.43-run/2,head+h,vAt(run/2)+v,run,t,w,skew);
+  wall('#786e62',-.386,.812,.64,1.614);
+  wall('#3c3325',-.105,.821,.086,1.401);
+  wall('#55443b',-.099,.068,.068,.204);
+  wall('#736254',-.121,1.565,.122,.128);
+  // Individual brick faces and arching blades use one set of triangles
+  // in the existing solid batch, avoiding hundreds of hidden cube faces.
+  const positions = [], colours = [];
+  function face(col,...pts) {
+    const c=rgb(col);
+    for (const p of pts) {
+      positions.push(p.x,p.y,p.z);
+      colours.push(...c);
+    }
+  }
+  const clay = ['#58483e','#65554c','#594b42','#4e433e','#5f5148'];
+  function courses(point,length,count,rows,top) {
+    const pitch=length/count;
+    for (let j=0; j<rows; j++) {
+      const y=top-j*.074;
+      for (let k=0; k<count+j%2; k++) {
+        const d=(k-(j%2)*.5)*pitch, start=Math.max(d+.005,0), finish=Math.min(d+pitch-.005,length);
+        const a=point(start,y), b=point(finish,y), c=point(finish,y-.065), e=point(start,y-.065);
+        face(clay[(j*3+k*7+Math.floor(k/4))%5],a,e,c,a,c,b);
       }
     }
   }
+  courses((d,y)=>at(-8.43-d,head+y,vAt(d)-.003),run,low ? 62 : 124,7,-.13);
+  if (!low) courses((d,y)=>at(-36.2+d,head+y,vAt(run-d)+1.628),run,124,5,-.182);
+  courses((v,y)=>at(-8.36,head+y,2.15-v),1.69,8,7,-.064);
+  courses((v,y)=>at(-36.27,head+y,.15+v),1.69,8,7,-.064);
+  for (let i=0; i<42; i++) {
+    const d=(i+.5)*run/42;
+    box(i%3 ? '#806f61' : '#89776b',-8.43-d,head-.032,vAt(d)+.066,run/42-.009,.064,.273,skew);
+  }
+  for (const d of [0,run]) {
+    const u=-8.43-d, v=vAt(d);
+    box('#76695d',u,head-.354,v+.788,.126,.591,1.696);
+    box('#827365',u,head-.032,v+.788,.159,.064,1.696);
+  }
+  // At the north end the three plaza steps turn into the stone return.
+  const joint=ground(-8.43,.518)+.467;
+  slab('#a69f92',-8.53,joint-.269,2.762,.255,.465,1.21);
+  slab('#c7c0b4',-8.53,joint-.036,2.762,.303,.072,1.21);
+  const returnTop=at(-8.53,joint,2.762);
+  world.addPlatform({ x:returnTop.x,z:returnTop.z,a:-f.a,hu:.152,hv:.605,y:returnTop.y });
+  const boundary = [[0,-.042],[run,-.042],[run,1.619],[0,1.619]].map(([d,v])=>{
+    const p=at(-8.43-d,0,vAt(d)+v);
+    return [p.x,p.z];
+  });
+  const yBase=at(0,head,0).y;
+  world.addCollider(boundary,yBase-.7,yBase+.69);
+
+  function tussock(u,v,index) {
+    const n=low ? 13 : 29;
+    for (let k=0;k<n;k++) {
+      const a=index*7.19+k*2.4, c=Math.cos(a), s=Math.sin(a);
+      const reach=.32+.15*Math.sin(4.3*k+index);
+      const tip=.485+.161*Math.sin(a*3.41)+.081*Math.cos(index);
+      const root=at(u+.124*c,head-.068,v+.065*s);
+      const end=at(u+reach*c,head+tip,v+reach*s);
+      const w=low ? .03 : .015;
+      const bend=i=>at(u+.61*reach*c+i*s*w,head+tip*.73+.153,v+.61*reach*s-i*c*w);
+      const l=bend(-1), r=bend(1);
+      face(k%2 ? '#88833a' : '#969443',root,l,r,r,l,root);
+      face(k%3 ? '#c6b768' : '#d9ca8d',l,end,r,r,end,l);
+    }
+  }
+  for (let i=0; i<44; i++) {
+    const d=(i+.5)*run/44;
+    for (let j=0; j<2; j++) {
+      const u = -8.43-d+.076*Math.sin(2*i+j);
+      const v = vAt(d)+.32+j*.814+.104*Math.cos(i*2.26);
+      const r = .507+.09*Math.sin(3*i+j);
+      const tall = j===1 && i%7===3;
+      plant(u,head+.086+.075*Math.sin(i+j),v,r,greens[(Math.floor(i/4)+j)%5]);
+      if (tall) for (let k=0;k<3;k++)
+        plant(u,head+.331+.19*k,v,.394-.057*k,i%2 ? '#733f3c' : '#325337');
+      if (j===0 && i%4===0) tussock(u,v+.015,i);
+      else if (!low && j===0) for(let k=0; k<2; k++)
+        plant(u+.167*k,head+.31+.062*Math.sin(i*k),v-.177,.116,i%4===3 ? '#b6aa88' : '#92a454');
+    }
+  }
+  const faces=new THREE.BufferGeometry();
+  faces.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  faces.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+  faces.computeVertexNormals();
+  batch.solid.push(faces);
   world.addShrubs(shrubs);
 }
 
@@ -321,15 +536,16 @@ export function buildLawn(world, data) {
   const low = world.quality === 'low';
   const base = world.surfaceAt(-64.45, 1.8), top = (b.b || 0) + b.h - base;
   const bay = frame(batch, -64.65, base, 1.8, 1.694);
+  buildLibraryEntrance(world, batch, bay, low, group, frame);
   const wing = (x, z, dx, dz, north) => {
     const f = frame(batch, x, base, z, Math.atan2(-dz, dx));
     libraryWing(f, 0, Math.hypot(dx, dz), north, top, low);
   };
   wing(-64.4, 41, -4, -34, false);
   wing(-74.9, 7.8, -3.3, -26.74, true);
-  vestibule(batch, bay, low);
+  buildLibraryScreen(group, batch, bay, frame, low);
   const finish = buildSherfieldEntrance(world, batch, frame, bay);
-  forecourt(world, bay);
+  forecourt(world, bay, batch);
   sherfield(batch, world, sh);
   const add = (name, geometry, material, cast) => {
     const mesh = new THREE.Mesh(geometry, material);

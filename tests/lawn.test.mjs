@@ -40,13 +40,14 @@ function sample(quality) {
 }
 const high = sample('high'), low = sample('low');
 
-test('the upper library wing steps back, the bay stays solid and the porch opens at ground level', () => {
+test('the upper library wing steps back, the bay opens at ground level and the upper projection stays solid', () => {
   const prepared = structuredClone(lib.r);
   prepareLawn(data);
   assert.deepEqual(prepared, lib.r);
   assert.deepEqual(collider.p, original[0]);
   const lower = data.colliders.find(c => c.p[0] === original[0][0] && c.p[1] === original[0][1] && c.b < 0);
-  assert.ok(pointInRing(-66, 2, ringOf(lower.p)));
+  assert.ok(!pointInRing(-66, 2, ringOf(lower.p)));
+  assert.ok(pointInRing(-66, 2, ringOf(collider.p)));
   assert.ok(!pointInRing(-72.72, -16.59, ringOf(lower.p)));
   assert.ok(pointInRing(-72.72, -16.59, ringOf(collider.p)));
   assert.ok(!pointInRing(-66, 2, ringOf(lib.r[0])));
@@ -78,9 +79,9 @@ test('the library sign faces the lawn and the new glazing is visible from the pl
 test('low quality uses fewer triangles, signs and colonnade respond to dusk', () => {
   const tris = scene => scene.children.reduce((n, mesh) => n + mesh.geometry.attributes.position.count / 3, 0);
   assert.ok(tris(low.group) < tris(high.group));
-  assert.ok(tris(high.group) < 18000);
+  assert.ok(tris(high.group) < 38000);
   for (const { group, world } of [low, high]) {
-    assert.ok(group.children.length <= 5);
+    assert.ok(group.children.length <= 7);
     for (const mesh of group.children) {
       const count = mesh.geometry.attributes.position.count;
       for (const attribute of Object.values(mesh.geometry.attributes)) {
@@ -163,6 +164,26 @@ test('walk from both plaza paths, turn right into the foyer and walk back betwee
     assert.ok(world.sheltered({ x, z, y: 0.98 }));
   }
   assert.ok(world.solidAt(-73.36, -21.75, 3.1));
-  assert.ok(world.solidAt(-66, 2, 0.98));
+  assert.ok(!world.solidAt(-66, 2, 0.98));
+  assert.ok(world.solidAt(-66, 2, 3.1));
   assert.ok(world.solidAt(-74.2, -28.65, 0.98));
+});
+
+test('the three glass tiers turn both corners, with open gaps over the recessed glazing', () => {
+  const a = 1.694, c = Math.cos(a), s = Math.sin(a);
+  const point = (u, y, v) => [-64.65 + u*c + v*s, h+y, 1.8 - u*s + v*c];
+  for (const {ray,group} of [high,low]) {
+    const fins = group.getObjectByName('Abdus Salam Library · glass fins');
+    const stone = group.getObjectByName('Aggregate panels');
+    assert.notEqual(fins.material.customProgramCacheKey(), stone.material.customProgramCacheKey());
+    for (const y of [5.7,9.4,13.2]) {
+      const hit = u => ray(point(u,y,2),[-s,0,-c]);
+      assert.equal(hit(3.55/32).object.name, fins.name);
+      assert.ok(hit(0).distance - hit(3.55/32).distance > .35);
+      for (const side of [-1,1]) {
+        const start = point(6*side,y,-.66-3.918/36);
+        assert.equal(ray(start,[-c*side,0,s*side]).object.name, fins.name);
+      }
+    }
+  }
 });

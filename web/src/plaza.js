@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {BOX, CYL, FlatBuilder, SURF, mergeParts, part, rgb} from './geom.js';
 import {masonryMaterial} from './queenstower.js';
+import {librarySteps,paveLibrary,shadeLibrarySeats} from './libraryPaths.js';
 
 export function preparePlaza(data) {
   const plaza=data.areas?.find(a=>a.r[0][0]===12.9 && a.r[0][1]===-13.4);
@@ -28,10 +29,8 @@ function frame(x,z,a) {
   return (u,v)=>[x+c*u-s*v,z+s*u+c*v];
 }
 const angle=-Math.atan2(4.6,38.6);
-const north=frame(-57.75,-12.15,angle), west=frame(-62.75,-5.35,angle+Math.PI/2);
+const north=frame(-57.75,-12.15,angle);
 const pathAngle=Math.atan2(51.1,69), path=frame(-61,-9.2,pathAngle);
-const westStart=west(26.7,0);
-const westSteps=frame(...westStart,angle-Math.PI/2);
 const top=-.185;
 const wood=['#876348','#76533c','#694830','#8a654e','#745137'];
 
@@ -73,8 +72,7 @@ export function buildPlaza(world) {
   }
   // The path widens into a level forecourt outside the library. Its banding
   // changes direction at the ramp. White edges run all the way to the road.
-  flags(west,-3,-1.8,32.4,4.6,'#b0aaa1');
-  flags(west,-3,-.87,32.4,.26,'#928e87');
+  paveLibrary(world,paving);
   flags(path,-5,-1.84,72.5,3.68,'#c8c5bc');
   flags(path,-5,-1.39,72.5,2.78,'#929295',SURF.mosaic);
   for(const sign of [-1,1]) flags(path,-4,sign*1.39-.025,71.5,.05,'#686968',SURF.plain);
@@ -86,12 +84,12 @@ export function buildPlaza(world) {
     const [x,z]=at(u,v);
     arr.push(part(BOX,col,{x,y,z,ry:-a,sx,sy,sz,...rotation}));
   }
-  function terrace(at,a,length) {
+  function terrace(at,a,length,landing=1.84) {
     const slabAt=(...args)=>slab(stone,at,a,...args);
     // Recessed risers with projecting pale treads. The invisible platforms
     // share the edges of the visible caps, including the wide bench landing.
     for(let i=0;i<3;i++) {
-      const y=top-(2-i)*.14, depth=i===2?1.84:.415, v=i*.415+depth/2;
+      const y=top-(2-i)*.14, depth=i===2?landing:.415, v=i*.415+depth/2;
       const [x,z]=at(length/2,v);
       slabAt('#aca597',length/2,y-.36,v+.018,length,.635,depth-.02);
       slabAt('#827e76',length/2,y-.062,v,length,.034,depth-.009);
@@ -105,10 +103,9 @@ export function buildPlaza(world) {
       world.addPlatform({x,z,a,hu:length/2,hv:depth/2+.002,y});
     }
     slabAt('#8e897f',length/2,top+.001,1.03,length,.003,.042);
-
   }
   terrace(north,angle,43.8);
-  terrace(westSteps,angle-Math.PI/2,26.7);
+  terrace(librarySteps.at,librarySteps.angle,librarySteps.length,librarySteps.landing);
   // On the library side the ramp crosses a natural change in level. Low
   // limestone kerbs sink into the ground as it rises. Recess the marker lamps.
   for(const sign of [-1,1]) {
@@ -130,10 +127,31 @@ export function buildPlaza(world) {
   // the low-power renderer, where real-time sun shadows are switched off.
   const shade=new THREE.PlaneGeometry(1,1,12,6).toNonIndexed();
   const shadows=[];
-  function contact(at,u,v,a,w,d) {
+  function contact(at,u,v,a,w,d,draped=false) {
     const [x,z]=at(u,v);
-    shadows.push(part(shade,'#221806',{x,y:top+.006,z,rx:-Math.PI/2,rz:-a,sx:w,sy:d}));
+    const patch=part(shade,'#221806',{x,y:top+.006,z,rx:-Math.PI/2,rz:-a,sx:w,sy:d});
+    if(draped) {
+      const p=patch.attributes.position;
+      for(let i=0;i<p.count;i++)p.setY(i,world.heightAt(p.getX(i),p.getZ(i))+.097);
+    }
+    shadows.push(patch);
   }
+  shadeLibrarySeats(contact);
+
+  // Cast posts at the ends of the two stone bands framing the crossing.
+  const road=frame(0,42.75,-.117);
+  for(const u of [-62.77,-59.63]) {
+    const [x,z]=road(u,-9.75), ground=world.heightAt(x,z)+.091;
+    const post=(r1,r2,h,y,col)=>metal.push(part(CYL(r1,r2,h,12),col,{x,y:ground+y,z}));
+    post(.102,.117,.085,.025,'#343438');
+    post(.074,.09,.86,.5,'#26272a');
+    post(.081,.081,.09,.777,'#efd35a');
+    post(.093,.093,.033,.918,'#47474a');
+    post(.042,.087,.052,.959,'#242428');
+    contact(road,u,-9.75,0,.56,.56,true);
+    world.addCollider([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+.084*i,z+.084*j]),ground,ground+.985);
+  }
+
   function bench(at,a,u,side) {
     contact(at,u,1.69,a,2.8,1.06);
     for(const du of [-1.08,1.08]) for(const dv of [-.242,.242]) contact(at,u+du,1.69+dv,a,.36,.28);
@@ -154,8 +172,6 @@ export function buildPlaza(world) {
     world.addPlatform({x,z,a,hu:1.12,hv:.3,y:top+.477});
   }
   for(let i=0;i<12;i++) bench(north,angle,1.85+3.38*i,i<5?-1:1);
-  bench(westSteps,angle-Math.PI/2,20.5,-1);
-  bench(westSteps,angle-Math.PI/2,6.9,-1);
 
   // Timber-clad litter bins in gaps between seats. Both faces have a
   // pressed metal ring round the aperture. Keep the three treads clear.

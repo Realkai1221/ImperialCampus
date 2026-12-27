@@ -2,6 +2,7 @@
 // In plan, u increases east along Sherfield, v south along the library.
 // The lettering looks east. The entrance itself is round the corner, to the north.
 import { BOX, CYL, buildingUniforms, part } from './geom.js';
+import { LIBRARY_GLASS, libraryGlassShader } from './libraryWings.js';
 
 export const SHERFIELD_ANGLE = Math.atan2(17.4, 141.3);
 const c = Math.cos(SHERFIELD_ANGLE), s = Math.sin(SHERFIELD_ANGLE);
@@ -79,14 +80,32 @@ export const entrancePanel = id => panels[id];
 // From the library bay to the turn into the recess. The sill, return
 // glazing and window at the far end all meet the underside of the fascia.
 function cafe(front, side) {
-  const { box, glass } = front;
-  box(DARK, 5.57, 1.81, -7.79, 20.54, 4.14, 6.23);
+  const { box } = front;
+  // The two entrance paths pass into the centre of the old café block.
+  // Only the shallow closing wall and the roof continue behind the lobby.
+  const start = 4.21, end = 15.84, width = end - start, mid = start + width / 2;
+  box(DARK, 5.57, 1.81, -10.45, 20.54, 4.14, 0.94);
+  box(DARK, mid, 1.81, -7.79, width, 4.14, 6.23);
   box('#797976', 5.57, 3.86, -7.74, 20.54, 0.16, 6.36);
-  box(DARK, 9.99, 3.46, -4.55, 11.75, 0.96, 0.29);
-  glass(4.12, 15.86, 0.6, 3.03, -4.61, 7, '#2a3a40');
-  box(BLACK, 9.99, 0.31, -4.61, 11.75, 0.63, 0.23);
-  box('#69645c', 9.99, 0.63, -4.48, 11.75, 0.05, 0.14);
-  for (let i = 0; i <= 7; i++) box(DARK, 4.12 + i * 1.677, 1.52, -4.57, 0.075, 3.07, 0.13);
+  // Bronze lintel, narrow shadow line and angled cap over a deep plinth.
+  box('#392e2c', mid, 3.482, -4.55, width, 0.87, 0.29);
+  box('#81776d', mid, 3.926, -4.523, width, 0.04, 0.31);
+  box('#201d1c', mid, 3.042, -4.514, width, 0.08, 0.196);
+  box('#695e56', mid, 3.084, -4.401, width, 0.019, 0.026);
+  box('#312b29', mid, 0.33, -4.61, width, 0.69, 0.23);
+  box('#201e1d', mid, 0.124, -4.486, width, 0.162, 0.041);
+  box('#897d6e', mid, 0.68, -4.492, width, 0.043, 0.164);
+  box('#423936', mid, 0.717, -4.514, width, 0.034, 0.113);
+  box(LIBRARY_GLASS, mid, 1.861, -4.613, width, 2.4, 0.024);
+  for (let i = 0; i <= 7; i++) {
+    const u = start + i * width / 7;
+    box(BLACK, u, 1.86, -4.562, 0.056, 2.38, 0.123);
+    box('#695f58', u - 0.018, 1.86, -4.498, 0.012, 2.38, 0.015);
+    if (i && i < 7) {
+      box('#201f1d', u, 3.487, -4.398, 0.012, 0.792, 0.021);
+      box('#201f1d', u, 0.43, -4.49, 0.011, 0.449, 0.022);
+    }
+  }
   side.box(BLACK, 2.06, 0.29, -6.45, 4.27, 0.67, 0.19);
   side.glass(0, 4.2, 0.6, 3.05, -6.365, 3, '#2b3b43');
   for (let i = 0; i <= 3; i++) side.box(BLACK, i * 1.4, 1.83, -6.34, 0.081, 2.48, 0.12);
@@ -333,7 +352,7 @@ export function buildSherfieldEntrance(world, batch, frame, libraryBay) {
 // the view-dependent reflections share the existing solid draw call.
 function entranceFinish(material, level) {
   const mat = material.clone();
-  mat.customProgramCacheKey = () => 'sherfield-porch-v1';
+  mat.customProgramCacheKey = () => 'sherfield-porch-library-v2';
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, buildingUniforms, { porchLevel: { value: level } });
     const varying = 'varying vec3 vPorch;\n';
@@ -342,11 +361,17 @@ function entranceFinish(material, level) {
       vec2 p = position.xz + vec2(72.,19.7);
       vPorch = vec3(dot(p,vec2(.99250,-.12223)),position.y-porchLevel,dot(p,vec2(.12223,.99250)));
     `);
-    shader.fragmentShader = varying + 'uniform vec3 uSkyHorizon;\n' + shader.fragmentShader.replace(
+    shader.fragmentShader = varying + 'uniform vec3 uSkyHorizon;\n' + libraryGlassShader + shader.fragmentShader.replace(
       '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       vec2 uv = vPorch.xz;
       float h = vPorch.y;
-      if (h < 4.1 && uv.x > -4.48 && uv.x < 2.34 && uv.y > -8.2 && uv.y < 6.6) {
+      if (diffuseColor.b>.83 && diffuseColor.r+diffuseColor.g<.0001) {
+        vec3 V = normalize(vViewPosition);
+        vec3 R = inverseTransformDirection(reflect(-V,normal),viewMatrix);
+        float facing = clamp(abs(dot(V,normal)),.1,1.);
+        totalEmissiveRadiance = libraryPane(uv,h,R,facing);
+        diffuseColor.rgb = vec3(.015,.023,.026);
+      } else if (h < 4.1 && uv.x > -4.48 && uv.x < 2.34 && uv.y > -8.2 && uv.y < 6.6) {
         float lobby = 1.-smoothstep(-2.9,-1.9,uv.y);
         float light = smoothstep(-3.9,2.48,uv.x) * smoothstep(-2.65,.34,uv.y);
         vec2 lamps = vec2(abs(uv.x+1.)-mix(1.585,1.46,lobby),
