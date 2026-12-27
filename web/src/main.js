@@ -1,6 +1,6 @@
 // Imperial Simulator: boot, game states, HUD and the main loop.
 import * as THREE from 'three';
-import { CampusGuide, places, readView, landing } from './guide.js';
+import { CampusGuide, places, readView, landing, guideLanding } from './guide.js';
 import { campusRenderer } from './photography.js';
 import { World } from './world.js';
 import { prepareCampus, buildLandmarks } from './landmarks.js';
@@ -118,7 +118,12 @@ async function main() {
   const liveSeason = () => seasonFor(londonMonth());
   const world = new World(data, { quality: settings.quality, season: settings.season === 'live' ? liveSeason() : settings.season, terrain });
   scene.add(world.group);
-  scene.add(buildLandmarks(world, data));
+  const landmarks=buildLandmarks(world, data);
+  scene.add(landmarks);
+  // Keep the character, lighting and the active building. Inside rooms
+  // without an outside sight line, skip the rest of the campus entirely.
+  const interiors=world.interiors??[];
+  for(const {group} of interiors)scene.attach(group);
   setBar(0.9);
   await nextFrame();
 
@@ -134,7 +139,13 @@ async function main() {
     env.setupMaterials(scene);
     world.farShadowCamera = env.csm.lights[2].shadow.camera;
   }
-  const draw = campusRenderer(renderer, scene, camera, settings.quality);
+  const renderCampus = campusRenderer(renderer, scene, camera, settings.quality);
+  const draw=()=>{
+    const active=interiors.find(room=>room.enclosed(camera.position));
+    landmarks.visible=world.group.visible=!active;
+    for(const room of interiors)room.group.visible=!active||active===room;
+    renderCampus();
+  };
   const rig = new CameraRig(camera, world);
   const input = new Input(canvas);
   const mapImg = new MapImage(world);
@@ -201,13 +212,18 @@ async function main() {
   // ------------------------------------------------------------ states
   let state = 'title';
   let returnTo = 'title';
-  const big = new BigMap($('bigmap'), $('mapcanvas'), mapImg, (x, z) => {
-    const at = landing(world, x, z);
+  const big = new BigMap($('bigmap'), $('mapcanvas'), mapImg, (x, z, room) => {
+    const at = room?guideLanding(world,room):landing(world, x, z);
     if (!at) { closeMap(); toast('Try a spot on open ground'); return; }
     const {x:fx, z:fz, y} = at;
     dash.cancel();
     player.setRiding(false);
-    player.place(fx, fz, y);
+    if(room){
+      rig.first=true;
+      rig.yaw=Math.atan2(fx-room.tx,fz-room.tz);
+      rig.pitch=-room.pitch;
+    }
+    player.place(fx, fz, y,room?rig.yaw+Math.PI:player.yaw);
     closeMap();
     const where = world.placeAt(fx, fz, y);
     toast(where ? `Teleported to <b>${esc(where)}</b>` : 'Teleported');
@@ -238,9 +254,11 @@ async function main() {
   function openGuide(view) {
     if (state !== 'guide') guideReturn = state === 'title' ? 'title' : 'play';
     if (!view && guideReturn === 'play') {
-      const dist = p => p.id === 'tower-gallery' ? (onGallery() ? 0 : Infinity) : Math.hypot(p.x-player.pos.x,p.z-player.pos.z);
+      const level=mapImg.floorPlan?.floor(player.pos);
+      const dist = p => p.id === 'tower-gallery' ? (onGallery() ? 0 : Infinity)
+        : Math.hypot(p.x-player.pos.x,p.z-player.pos.z)+(level&&p.level!==level?24:0);
       const nearest = places.reduce((a,b)=>dist(a)<dist(b)?a:b);
-      view = {index:places.indexOf(nearest), aerial:state === 'map'};
+      view = {index:places.indexOf(nearest), aerial:state === 'map'&&!level};
     }
     guide.select(view?.index ?? guide.index, view?.aerial ?? false);
     setState('guide');
@@ -369,7 +387,7 @@ async function main() {
     if (state !== 'play') return;
     if (a === 'photo') { snapRequested = true; return; }
     if (a === 'act' || a === 'bike') {
-      if (a === 'act' && world.bessemerLift?.start(player,still)) return;
+      if (a === 'act' && (world.huxleyLift?.start(player,still) || world.bessemerLift?.start(player,still))) return;
       if (a === 'act' && nearTowerBase()) {
         player.setRiding(false);
         // land in the middle of the gallery's nearest side, clear of the corner turrets
@@ -547,14 +565,14 @@ async function main() {
       rig.look(dx, dy, settings.invert);
       const w = input.takeWheel();
       if (w) rig.zoom(w);
-      if (!world.bessemerLift?.update(player,dt)) player.update(dt, input, rig.yaw);
+      if (!world.huxleyLift?.update(player,dt) && !world.bessemerLift?.update(player,dt)) player.update(dt, input, rig.yaw);
       rig.update(player);
       const done = dash.update(dt, player, rig.yaw);
       if (done) {
         const onTime = done.time <= done.par;
         toast(`<b>${onTime ? 'Made it on time!' : 'Late for the lecture'}</b><small>${esc(done.name)} in ${fmt(done.time)} (par ${fmt(done.par)})${done.newBest ? ' · new personal best' : done.best ? ` · best ${fmt(done.best)}` : ''}</small>`, 5);
       }
-      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : world.bessemerLift?.prompt(player.pos) || '');
+      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : world.huxleyLift?.prompt(player.pos) || world.bessemerLift?.prompt(player.pos) || '');
     } else if (state === 'guide' || (state === 'time' && timeReturn === 'guide')) {
       focus = guide.update(camera, state === 'guide' ? dt : 0);
     } else if (state === 'title' || (state === 'time' && timeReturn === 'title')) {

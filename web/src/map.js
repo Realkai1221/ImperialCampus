@@ -1,5 +1,6 @@
 // A pre-drawn top-down map of the world, the round minimap and the full-screen map with teleport.
 import { ringOf, centroidOf, pointInRing } from './geom.js';
+import {huxleyMap,openPlan} from './huxleyMap.js';
 import { WALKWAY_DOOR, WALKWAY_ROUTE } from './dalby.js';
 
 // same order as AREA_KINDS in world.js
@@ -17,6 +18,7 @@ const MAP_LABELS = [
 export class MapImage {
   constructor(world) {
     const d = world.data;
+    this.floorPlan=huxleyMap(world);
     const [x0, z0, x1, z1] = d.bounds;
     const pad = 30;
     this.x0 = x0 - pad;
@@ -156,7 +158,8 @@ export class MiniMap {
 
   draw(player, camYaw, target, others = []) {
     const g = this.g, W = this.c.width, R = W / 2;
-    const k = R / (115 * this.img.s); // about 115 m from the centre to the edge
+    const plan=this.img.floorPlan,level=plan?.floor(player.pos);
+    const k = R / ((level ? 18 : 115) * this.img.s);
     const rot = this.northUp ? 0 : camYaw;
     g.save();
     g.clearRect(0, 0, W, W);
@@ -167,10 +170,23 @@ export class MiniMap {
     g.fillRect(0, 0, W, W);
     g.translate(R, R);
     g.rotate(rot);
-    g.scale(k, k);
-    const [px, pz] = this.img.toPx(player.pos.x, player.pos.z);
-    g.drawImage(this.img.canvas, -px, -pz);
+    if(level){
+      const [x,z]=plan.loc(player.pos);
+      g.rotate(-plan.angle);
+      g.scale(k*this.img.s,k*this.img.s);
+      g.translate(-x,-z);
+      plan.paint(g,level,1,true);
+    }else{
+      g.scale(k, k);
+      const [px, pz] = this.img.toPx(player.pos.x, player.pos.z);
+      g.drawImage(this.img.canvas, -px, -pz);
+    }
     g.restore();
+    if(level){
+      g.fillStyle='#133451';g.font='700 22px -apple-system,sans-serif';
+      g.textAlign='center';g.textBaseline='middle';
+      g.fillText('L'+level,R,R+R*.71);
+    }
     // other players online
     g.fillStyle = '#ffffff';
     g.strokeStyle = 'rgba(0, 30, 70, 0.8)';
@@ -240,9 +256,18 @@ export class BigMap {
     this.g = canvas.getContext('2d');
     this.img = img;
     this.toggle=overlay.querySelector('#map-scale');
-    this.toggle.onclick=()=>this.open(this.player,this.target,!this.zoom);
+    this.toggle.onclick=()=>this.open(this.player,this.target,this.level?true:!this.zoom,0);
+    if(img.floorPlan){
+      this.switchFloor=overlay.querySelector('#map-floor');
+      this.switchFloor.onclick=()=>this.open(this.player,this.target,true,this.level?5-this.level:img.floorPlan.floor(this.player.pos));
+    }
     canvas.addEventListener('click', (e) => {
       const r = canvas.getBoundingClientRect();
+      if(this.pickRoom){
+        const p=this.pickRoom((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+        if(p)onTeleport(p.x,p.z,p);
+        return;
+      }
       const px = this.left + ((e.clientX - r.left) / r.width) * this.width;
       const pz = this.top + ((e.clientY - r.top) / r.height) * this.height;
       const [x, z] = this.img.toWorld(px, pz);
@@ -250,10 +275,25 @@ export class BigMap {
     });
   }
 
-  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target))) {
+  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target)),level) {
     this.player=player;
     this.target=target;
     this.zoom=zoom;
+    this.pickRoom=null;
+    const here=this.img.floorPlan?.floor(player.pos);
+    this.level=level??(target?0:here);
+    if(this.switchFloor){
+      this.switchFloor.hidden=!here;
+      this.switchFloor.textContent=this.level?'Level '+(5-this.level):'Huxley';
+      this.overlay.classList.toggle('indoor',!!this.level);
+    }
+    if(this.level){
+      this.toggle.textContent='Campus map';
+      this.pickRoom=openPlan(this.c,this.img.floorPlan,this.level,player);
+      this.overlay.classList.remove('hidden');
+      return;
+    }
+    this.c.setAttribute?.('aria-label',zoom?'Campus map':'Wider map');
     this.toggle.textContent=zoom?'Wider map':'Campus map';
     const img=this.img;
     [this.left,this.top]=zoom?img.toPx(campus[0],campus[1]):[0,0];

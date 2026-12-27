@@ -75,7 +75,7 @@ test('Queen’s Gate pavement and the path into Huxley stay open after adding th
   try {buildHuxleyLink(world,4.07);}finally{delete globalThis.document;}
   const player=new Player(world,DEFAULT_LOOK);
   const pavement=[[-194.6,-139.3],[-188.3,-93.4],[-182.96,-41.65],[-181.7,-32.2],[-179.98,-17.3]];
-  const entry=[pavement[2],[-180.09,-42.01],[-178.3,-42.22],[-175.22,-42.6]];
+  const entry=[pavement[2],[-180.3534,-43.3123],[-178.9972,-43.4091],[-178.2171,-41.8027],[-176.7641,-41.9486],[-174.7291,-42.1966]];
   for(const path of [pavement,entry])for(const route of [path,[...path].reverse()]){
     const [x,z]=route[0];
     player.place(x,z,world.groundAt(x,z,1.05));

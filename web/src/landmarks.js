@@ -31,6 +31,7 @@ import { prepareWestRoad, buildWestRoad } from './westRoad.js';
 import { prepareImperialRoad, buildImperialRoad } from './imperialRoad.js';
 import { prepareChemistry, buildChemistry } from './chemistry.js';
 import { prepareSkempton, buildSkempton } from './skempton.js';
+import { prepareHuxley } from './huxleyPlan.js';
 import { prepareDalby, buildDecks } from './dalby.js';
 import { buildAlbert, prepareAlbert } from './albert.js';
 
@@ -99,6 +100,7 @@ export function prepareCampus(data) {
   prepareChemistry(data);
   prepareSkempton(data);
   prepareDalby(data);
+  prepareHuxley(data);
   prepareLawn(data);
   prepareImperialRoad(data);
   prepareWestRoad(data);

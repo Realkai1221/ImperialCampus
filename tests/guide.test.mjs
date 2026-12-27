@@ -200,7 +200,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=97);
+  assert.ok(points.size>=98);
   for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
@@ -311,8 +311,9 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['huxley-walk',huxleyRoute,10], ['concourse-walk',concourseRoute,10], ['computing-walk',computingRoute,10],
   ['faculty-walk',facultyRoute,7],
   ['eastside-walk',eastsideRoute,10],
   ['gardens-walk',gardensRoute,16],
@@ -436,7 +437,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    const interval=['concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);

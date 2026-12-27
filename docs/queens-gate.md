@@ -7,7 +7,7 @@
 ## Where to pause
 
 - At **48 m**, look back across the cycle court. The brick wall, glazed laboratory block and concrete grid belong to three different elevations.
-- At **102 m**, select **Walk here** to enter Huxley through the open blue door. The [Sherfield walk](west-walks.md) follows the indoor route in the other direction.
+- At **102 m**, select **Walk here** to [enter Huxley](huxleyLink.md) through either revolving drum or the blue side door. The [Sherfield walk](west-walks.md) follows the indoor route in the other direction.
 - At **156 m**, look between the gateposts towards the paired windows at the back of Alexandra Court. [Step back for a wider view](https://imperial-simulator.pages.dev/#alexandra-court) to see the two corner towers.
 - At **198 m**, the crossing is on your right. Continue ahead for the [Imperial College Road junction](https://imperial-simulator.pages.dev/#road-west).
 

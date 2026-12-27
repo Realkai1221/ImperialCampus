@@ -273,3 +273,12 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border: 1p
   .guide-eyebrow { font-size:9px; }
   .title .corner-credit { bottom:4px; }
 }
+
+#map-floor[hidden], #bigmap.indoor .map-help span { display:none; }
+#bigmap.indoor { align-content:center; }
+@media(max-width:355px){ #bigmap:has(#map-floor:not([hidden])) #map-guide { display:none; } }
+#bigmap.indoor #mapcanvas { cursor:pointer; }
+@media(max-width:520px){
+  #bigmap:has(#map-floor:not([hidden])) .map-help { gap:5px; flex-wrap:wrap; }
+  #bigmap:has(#map-floor:not([hidden])) .map-help .pill { padding:10px 8px; letter-spacing:.02em; }
+}

@@ -124,12 +124,72 @@ export const places = [
     'The path narrows beside the white brick wall. The blue rail switches sides at the end of Sherfield.'],
   ['huxley-bridge', 'Huxley bridge', 'Sherfield Walkway', -123.544,-39.767,-142.422,-37.614,.028,
     'Follow the rise above Wells Way. Look left through the railings, then turn right at the top of the ramp.'],
-  ['huxley-walkway','Huxley entrance','Walkway · Level 3',-146.259,-36.664,-146.669,-40.159,.065,
-    'Walk through the automatic doors. The stairs down to Queen’s Gate are on your left.'],
-  ['huxley-stairs', 'Huxley stairs', 'Level 3 → Level 2', -151.71, -42.31, -159, -41.41, -.28,
-    'Descend the two flights to the corridor leading towards Queen’s Gate.'],
-  ['huxley-reception', 'Huxley reception', 'Level 2', -164, -42, -181, -42.7, .015,
-    'Continue past the desk towards the exit beside the blue revolving doors.'],
+  ['huxley-walkway','Huxley entrance','Walkway · Level 3',-149.3416,-36.9822,-149.6231,-39.2911,0.046,
+    'Walk through the automatic doors. The stairs down to Queen’s Gate are on your left.',3],
+  ['huxley-stairs', 'Huxley stairs', 'Level 3 → Level 2',-151.3164,-42.0253,-158.0066,-41.233,-0.565,
+    'Descend the two flights to the corridor leading towards Queen’s Gate.',3],
+  ['huxley-reception', 'Huxley reception', 'Level 2',-167.9761,-42.7639,-172.7936,-46.5992,-0.087,
+    'Continue past the desk towards the exit beside the blue revolving doors.',2],
+  ['huxley-walk','Queen’s Gate to Clore','Huxley · Level 2',-186.3896,-41.7898,-177.3949,-44.0084,0.197,
+    'Take the four steps at number 180 and use the side door on the right. The ramp starts further up Queen’s Gate.',2],
+  ['huxley-doors','The recessed entrance','180 Queen’s Gate',-178.9587,-43.4239,-176.8123,-42.3114,0.012,
+    'Two blue drums turn under the circular lights. The single leaf at the south end opens out towards the street.',2],
+  ['huxley-foyer','The reception desk','Huxley · Level 2',-174.3185,-42.2497,-172.1499,-46.4177,-0.053,
+    'The lowered timber counter follows the white curve. Look beyond the bank of lifts for the stairs up to the Walkway.',2],
+  ['clore-entry','Clore doors','Huxley · Room 213',-166.2428,-42.0071,-164.239,-38.6176,0.038,
+    'The central doors have round windows, with notice cases to either side. Step through to the back of the theatre.',2],
+  ['clore','Clore Lecture Theatre','Huxley · Room 213',-165.6329,-37.0031,-162.5881,-21.3636,-0.191,
+    'The space for wheelchairs is at the rear. Descend the centre aisle between the rows of blue seats.',2],
+  ['clore-stage','At the lectern','Huxley · Room 213',-163.9938,-23.5566,-162.2924,-21.8298,0.047,
+    'Cross the presentation floor in front of the screen and look back towards the three entrances.',2],
+  ['clore-aisle','Side aisle','Huxley · Room 213',-169.6853,-22.7773,-169.1109,-36.007,0.154,
+    'Follow the stair nosings up past the outer ends of the desks. Turn left at the back for the side door.',2],
+  ['huxley-lifts','Main lifts','Huxley · Level 2',-165.142,-43.3068,-164.6956,-45.2149,-0.05,
+    'Choose Walk here, then press E or tap the action button to take either lift to the Walkway on Level 3.',2],
+  ['maths-entry','Room 212','Huxley · Level 2',-159.9629,-41.7198,-158.8084,-39.1245,0.038,
+    'Opposite the foot of the stairs, turn into the narrow entrance next to Clore.',2],
+  ['maths-room','Maths Common Room','Huxley · Room 212',-156.4865,-37.4975,-154.3489,-30.9691,-0.038,
+    'The post racks are just inside the doorway. Walk between the computer desks to the far end of the room.',2],
+  ['concourse-walk','Concourse and south wing','Huxley · Level 3',-141.0036,-37.7527,-147.9648,-37.9348,0.041,
+    'Cross the bridge from Sherfield and go straight on past the stairwell for the concourse, Room 340 and Room 341.',3],
+  ['huxley-ramp','Concourse ramp','Huxley · Level 3',-149.978,-42.2026,-150.9583,-48.9475,-0.025,
+    'Climb the short ramp between the steel rails. The gallery is a little higher than the top of the stairs.',3],
+  ['huxley-windows','Courtyard windows','Huxley · Room 386',-150.9316,-49.1996,-156.8137,-49.9584,-0.012,
+    'Turn left at the windows. The seats continue round the corner beside the stair.',3],
+  ['huxley-concourse','Third floor concourse','Huxley · Room 386',-155.0092,-45.0477,-158.0938,-47.568,-0.121,
+    'Pass the pale blue seats and low tables. The doors ahead lead to the main lifts on Level 3.',3],
+  ['huxley-upper','Upper lift lobby','Huxley · Level 3',-163.271,-43.6105,-164.1943,-45.276,-0.033,
+    'Choose Walk here and press E for reception. Walk left along the corridor for Rooms 340 and 341.',3],
+  ['huxley-tier','Back entrance to 340','Huxley · Level 3',-166.4029,-40.9238,-163.8799,-39.416,0.091,
+    'A short flight leads to the back row of Room 340. The level entrance is further along the main corridor.',3],
+  ['huxley-340','Room 340','Huxley · Level 3',-160.3235,-35.4381,-156.664,-27.7635,-0.089,
+    'Descend between the three banks of blue seats. The rows nearest the screen share a level floor.',3],
+  ['huxley-340-front','Front of Room 340','Huxley · Level 3',-159.4087,-28.6771,-157.2573,-37.4488,0.076,
+    'Look back up the tiered seats, then turn left out of the room towards 341.',3],
+  ['huxley-341-door','Room 341 entrance','Huxley · Level 3',-163.2686,-27.6736,-162.8617,-24.9801,0.029,
+    'Keep going along the corridor past the front entrance to 340. The blue door faces the teaching room opposite.',3],
+  ['huxley-341','Room 341','Huxley · Level 3',-162.8185,-23.8238,-153.9801,-23.4233,-0.091,
+    'Walk into the centre of the horseshoe of tables and look back towards the teaching wall.',3],
+  ['computing-walk','The east wing','Huxley · Level 3',-141.0036,-37.7527,-147.9648,-37.9348,0.041,
+    'Follow the bridge into Huxley. Turn right inside the doors, then left to reach Rooms 311 and 308.',3],
+  ['huxley-turn','The carpeted lobby','Huxley · Level 3',-149.978,-42.2026,-147.0267,-44.8834,0.011,
+    'Turn left at the noticeboard. Follow the blue carpet along the east wing.',3],
+  ['huxley-east','North corridor','Huxley · Level 3',-143.8578,-47.1263,-145.3167,-58.9708,0.009,
+    'Pass the door to the concourse and follow the overhead signs. Room 311 is the first turning on the right.',3],
+  ['huxley-311-door','Room 311 entrance','Huxley · Level 3',-145.7878,-63.4305,-136.8199,-64.5217,0.043,
+    'Follow the short corridor to the double doors. You enter at the front beside the projection screens.',3],
+  ['huxley-311','Room 311','Huxley · Level 3',-134.2114,-64.8416,-130.1025,-55.1738,0.131,
+    'The two banks of curved desks rise away from the lectern. Follow the aisle between them.',3],
+  ['huxley-311-top','Top row of 311','Huxley · Level 3',-130.1329,-53.5018,-131.7631,-65.6982,-0.147,
+    'Look down past the blinds to the two screens. Return to the bottom of the room for the doors on the left.',3],
+  ['huxley-return','Back to the corridor','Huxley · Level 3',-141.8946,-63.9051,-146.4436,-63.546,0.021,
+    'Turn right at the end. Follow the curve of the partition towards the Blackett sign.',3],
+  ['huxley-308-door','Room 308 entrance','Huxley · Level 3',-147.2132,-75.4141,-142.0697,-76.1519,-0.024,
+    'Turn right just before the Blackett doors. Bear left, then right through the blue double doors.',3],
+  ['huxley-308','Room 308','Huxley · Level 3',-135.4395,-80.7016,-131.7541,-71.5916,0.126,
+    'The aisle starts in front of the screens. Climb between the two broad banks towards the rear wall.',3],
+  ['huxley-308-top','Top row of 308','Huxley · Level 3',-132.2355,-69.0073,-133.4967,-80.8376,-0.158,
+    'Look down at the two hanging projectors and the curved desks. The way out is beside the front row.',3],
   ['main-entrance', 'Main Entrance', 'Exhibition Road', 191, -65, 166, -82.7, .30,
     'Look through the glass curtain wall to the curved lecture theatre. The white canopy continues along Exhibition Road.'],
   ['entrance-walk', 'Walk to Queen’s Lawn', 'Exhibition Road → Dalby Court', 179.77, -80.64, 166, -79, .23,
@@ -206,6 +266,10 @@ export const places = [
     'Deep concrete surrounds project over a dark base and a row of small barred windows.'],
   ['gate-terrace', 'Queen’s Gate Terrace', 'West side', -190.85,-49,-215,-38,.352,
     'Look across the junction towards the white stucco houses and the flag of Bangladesh.'],
+  ['huxley-street-ramp','North ramp','180 Queen’s Gate',-184.501,-52.3297,-179.3199,-48.0562,0.064,
+    'Approach the recessed doorway from the north. The ramp runs behind the open grille.'],
+  ['huxley-street-steps','South approach','180 Queen’s Gate',-182.4198,-35.8343,-178.6898,-42.8462,0.083,
+    'Four shallow steps run across the front of the blue revolving doors. The single door is on the right.'],
   ['huxley', 'Huxley Building', '180 Queen’s Gate', -193.5, -39, -180.17, -42.7, .25,
     'Look for the honeycomb screen and the number 180 beside the blue revolving doors.'],
   ['thai-embassy', 'Royal Thai Embassy', '29–30 Queen’s Gate', -189.32,-36,-210,-16,.29,
@@ -308,7 +372,7 @@ export const places = [
     'The parking bays and railings mark the southern edge of the garden. Exhibition Road is straight ahead.'],
   ['albert-hall', 'Royal Albert Hall', 'Kensington Gore', -16, -213, -31, -265, .30,
     'The curved brick auditorium rises above the south steps. Switch to the aerial view to see the oval roof.'],
-].map(([id, name, area, x, z, tx, tz, pitch, note]) => ({id,name,area,x,z,tx,tz,pitch,note}));
+].map(([id, name, area, x, z, tx, tz, pitch, note, level]) => ({id,name,area,x,z,tx,tz,pitch,note,level}));
 
 // Nearby panoramas inspected for this model. Maps chooses the
 // available imagery. No third-party request is needed to run the guide.
@@ -330,6 +394,7 @@ const comparisons = {
   'gate-walk': [51.4996088,-0.1798211,173,7],
   'gate-cycles': [51.4994348,-0.1797838,89,19],
   'blackett-court': [51.4991731,-0.1797257,55,21],
+  'huxley-street-steps': [51.4986114,-0.1796074,54,0,63],
   'huxley-north': [51.498998,-0.1796895,96,20],
   'huxley-bays': [51.4988675,-0.1796642,97,18],
   'gate-terrace': [51.4987801,-0.1796461,244,15],
@@ -411,11 +476,11 @@ const comparisons = {
   'selkirk': [51.4987647,-0.1721316,139,11,90],
   'watts-way': [51.4987525,-0.1722776,261.5,10,75],
 };
-export function streetViewURL(id, viewHeading, viewPitch) {
+export function streetViewURL(id, viewHeading, viewPitch, viewFov) {
   const camera = comparisons[id];
   if (!Array.isArray(camera)) return null;
   const [lat,lon,heading,pitch=10,fov=90] = camera;
-  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${viewHeading??heading}&pitch=${viewPitch??pitch}&fov=${fov}`;
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}&heading=${viewHeading??heading}&pitch=${viewPitch??pitch}&fov=${viewFov??fov}`;
 }
 
 // The nearest indoor panorama can be on the road below the bridge or in
@@ -428,7 +493,22 @@ const passagePhoto=['Passage photo','https://commons.wikimedia.org/wiki/File:Bei
 const quadView=(heading,pitch)=>['Google Street View',streetViewURL('beit-quad',heading,pitch)];
 const libraryGuide=['Library access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/abdus-salam-library'];
 const eastGuide=['Eastside access photos','https://www.accessable.co.uk/imperial-college-london/residences-and-graduation-pads/access-guides/eastside-hall'];
+const hxPhoto=section=>['Room photos','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/'+section];
+const hxPlan=['Level 3 plan','https://www.imperial.ac.uk/media/migration/faculty-of-engineering/1032_floorplan--tojpeg_1537891342924_x2.jpg'];
+const mathsPlan=['Level 2 plan','https://www.imperial.ac.uk/media/migration/faculty-of-engineering/1031_floorplan--tojpeg_1538064029069_x2.jpg'];
+const hxRefs=(ids,ref)=>ids.split(' ').map(id=>[id,ref]);
 const references=new Map([
+  ['huxley-walk',['Google Street View',streetViewURL('thai-embassy',79,8,85)]],
+  ['huxley-street-ramp',['Google Street View',streetViewURL('gate-terrace',115,0,61)]],
+  ...hxRefs('huxley-doors huxley-foyer huxley-lifts huxley-upper computing-walk concourse-walk',bridgeGuide),
+  ...hxRefs('clore clore-entry clore-stage clore-aisle',hxPhoto('lecture-theatre-s-213')),
+  ...hxRefs('maths-entry maths-room',mathsPlan),
+  ...hxRefs('huxley-ramp huxley-windows huxley-concourse',hxPhoto('teaching-seminar-room-s-386-third-floor-concourse')),
+  ...hxRefs('huxley-tier huxley-340 huxley-340-front',hxPhoto('lecture-theatre-s-340')),
+  ...hxRefs('huxley-341-door huxley-341',hxPhoto('teaching-seminar-room-s-341')),
+  ...hxRefs('huxley-turn huxley-east huxley-return',hxPlan),
+  ...hxRefs('huxley-311-door huxley-311 huxley-311-top',hxPhoto('lecture-theatre-s-311')),
+  ...hxRefs('huxley-308-door huxley-308 huxley-308-top',hxPhoto('lecture-theatre-s-308')),
   ['faculty-walk',['Google Street View',streetViewURL('faculty-ramp',162.76,11.36)]],
   ['faculty-terrace',['Google Street View',streetViewURL('faculty-door',155,0)]],
   ['faculty-lobby',['Faculty access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/faculty-building']],
@@ -488,27 +568,27 @@ function showReference(id) {
 }
 
 export function readView(hash) {
-  const [, fly, id] = /^#(?:(flyover)(?:\/|$))?([a-z-]*)$/.exec(hash) || [];
+  const [, fly, id] = /^#(?:(flyover)(?:\/|$))?([a-z0-9-]*)$/.exec(hash) || [];
   const index = places.findIndex(p => p.id === (id || (fly && 'queens-tower')));
   return index === -1 ? null : {index, aerial: Boolean(fly)};
 }
 
-export function landing(world, x, z) {
+export function landing(world, x, z, feet) {
   const clear = (u,v) => {
-    const height = world.surfaceAt(u,v);
+    const height = world.surfaceAt(u,v,feet);
     return [[0,0],[-.5,0],[.5,0],[0,.5],[0,-.5]].every(([du,dv]) =>
       !world.solidAt(u+du,v+dv,height+.36) && !world.solidAt(u+du,v+dv,height+1.65));
   };
   if (!clear(x,z)) [x,z] = world.freeSpot(x,z);
   if (!clear(x,z)) return null;
-  const y = world.surfaceAt(x,z);
+  const y = world.surfaceAt(x,z,feet);
   return {x,z,y:world.groundAt(x,z,y)};
 }
 
 // Map clicks use the ground or a raised deck. Only this explicit guide stop
 // starts high enough to stand on the balcony around the tower drum.
 export function guideLanding(world, place) {
-  if (place.id !== 'tower-gallery') return landing(world, place.x, place.z);
+  if (place.id !== 'tower-gallery') return landing(world, place.x, place.z, world.huxleyLevels?.[place.level]);
   const tower = world.data.landmarks.queensTower;
   if (!Number.isFinite(tower?.galleryY)) return null;
   const x = tower.x - 6.18 * Math.sin(tower.faceAngle);
@@ -648,7 +728,7 @@ export class CampusGuide {
     this.pitch=aerial ? .69:-p.pitch;
     this.distance=index===0?188:143;
     const gallery = p.id === 'tower-gallery';
-    get('guide-ground').textContent=gallery?'Gallery':'Street';
+    get('guide-ground').textContent=gallery?'Gallery':p.level?'Level '+p.level:'Street';
     if(aerial && gallery) this.focus.set(x,y,z);
     else if(aerial) this.focus.set(p.tx,12,p.tz);
     else this.focus.set(x,y+1.72,z);

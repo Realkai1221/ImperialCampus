@@ -1529,7 +1529,7 @@ export class World {
     if (this.eastsideShelter?.(x,y,z)) return true;
     if (this.beitPassageContains?.(x,y,z) || this.beitShelterContains?.(x,y,z)) return true;
     if (y<3.5 && (this.sherfieldEntranceContains?.(x,z) || this.libraryEntranceContains?.(x,z))) return true;
-    if (this.huxleyHeight?.(x,z)!=null && y<7) return true;
+    if (y<9.37 && this.huxleyHeight?.(x,z,y-1.72)!=null) return true;
     if(y>=3.5&&y<8.95) {
       const floor=this.sherfieldHeight?.(x,z);
       if(floor!=null&&y<floor+3.146)return true;
@@ -1546,8 +1546,8 @@ export class World {
   }
 
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
-  surfaceAt(x, z) {
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z) ?? this.granthamHeight?.(x,z) ?? this.bessemerHeight?.(x,z);
+  surfaceAt(x, z, feet) {
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z,feet) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z) ?? this.granthamHeight?.(x,z) ?? this.bessemerHeight?.(x,z);
     if (foyer != null) return foyer;
     const g = this.heightAt(x, z);
     const ramp=this.rampHeight(x,z);
@@ -1591,8 +1591,12 @@ export class World {
   }
 
   groundAt(x, z, y) {
+    // The Clore is below the original terrain. Walking on either level
+    // follows the raked floor or the occupied room immediately above it.
+    const huxley=this.huxleyHeight?.(x,z,y);
+    if(huxley!=null && huxley<=y+STEP_UP)return huxley;
     let g = this.heightAt(x, z);
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
@@ -1607,7 +1611,12 @@ export class World {
 
   collide(pos, r) { this.col.resolve(pos, r); }
 
-  solidAt(x, z, y) { return y < this.heightAt(x, z) + 0.05 || !!this.col.inside(x, z, y); }
+  solidAt(x, z, y) {
+    if (this.col.inside(x, z, y))return true;
+    if(y>=this.heightAt(x,z)+.05)return false;
+    const floor=this.huxleyHeight?.(x,z,y);
+    return floor==null||y<floor+.05;
+  }
 
   clampToBounds(pos) {
     const [x0, z0, x1, z1] = this.bounds;
@@ -1665,8 +1674,8 @@ export class World {
     if (this.beitPassageContains?.(x,y,z)) return 'Beit Hall';
     if (y<3.5 && this.sherfieldEntranceContains?.(x,z)) return 'Sherfield Building';
     if (y<3.5 && this.libraryEntranceContains?.(x,z)) return 'Abdus Salam Library';
-    const huxley=this.huxleyHeight?.(x,z);
-    if (huxley!=null && Math.abs(y-huxley)<2.5) return 'Huxley Building';
+    const huxley=this.huxleyHeight?.(x,z,y);
+    if (huxley!=null && Math.abs(y-huxley)<2.5) return this.huxleyRoom?.(x,z,y)??'Huxley Building';
     if (this.inBessemer?.(x,z) && y>3.95 && y<9.66) return 'Bessemer Building';
     const walkway=this.sherfieldHeight?.(x,z);
     if(this.granthamHeight?.(x,z)!=null && Math.abs(y-4.07)<1.12) return 'Grantham Institute';

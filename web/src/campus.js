@@ -481,89 +481,10 @@ function addHuxleyEntrance(world, data, parts, group) {
     box('#cdcac2',middle,y-base,.064,wall.L,.4,.164);
     box('#908d88',middle,y-base-.212,.108,wall.L,.041,.105);
   }
-  const n = Math.max(1, Math.round(wall.L / 6.2));
-  const cols = [];
-  for (let k = 0; k <= n; k++) {
-    const t = (wall.L * k) / n;
-    cols.push((wall.ax + wall.ux * t - e.x) * c - (wall.az + wall.uz * t - e.z) * s);
-  }
-  cols.sort((p, q) => p - q);
-  const south = cols.find((u) => u > 0.4), north = cols.filter((u) => u < south - 0.5).pop();
-  const north2 = cols.filter((u) => u < north - 0.5).pop();
-  if (south === undefined || north === undefined || north2 === undefined) return;
-  const PIER = '#404349', BLUE = '#194c9d', GLASS = '#2e3d4a', CONCRETE = '#ccc9bc', STEP = '#a19d95';
-  const FLOOR = 0.45, TOP = 4.2, R = -1.4; // floor inside, soffit height, the set-back wall
-  // piers and glass run on up behind the soffit, which is higher where the pavement slopes (and the piers stop just
-  // short of the face above, so the two never fight)
-  const HI = TOP + 1.6;
-  const pier = (u, w) => box(PIER, u, HI / 2, (R - 0.03) / 2, w, HI, -R - 0.03);
-  // piers: the honeycomb pier and the "180" pier either side of the doors, a plain one beyond the reception window
-  const sw = 1.5, hw = 2.4;
-  pier(south, sw);
-  pier(north, hw);
-  pier(north2, 1.2);
-  // Three stone treads lead to the recessed doors. The clear bay on the
-  // south side of the two blue drums opens onto the Huxley level 2 lobby.
-  const d0 = north + hw / 2, d1 = south - sw / 2, dm = (d0 + d1) / 2, dw = d1 - d0;
-  box(STEP, dm, FLOOR / 2, (R - 0.35) / 2, dw, FLOOR, -R - 0.35);
-  box(STEP, dm, 0.15, -0.175, dw, 0.3, 0.35);
-  box(STEP, dm, 0.075, 0.175, dw, 0.15, 0.35);
-  for (const [v,y] of [[-.35,.45],[0,.3],[.35,.15]]) {
-    box('#696763',dm,y-.024,v,dw,.04,.01);
-    for (let j=1;j<5;j++) box('#787673',d0+j*dw/5,y+.001,v-.17,.009,.002,.33);
-  }
-  const doorGlass = [], rail = -.064;
-  const pane = (geo,u,y,v,ry=0) => doorGlass.push(part(geo,'#8eb4c8',{...at(u,y,v),ry:e.a+ry}));
-  box(GLASS, dm, (FLOOR + 2.61 + HI)/2, R + .04, dw, HI - FLOOR - 2.61, .06);
-  box(BLUE, dm, FLOOR + 2.55, R + .1, dw, .12, .08);
-  for (const u of [d0+.05,rail,d1-.05]) box(BLUE,u,(FLOOR+TOP)/2,R+.1,.09,TOP-FLOOR,.09);
-  for (const u of [d0+.76,d0+2.19]) {
-    pane(CYL(.66,.66,2.36,28,true),u,FLOOR+1.18,R+.1);
-    parts.push(part(CYL(.695,.695,.19,28), BLUE, {...at(u,FLOOR+2.44,R+.1),ry:e.a}));
-    for (const y of [.05,1.03,2.29]) {
-      parts.push(part(CYL(.666,.666,.046,28,true), y===1.03?'#bcc3c4':BLUE,{...at(u,FLOOR+y,R+.1),ry:e.a}));
-    }
-    for (const du of [-.66,0,.66]) box(BLUE,u+du,FLOOR+1.18,R+.1,.074,2.36,.074);
-    for (const a of [.54,2.11]) {
-      pane(new THREE.PlaneGeometry(1.31,2.28),u,FLOOR+1.17,R+.1,a);
-      parts.push(part(BOX,'#c0cacf',{...at(u,FLOOR+1.05,R+.1),ry:e.a+a,sx:1.3,sy:.038,sz:.038}));
-    }
-  }
-  // The adjacent glass door is held open along the inside of the jamb.
-  const leaf=d1-.062;
-  pane(new THREE.PlaneGeometry(1.34,2.35),leaf,FLOOR+1.19,R-.56,Math.PI/2);
-  for(const y of [FLOOR+.06,FLOOR+2.36]) box(BLUE,leaf,y,R-.56,.075,.095,1.39);
-  box(BLUE,leaf,FLOOR+1.2,R-1.22,.082,2.4,.074);
-  box('#bec8cc',leaf-.065,FLOOR+1.09,R-.97,.046,.49,.053);
-  const glazing = new THREE.Mesh(mergeParts(doorGlass), new THREE.MeshLambertMaterial({
-    vertexColors:true,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide,
-  }));
-  glazing.material.forceSinglePass=true;
-  group.add(glazing);
-  for (const v of [-.64,.29]) {
-    const y=v<-.35 ? FLOOR : .15;
-    box('#b9bec2',rail,y+.46,v,.049,.93,.05);
-  }
-  box('#b9bec2',rail,FLOOR+.77,-.175,.052,.049,.98);
-  box('#b9bec2',rail,FLOOR+.85,-.63,.05,.15,.05);
-  box('#b9bec2',rail,FLOOR+.70,.29,.05,.15,.05);
-  // the honeycomb screen: a grid of concrete ribs on the face of its pier, a stone ledge in front
-  const hy0 = 0.6, hh = 2.6, hsw = 1.7;
-  for (let k = 0; k <= 6; k++) box(CONCRETE, north - hsw / 2 + (hsw * k) / 6, hy0 + hh / 2, 0.05, 0.07, hh, 0.12);
-  for (let k = 0; k <= 9; k++) box(CONCRETE, north, hy0 + (hh * k) / 9, 0.05, hsw, 0.07, 0.12);
-  box('#a7a39b', north - 0.6, 0.22, 0.45, hw + 1.6, 0.44, 0.9);
-  // the reception window to the north, on a dark plinth
-  {
-    const r0 = north2 + 0.6, r1 = north - hw / 2, rm = (r0 + r1) / 2, rw = r1 - r0;
-    box(PIER, rm, FLOOR / 2, R + 0.1, rw, FLOOR, 0.2);
-    box(GLASS, rm, (FLOOR + HI) / 2, R + 0.04, rw, HI - FLOOR, 0.06);
-    for (const u of [r0 + 0.05, rm, r1 - 0.05]) box(BLUE, u, (FLOOR + TOP) / 2, R + 0.1, 0.1, TOP - FLOOR, 0.08);
-    box(BLUE, rm, FLOOR + 2.3, R + 0.1, rw, 0.1, 0.08);
-  }
-  // Blue directory case and the printed campus plan beside the entrance.
-  const info = south + 1.67;
-  box(PIER,info,HI/2,-.72,1.89,HI,1.38);
-  box('#1d4c94',info,1.9,.034,1.13,2.02,.11);
+  // The screen, ramp, drums and the stairs are part of the walkable
+  // Huxley shell. Keep this map in the same batch as the other directories.
+  const info=4.012;
+  box('#174b92',info,1.871,.052,1.141,2.019,.104);
   // Reuse the plan at this scale too. Feed the actual campus footprints to
   // the directory and put the blue location dot on the west entrance.
   const board = document.createElement('canvas');
@@ -594,38 +515,10 @@ function addHuxleyEntrance(world, data, parts, group) {
   const map=new THREE.CanvasTexture(board);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const directory=new THREE.Mesh(new THREE.PlaneGeometry(1.035,1.91),new THREE.MeshLambertMaterial({map}));
-  const pin = at(info,1.9,.1);
+  const pin = at(info,1.871,.112);
   directory.position.set(pin.x,pin.y,pin.z); directory.rotation.y=e.a;
   directory.name='Huxley · campus directory';
   group.add(directory);
-  // The deep soffit carries a pair of narrow expansion joints, with
-  // recessed lamp trims and a continuous strip of shadow at the back.
-  const start=north2-.6,end=info+.945,centre=(start+end)/2;
-  box('#d3d1c5',centre,TOP+.027,-.626,end-start,.088,1.639);
-  box('#666760',centre,TOP-.026,-1.331,end-start,.036,.106);
-  for(const u of [north,dm,south])box('#8c8b84',u,TOP-.022,-.628,.018,.017,1.639);
-  for(const [u,w] of [[north2,1.2],[north,hw],[south,sw],[info,1.89]]){
-    box('#2e3034',u,.101,.003,w,.191,.04);
-    for(let k=1;k<=6;k++)box('#35373b',u,.65*k,.002,w,.012,.01);
-    box('#35373b',u+w*.37,2.061,.003,.012,4.118,.012);
-  }
-  for(const u of [d0+1,dm,d1-1,north-3.4,north-5.4]){
-    parts.push(part(CYL(.187,.19,.031,16),'#4d5055',{...at(u,TOP-.035,R/2),ry:e.a}));
-  }
-  // round lights in the soffit
-  for (const u of [d0 + 1, dm, d1 - 1, north - 3.4, north - 5.4]) parts.push(part(CYL(0.16, 0.16, 0.05, 12), '#eae6dc', { ...at(u, TOP - 0.048, R / 2), ry: e.a }));
-  // "180" and the name sign on the south pier
-  const sign = textPlane('Huxley Building', 1.3, 0.42, IMPERIAL_BLUE, '#ffffff');
-  const num = textPlane('180', .789, .469, PIER, '#ffffff');
-  box('#222c36',south,1.794,.034,1.369,.469,.065);
-  box('#323436',south,2.689,.034,.824,.498,.056);
-  for (const [m, y] of [[sign, 1.8], [num, 2.7]]) {
-    const p = at(south, y, 0.081);
-    m.position.set(p.x, p.y, p.z);
-    m.rotation.y = e.a;
-    m.receiveShadow = true;
-    group.add(m);
-  }
 }
 
 // ------------------------------------------------------------------ Sherfield Walkway and the Dalby Court bridges

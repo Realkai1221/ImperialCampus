@@ -2,7 +2,7 @@
 
 | [Start Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Start Imperial College Road](https://imperial-simulator.pages.dev/#road-walk) |
 | --- | --- |
-| 250 m from Dalby Court to 180 Queen’s Gate | 388 m from Exhibition Road to the junction between 169 and 170 Queen’s Gate |
+| 251 m from Dalby Court to 180 Queen’s Gate | 388 m from Exhibition Road to the junction between 169 and 170 Queen’s Gate |
 | ![The direction board, stair and red fascia at Dalby Court](sherfield-walk.jpg) | ![The vehicle entrance from the coach bays](road-coach.jpg) |
 
 All the pictures here are simulator renders. The reference links open separately. Google Maps can select a different date, camera or floor. The game uses locally built geometry and materials. No Google pictures or panorama tiles are bundled.
@@ -21,9 +21,9 @@ The indoor Street View results included a teaching room and the road underneath.
 
 | [Bridge to Huxley](https://imperial-simulator.pages.dev/#huxley-bridge) | [Stairs from level 3](https://imperial-simulator.pages.dev/#huxley-stairs) | [Reception](https://imperial-simulator.pages.dev/#huxley-reception) |
 | --- | --- | --- |
-| ![Open rail over Wells Way with the right turn to Huxley ahead](huxley-bridge.jpg) | ![Two flights of steps to level 2](huxley-stairs.jpg) | ![Level 2 corridor and blue doors](huxley-reception.jpg) |
+| ![Open rail over Wells Way with the right turn to Huxley ahead](huxley-bridge.jpg) | ![Two flights of steps to level 2](huxley-stairs.jpg) | ![Curved counter on Level 2](huxley-reception.jpg) |
 
-[Imperial’s directions](https://www.imperial.ac.uk/engineering/study/current/teaching-spaces/huxley-213/) and [the AccessAble survey](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley) locate the entrance and stair. The route uses 18 internal treads and three street steps. The camera turns back towards [the exterior on Queen’s Gate](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4987137,-0.1796091&heading=71&pitch=10). The [Huxley notes](huxleyLink.md) record the level change. Door spacing, individual shop bays and furniture are estimates. Shop displays have limited depth and the side door beside the revolving doors stays open.
+[Imperial’s directions](https://www.imperial.ac.uk/engineering/study/current/teaching-spaces/huxley-213/) and [the AccessAble survey](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley) locate the entrance and stair. The route uses 18 internal treads and four shallow street steps. The camera turns back towards [the exterior on Queen’s Gate](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4987137,-0.1796091&heading=71&pitch=10). The [Huxley notes](huxleyLink.md) record the level change. Door spacing, individual shop bays and furniture are estimates. Shop displays have limited depth. The side door swings open and either revolving drum can be used. From reception take the [lift](https://imperial-simulator.pages.dev/#huxley-lifts) or the stairs to the [third floor concourse](https://imperial-simulator.pages.dev/#huxley-concourse).
 
 ## Imperial College Road
 
@@ -49,4 +49,4 @@ The [eastward view through Falmouth Gate](https://www.google.com/maps/@?api=1&ma
 
 ## Checks
 
-Run `node --test tests/*.test.mjs`. The tests walk all thirteen guide routes in both directions using player physics, check transfers from the guide to the player at quarter-metre intervals and cast rays along the paths to catch geometry crossing the route. The guide’s 97 Street View positions are distinct and lie within 25 metres of their paired stops. These distances describe the requested coordinates. Maps chooses the panorama it serves.
+Run `node --test tests/*.test.mjs`. The tests walk all sixteen guide routes in both directions using player physics, check transfers from the guide to the player at quarter-metre intervals and cast rays along the paths to catch geometry crossing the route. The guide’s 98 Street View positions are distinct and lie within 25 metres of their paired stops. These distances describe the requested coordinates. Maps chooses the panorama it serves.
