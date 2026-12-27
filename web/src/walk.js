@@ -97,6 +97,35 @@ export const eastsideRoute=[
   [331.502,-64.85,331.77,-66.15,-.054,null,.79],
 ];
 
+// Through the opening between the two planters. Cross the door track
+// twice before the turn around the end of Faculty by the Grantham stairs.
+export const facultyRoute=[
+  [80.293,-83.735,79.868,-59.511,0.176,'faculty-walk',1.67],
+  [80.829,-79.267,82.408,-58.91,0.19],
+  [81.852,-74.354,84.307,-59.863,0.273],
+  [81.11,-70.306,85.594,-59.967,0.239,'faculty-glass',1.46],
+  [80.781,-67.967,84.703,-60.092,.135,null,1.32],
+  [79.79,-66.49,79.87,-59.43,.181,null,1.35],
+  [76.501,-66.158,69.342,-58.842,0.112,'faculty-turn',1.5],
+  [72.142,-65.805,65.027,-57.71,0.084],
+  [69.398,-64.499,66.047,-57.852,0.083],
+  [66.011,-63.015,66.161,-57.654,0.004,'faculty-door',1.18],
+  [65.72,-61.318,66.31,-56.413,-0.06,null,0.91],
+  [66.093,-58.219,66.428,-55.43,-0.063,null,0.656],
+  [66.325,-56.287,67.047,-55.331,-.14,'faculty-lobby',0.526],
+  [66.175,-57.465,67.701,-58.21,.027,null,.49],
+  [66.003,-58.96,65.317,-60.473,.076,null,.631],
+  [65.783,-60.792,62.364,-60.16,.057,null,.861],
+  [60.436,-60.553,63.277,-53.997,0.049,'faculty-terrace',1.31],
+  [56.783,-59.741,61.218,-49.91,0.081],
+  [57.147,-54.578,62.27,-49.361,0.085],
+  [56.921,-50.476,62.424,-48.191,0.031,null,1.16],
+  [55.624,-48.474,60.873,-53.353,0.178,null,0.848],
+  [55.174,-49.728,57.11,-56.789,0.113,null,1.14],
+  [54.467,-54.414,49.332,-58.568,0.071,'sherfield-walkway',1.509],
+  [54.318,-59.324,47.161,-59.553,0.074],
+];
+
 export const walkRoute = [
   [179.77,-80.64,166,-79,.23,'entrance-walk'],
   [175.77,-80.16,166,-79,.09],
@@ -388,6 +417,13 @@ export const gateRoute=[
 ];
 
 const sections={
+  'faculty-walk':['Walk past Faculty','Cross the court, pass the ramp, walk into the Faculty vestibule and follow the blue and lime seats round the west corner.'],
+  'faculty-glass':['Faculty glazing','The bands of blue enamel continue above the ramp. Look up through the clear panes to see the office lights.'],
+  'faculty-turn':['Across the blue façade','Look towards the dark end of the glass. Two square planters flank the entrance.'],
+  'faculty-door':['Faculty entrance','Between the two small trees, the outer doors open into the short glazed vestibule.'],
+  'faculty-lobby':['Faculty vestibule','The inner door stays closed. Turn back to see the square and the benches through the glass.'],
+  'faculty-terrace':['West terrace','The blue and lime seats are on the same level as Dalby Court. The ramp drops below them on its way to Skempton.'],
+  'sherfield-walkway':['Sherfield Walkway','Return to the head of the stairs. The entrance to the Walkway is ahead, at the white sign.'],
   'eastside-walk':['Eastside','Walk between the steel bollards and follow the garden lane towards Wilkinson Hall.'],
   'essentials':['Essentials','The shop doors are across the lightwell on a level path from the street.'],
   'gabor-porch':['Gabor Hall porch','Look through the doors to the red reception area, then turn back towards the garden.'],
@@ -474,7 +510,7 @@ const sections={
   'dangoor-plaza':['Queen’s Tower','Pass the two stone lions and follow the terrace towards the library.'],
   sherfield:['Sherfield Building','At the end of the row of seats, turn left onto the diagonal granite path.'],
   'queens-lawn':['Queen’s Lawn','Look back across the lawn towards the tower, Sherfield and the route from Dalby Court.'],
-  'sherfield-walk':['Dalby Court','Follow the black Sherfield Walkway sign into Electrical Engineering. Keep left as the short entrance passage opens out.'],
+  'sherfield-walk':['Dalby Court','Pass under the white direction board beside the steps. Keep left as the glazed entrance passage opens out.'],
   'sherfield-east':['Sherfield Walkway','Pass Rasa Kitchen and the Junior Common Room on the left. The blue rail on your right ends at William Penney Laboratory.'],
   'william-penney':['William Penney Laboratory','Watch for the eight screens of the Data Science Institute’s Visual Corridor on the right. The ACE Extension is just beyond them.'],
   'sherfield-shops':['Union Shop and Sherfield','Pass the two Union shops on your right. Follow the pink columns past the Student Hub stairs towards the glazed bridge.'],
@@ -514,6 +550,7 @@ function compile(title,points,pace){
   return {title,length,route};
 }
 const walks=new Map([
+  ['faculty-walk',compile('Faculty Building to Sherfield',facultyRoute,1.947)],
   ['eastside-walk',compile('Eastside',eastsideRoute,2.36)],
   ['gardens-walk',compile('Prince’s Gardens',gardensRoute,2.47)],
   ['library-walk',compile('Sherfield to Imperial College Road',libraryRoute,2.08)],
@@ -544,6 +581,7 @@ function sample(route,distance){
 // Ground detection depends on the previous height under bridges. Sample
 // forwards once so that seeking backwards never lands on a roof or road.
 export class CampusWalk {
+  static has(id) { return walks.has(id); }
   constructor(world,id='entrance-walk') {
     const walk=walks.get(id);
     if(!walk)throw new RangeError('Unknown campus walk '+id);

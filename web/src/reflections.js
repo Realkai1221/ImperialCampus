@@ -41,6 +41,10 @@ export function reflectWindows(material,elevations) {
         vec3 photo=texture2D(uViewPhoto,clamp(st,.002,.998)).rgb;
         return mix(outside,photo,edge*nearWall*uViewBlend);
       }
+      vec3 throughWindowOn(vec3 point, vec3 n, vec3 outside, vec2 offset) {
+        if(dot(n,uViewPlane.xyz)<.99)return outside;
+        return throughWindow(point,outside,offset);
+      }
     `+shader.fragmentShader;
   };
   return material;

@@ -135,7 +135,7 @@ function addTotems(world, data, parts, group) {
   }
   // The generic centroid offset landed on Prince Consort Road and in the Royal College of Music.
   if (lab('Beit Quadrangle')) sites.push({ name: 'Beit Quadrangle', x: -80.05, z: -184.45 });
-  if (data.decks?.some(d => d.n === 'Dalby Court')) sites.push({ name: 'Dalby Court', x: 52, z: -64.5 });
+  // The Dalby Court map is beside the stair and has its own white case.
   if (!sites.length) return;
   // one map per site, side by side in one texture
   const W = 256, H = 512;

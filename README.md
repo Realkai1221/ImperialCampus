@@ -11,6 +11,7 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | Start a walk | Distance | Along the way |
 | --- | ---: | --- |
 | [Main Entrance to Queen’s Lawn](https://imperial-simulator.pages.dev/#entrance-walk) | 310 m | Reception, Dalby Court, the Faculty ramp and Dangoor Plaza |
+| [Faculty Building to Sherfield](https://imperial-simulator.pages.dev/#faculty-walk) | 75 m | Blue glass, the ramp overlook, automatic entrance, west terrace and the Walkway directory |
 | [Sherfield Walkway to Queen’s Gate](https://imperial-simulator.pages.dev/#sherfield-walk) | 251 m | The upper gallery, Visual Corridor, Union shops, glazed bridge and Huxley stairs |
 | [Beit Hall to the Union](https://imperial-simulator.pages.dev/#beit-walk) | 112 m | Prince Consort Road, the vaulted gateway, west residence steps and Beit Quad |
 | [Dangoor Plaza to Sherfield](https://imperial-simulator.pages.dev/#sherfield-entrance-walk) | 93 m | Queen’s Lawn terrace, library café, the covered turn and ground-floor foyer |
@@ -22,6 +23,8 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | [Imperial College Road](https://imperial-simulator.pages.dev/#road-walk) | 388 m | The gatehouse, Skempton, Chemistry, Wolfson, Falmouth Gate and the two corner buildings on Queen’s Gate |
 
 Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to carry on yourself. Switch routes with **Guided walks**. If your device reduces motion, press **Play walk** to begin.
+
+[Compare Dalby Court before and after](docs/faculty.md). Pause at **14 m** on the Faculty walk to see the square reflected in the blue glass. At **39 m** turn to look back through the doors. At [Bessemer](https://imperial-simulator.pages.dev/#bessemer-steps), choose **Walk here**, approach the lift on the right and press **E** to ride it.
 
 [Compare Prince’s Gardens with Street View](docs/princes.md). Pause at **238 m** to climb the steps at Gabor Hall or at **388 m** to walk through the gate onto Watt’s Way.
 
@@ -35,11 +38,11 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare the Prince Consort Road walk with Street View](docs/prince-consort.md) or see the [Sir Ernst Chain Building and shared Chemistry steps](docs/wolfson.md).
 
-[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 91 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
+[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 97 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 125 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 134 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -175,13 +178,14 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and ten continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and eleven continuous walks | `web/src/guide.js`, `walk.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
 | Abdus Salam Library entrances, glass screen, study windows, paving and road elevation | `web/src/libraryEntrance.js`, `libraryScreen.js`, `libraryWings.js`, `libraryPaths.js`, `westRoad.js` |
 | Prince’s Gardens, residences, steps, gates and paths | `web/src/princesNorth.js`, `princesWest.js`, `princesEast.js`, `princesSouth.js`, `princesStreets.js`, `princesSquare.js`, `princesFurniture.js` |
-| Dalby Court, Faculty ramp, Bessemer, Electrical Engineering and raised walkways | `web/src/dalby.js`, `dalbyDetail.js` |
+| Dalby Court, Faculty, the boardwalk and glazing | `web/src/dalby.js`, `dalbyDetail.js`, `faculty.js`, `facultyGlass.js`, `grating.js` |
+| Bessemer lift and steps, Electrical Engineering and Grantham | `web/src/bessemer.js`, `electrical.js`, `doors.js` |
 | Chemistry, Fleming and RCS1 | `web/src/chemistry.js` |
 | Skempton, Mechanical Engineering and Imperial College Road | `web/src/skempton.js`, `mechanical.js`, `imperialRoad.js`, `roadDetail.js` |
 | Sherfield Walkway and Huxley stairs | `web/src/sherfield.js`, `huxleyLink.js` |

@@ -1524,24 +1524,27 @@ export class World {
 
   // Weather is centred on the camera, including while replaying a walk.
   sheltered({x,y,z}) {
+    if (y>4 && y<6.8 && this.inFacultyLobby?.(x,z)) return true;
+    if (y>4 && y<9.66 && this.inBessemer?.(x,z)) return true;
     if (this.eastsideShelter?.(x,y,z)) return true;
     if (this.beitPassageContains?.(x,y,z) || this.beitShelterContains?.(x,y,z)) return true;
     if (y<3.5 && (this.sherfieldEntranceContains?.(x,z) || this.libraryEntranceContains?.(x,z))) return true;
     if (this.huxleyHeight?.(x,z)!=null && y<7) return true;
     if (y>=3.5 && y<7 && this.sherfieldHeight?.(x,z)!=null) return true;
+    if (y<3.87 && this.granthamHeight?.(x,z)!=null) return true;
     if (this.foyerHeight?.(x,z)!=null && y<10) return true;
     if (x>34.62 && x<50.28 && z>-31.3 && z< -21.35 && y<5.6) return true;
     const ramp=this.data.facultyRamp;
-    if (ramp && y<5.5 && this.rampHeight(x,z)!=null) {
+    if (ramp && y<6.8 && this.rampHeight(x,z)!=null) {
       const d=Math.hypot(x-ramp.top[0],z-ramp.top[1]);
-      return d>24 && d<50;
+      return d>21.75 && d<51.75;
     }
     return false;
   }
 
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
   surfaceAt(x, z) {
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z) ?? this.granthamHeight?.(x,z) ?? this.bessemerHeight?.(x,z);
     if (foyer != null) return foyer;
     const g = this.heightAt(x, z);
     const ramp=this.rampHeight(x,z);
@@ -1661,7 +1664,9 @@ export class World {
     if (y<3.5 && this.libraryEntranceContains?.(x,z)) return 'Abdus Salam Library';
     const huxley=this.huxleyHeight?.(x,z);
     if (huxley!=null && Math.abs(y-huxley)<2.5) return 'Huxley Building';
+    if (this.inBessemer?.(x,z) && y>3.95 && y<9.66) return 'Bessemer Building';
     const walkway=this.sherfieldHeight?.(x,z);
+    if(this.granthamHeight?.(x,z)!=null && Math.abs(y-4.07)<1.12) return 'Grantham Institute';
     if (walkway!=null && Math.abs(y-walkway)<2.5) return this.inSherfieldLobby?.(x,z) ? 'Sherfield Building' : 'Sherfield Walkway';
     const foyer = this.foyerHeight?.(x,z);
     if (foyer != null && Math.abs(y-foyer)<2.5) return x<143 ? 'City & Guilds Building' : 'Imperial College Main Entrance';

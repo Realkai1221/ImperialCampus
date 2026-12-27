@@ -80,6 +80,7 @@ function entranceDoors({world,group,box,block,pane,base,floor,north,south}, loca
   doors(-1.2,[0,-2.86],2,floor);
   doors(EXIT,[-40.29],1.9,upper);
   world.updateEntrance = (pos,dt,guide) => {
+    for(const update of world.nearbyDoors??[])update(pos,dt,guide);
     const [u,v]=local(pos.x,pos.z);
     for (const m of motors) {
       const d=Math.max(Math.abs(m.x-u)-m.half, m.thresholds.at(-1)-v, v-m.thresholds[0]);

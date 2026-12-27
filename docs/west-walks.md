@@ -3,13 +3,13 @@
 | [Start Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Start Imperial College Road](https://imperial-simulator.pages.dev/#road-walk) |
 | --- | --- |
 | 251 m from Dalby Court to 180 Queen’s Gate | 388 m from Exhibition Road to the junction between 169 and 170 Queen’s Gate |
-| ![The walkway entrance, green wall and red band at Dalby Court](sherfield-walk.jpg) | ![The vehicle entrance from the coach bays](road-coach.jpg) |
+| ![The direction board, stair and red fascia at Dalby Court](sherfield-walk.jpg) | ![The vehicle entrance from the coach bays](road-coach.jpg) |
 
 All the pictures here are simulator renders. The reference links open separately. Google Maps can select a different date, camera or floor. The game uses locally built geometry and materials. No Google pictures or panorama tiles are bundled.
 
 ## Sherfield Walkway
 
-At [the Dalby Court entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4989967,-0.1761111&heading=260.5&pitch=0&fov=78) the route bends slightly to the left, with the green wall to the left of the black sign. The main aisle stays on the upper deck. The route under the bridge remains open at street level.
+At [the Dalby Court entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4989967,-0.1761111&heading=260.5&pitch=0&fov=78) the route bends slightly to the left. The [white directions panel](faculty.md) sits between the red entrance fascia and the stairs down to Skempton. The main aisle stays on the upper deck. The route under the bridge remains open at street level.
 
 | [Union shops](https://imperial-simulator.pages.dev/#sherfield-shops) | Western gallery |
 | --- | --- |
@@ -47,4 +47,4 @@ The [eastward view through Falmouth Gate](https://www.google.com/maps/@?api=1&ma
 
 ## Checks
 
-Run `node --test tests/*.test.mjs`. The tests walk all ten guide routes in both directions using player physics, check transfers from the guide to the player at quarter-metre intervals and cast rays along the paths to catch geometry crossing the route. The guide’s 91 Street View positions are distinct and lie within 25 metres of their paired stops. These distances describe the requested coordinates. Maps chooses the panorama it serves.
+Run `node --test tests/*.test.mjs`. The tests walk all eleven guide routes in both directions using player physics, check transfers from the guide to the player at quarter-metre intervals and cast rays along the paths to catch geometry crossing the route. The guide’s 97 Street View positions are distinct and lie within 25 metres of their paired stops. These distances describe the requested coordinates. Maps chooses the panorama it serves.

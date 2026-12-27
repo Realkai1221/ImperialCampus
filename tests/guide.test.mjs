@@ -200,7 +200,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=91);
+  assert.ok(points.size>=97);
   for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
@@ -311,8 +311,9 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['faculty-walk',facultyRoute,7],
   ['eastside-walk',eastsideRoute,10],
   ['gardens-walk',gardensRoute,16],
   ['library-walk',libraryRoute,10],
@@ -327,6 +328,38 @@ test('each walk has a working guide destination, route selector and matching sta
   for(const [id,route] of walks) {
     const {x,z}=at(id);
     assert.deepEqual([x,z],route[0].slice(0,2));
+  }
+});
+
+test('every guided walk actually launches, seeks and resumes from the route menu',async()=>{
+  const {CampusGuide}=await import('../web/src/guide.js');
+  const elements=new Map();
+  function getElementById(id){
+    if(!elements.has(id))elements.set(id,{add(){},setAttribute(){},removeAttribute(){},blur(){},firstChild:{}});
+    return elements.get(id);
+  }
+  const env={document:{getElementById},Option:class{},matchMedia:()=>({matches:false}),addEventListener(){}};
+  const before=Object.keys(env).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);
+  let current;
+  try {
+    Object.assign(globalThis,env);
+    const guide=new CampusGuide(world,{addEventListener(){}},{url:url=>{current=url;}});
+    for(const [id] of walks) {
+      guide.routes.value=id;
+      guide.routes.onchange();
+      assert.equal(current,'#'+id);
+      assert.equal(guide.walk?.id,id);
+      assert.equal(guide.track.hidden,false);
+      assert.equal(getElementById('guide-tour').textContent,'Pause walk');
+      guide.track.value='14';
+      guide.track.oninput();
+      assert.equal(guide.walk.distance,14);
+      assert.equal(guide.touring,false);
+      getElementById('guide-tour').onclick();
+      assert.equal(guide.touring,true);
+    }
+  } finally {
+    for(const [k,v] of before)if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];
   }
 });
 
@@ -402,7 +435,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['library-walk','gardens-walk','eastside-walk'].includes(id) ? .05 : .25;
+    const interval=['library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);

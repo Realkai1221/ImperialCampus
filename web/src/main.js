@@ -369,6 +369,7 @@ async function main() {
     if (state !== 'play') return;
     if (a === 'photo') { snapRequested = true; return; }
     if (a === 'act' || a === 'bike') {
+      if (a === 'act' && world.bessemerLift?.start(player,still)) return;
       if (a === 'act' && nearTowerBase()) {
         player.setRiding(false);
         // land in the middle of the gallery's nearest side, clear of the corner turrets
@@ -546,14 +547,14 @@ async function main() {
       rig.look(dx, dy, settings.invert);
       const w = input.takeWheel();
       if (w) rig.zoom(w);
-      player.update(dt, input, rig.yaw);
+      if (!world.bessemerLift?.update(player,dt)) player.update(dt, input, rig.yaw);
       rig.update(player);
       const done = dash.update(dt, player, rig.yaw);
       if (done) {
         const onTime = done.time <= done.par;
         toast(`<b>${onTime ? 'Made it on time!' : 'Late for the lecture'}</b><small>${esc(done.name)} in ${fmt(done.time)} (par ${fmt(done.par)})${done.newBest ? ' · new personal best' : done.best ? ` · best ${fmt(done.best)}` : ''}</small>`, 5);
       }
-      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : '');
+      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : world.bessemerLift?.prompt(player.pos) || '');
     } else if (state === 'guide' || (state === 'time' && timeReturn === 'guide')) {
       focus = guide.update(camera, state === 'guide' ? dt : 0);
     } else if (state === 'title' || (state === 'time' && timeReturn === 'title')) {

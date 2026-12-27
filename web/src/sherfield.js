@@ -270,6 +270,20 @@ function finish(Y) {
           diffuseColor.rgb*=.79+.21*smoothstep(.009,.029,min(seams.x,seams.y));
         }
       }
+      if(uv.x<15.82) {
+        // Allow daylight to enter from the two ends of the short passage.
+        float direct=max(1.-smoothstep(-5.37,1.72,uv.x),smoothstep(11.6,16.15,uv.x));
+        float reveal=abs(uv.y-1.85*(1.-smoothstep(-3.8,.0,uv.x)));
+        float edge=1.-.34*smoothstep(1.73,2.43,reveal);
+        lightBounce*=.28+.64*direct;
+        diffuseColor.rgb*=mix(.341,.893,direct)*edge;
+        if(abs(h)<.04) {
+          diffuseColor.rgb*=1.16+.23*direct;
+          vec3 eye=normalize(vWalk-cameraPosition);
+          float glare=pow(max(0.,1.-abs(eye.y)),3.)*(1.-smoothstep(.3,2.,reveal));
+          lightBounce+=vec3(.44,.431,.398)*glare;
+        }
+      }
       diffuseColor.rgb*=(.966+.068*grain)*baseDark;
       totalEmissiveRadiance+=diffuseColor.rgb*lightBounce;
     `);
@@ -735,44 +749,80 @@ function bridge(f) {
   }
 }
 
+// The Walkway starts with a glazed splay, gradually moving south to the
+// centre of the through passage. Both sides have black aluminium frames.
+// A long glazed room is on the left and the framed displays are on the right.
+function electricalPassage(ctx,f) {
+  const {at,box,glass,glow,path}=f;
+  const point=(u,v)=>{const p=at(u,0,v);return [p.x,p.z];};
+  const mouth=basis(ctx,point(-5.46,1.853),point(-3.71,1.853));
+  mouth.path(-.046,mouth.L+.084,2.363);
+  const turn=basis(ctx,point(-3.71,1.853),EAST);
+  turn.path(-.17,turn.L+.17,2.104);
+  path(-.53,15.86,2.178);
+  box('#b5ae98',-2.714,-.046,1.019,5.453,.114,6.594);
+  box('#c3bdaa',7.884,.004,0,15.818,.018,4.72);
+  box('#aaa597',-2.754,2.752,1.613,5.414,.119,5.522);
+  const frame='#27302f';
+  function wall(p,s,n) {
+    const {box,L}=p;
+    const pitch=L/n;
+    box('#897f6d',L/2,1.408,s*.735,L,2.807,.072);
+    box('#465047',L/2,.513,s*.639,L,.828,.083);
+    for(const h of [.064,2.241,2.632])box(frame,L/2,h,0,L,.082,.096);
+    for(let i=0;i<n;i++) {
+      const x=(i+.5)*pitch;
+      box('#495d5f',x,1.342,0,pitch-.052,2.577,.02,glass);
+      box(frame,i*pitch,1.338,0,.06,2.676,.107);
+      box('#767c76',x,.862,s*.362,pitch-.063,.037,.51);
+      if(i%3===1) {
+        box('#242d31',x,1.17,s*.55,.618,.374,.045);
+        box('#444d4c',x,.989,s*.522,.073,.218,.112);
+        box('#91694e',x-.385,1.038,s*.477,.154,.305,.232);
+        box('#8b9892',x+.248,1.791,s*.679,.416,.61,.028);
+      }
+      if(!ctx.low) {
+        for(let j=0;j<9;j++)
+          box('#b4bdbb',x+pitch*(j-4)/9,1.435,-.016*s,.029,.029,.009);
+      }
+      if(i%3===0)box('#eeefed',x,2.521,.368*s,.84,.034,.058,glow);
+    }
+    box(frame,L,1.344,0,.06,2.688,.121);
+  }
+  for(const s of [-1,1]) {
+    const a=point(-5.316,1.853+s*2.461),b=point(-3.73,1.853+s*2.461),c=point(0,s*2.391);
+    wall(basis(ctx,a,b),s,1);
+    wall(basis(ctx,b,c),s,3);
+  }
+  wall(basis(ctx,point(0,-2.391),point(15.814,-2.391)),-1,12);
+  wall(basis(ctx,point(0,2.391),point(3.645,2.391)),1,3);
+  box('#c8c9c2',9.748,1.36,2.53,12.209,2.72,.258);
+  box('#5d6463',9.748,.077,2.373,12.209,.143,.068);
+  for(let i=0;i<11;i++) box('#a3a39e',4.783+i*1.075,1.39,2.391,.011,2.55,.043);
+  for(const i of [6.124,9.871,13.748]) {
+    box('#485051',i,1.43,2.36,1.254,1.457,.084);
+    box('#c9c9c4',i,1.43,2.314,1.169,1.377,.022);
+    f.sign((Math.floor(i)+2)%6,i,1.43,2.292,.759,1.133);
+    box('#b6b6ad',i,2.343,2.174,.824,.042,.136);
+    box('#f6f6dd',i,2.315,2.164,.749,.03,.087,glow);
+  }
+  for(const u of [-4.571,-2.006]) {
+    box('#7b7976',u,2.64,1.622,.117,.105,2.257);
+    box('#edeadf',u,2.585,1.622,.058,.019,2.174,glow);
+  }
+  ceiling(f,-.125,15.8,2.69);
+}
+
+
 export function buildWalkway(world,Y) {
   const group=new THREE.Group();
   group.name='Sherfield Walkway';
   const ctx={world,Y,low:world.quality==='low',walls:[],glass:[],glow:[],labels:[],path:[],lobbies:[]};
   const f=basis(ctx,EAST,WEST);
   const {path,box,L}=f;
-  const portal=basis(ctx,[48.39,-59.68],[47,-59.5]);
-  portal.path(-.1,portal.L+.35,1.46);
-  const vestibule=basis(ctx,[47,-59.5],EAST);
-  vestibule.path(-.12,vestibule.L+.1,1.491);
-  path(-.56,15.86,2.13);
-  // The podium in dalbyDetail meets the court. Its opening flares to the
-  // gallery behind the white marker, continuing below the EEE tower.
-  box('#585951',-1.746,-.029,.875,4.5,.075,3.635);
-  for (let i=0;i<29;i++) box('#474c50',-1.53,.012,-.59+.107*i,2.86,.011,.061);
-  for(const side of [-1,1]) {
-    const edge=side>0?2.63:-1.31;
-    box('#a5abad',-1.61,1.348,edge,3.66,2.702,.163);
-    for(let i=0;i<18;i++) box('#c9cbca',-.1-i*.186,1.361,edge-.106*side,.156,2.682,.068);
-  }
+  electricalPassage(ctx,f);
   box('#797979',L*.5,-.109,0,L,.222,5.974);
   box('#d4d6d5',L*.5,-.31,0,L,.313,5.974);
-  for(const s of [-1,1]) {
-    box('#e2e3dd',7.864,1.36,2.53*s,15.982,2.72,.258);
-    box('#61686d',7.864,.089,2.371*s,15.982,.172,.064);
-    box('#466785',7.864,1.406,2.352*s,15.71,.068,.046);
-    for(let i=0;i<15;i++) box('#aaa9a3',.443+i*1.071,1.39,2.391*s,.018,2.55,.043);
-    for(const i of [1.19,8.57,14.65]) {
-      box(ALLOY,i,1.2,2.309*s,1.17,2.39,.139);
-      box('#384951',i,1.16,2.211*s,1.054,2.32,.102);
-      box('#8599a6',i-.21,1.537,2.143*s,.229,1.08,.027);
-      box(ALLOY,i+.374,1.056,2.115*s,.041,.45,.063);
-      f.sign('Electrical Engineering',i,2.073,2.149*s,.876,.115,BLUE);
-    }
-    notices(f,5.1,s,6,2.273);
-    notices(f,11.53,s,5,2.273);
-  }
-  ceiling(f,-2.61,15.8,2.69);
   ceiling(f,15.8,L,3.157);
   shops(f);
   // Passage resolution uses the first matching strip. Doorways must take

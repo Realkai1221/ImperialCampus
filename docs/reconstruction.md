@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Cross Dalby Court to Faculty and Sherfield](faculty.md). Compare the two levels by Grantham, the Bessemer platform lift, the glazing and the Walkway entrance with matched before and after views.
+
 [Walk from Essentials to Eastside Bar](princes-east.md). Follow the three separate flights over the lightwells. At Linstead, turn left under the canopy for the bar.
 
 [Walk around Prince’s Gardens](princes.md). Start at Weeks Hall, cross the square, climb the steps at Gabor Hall and return through the south gate to the three fronts along Watt’s Way.

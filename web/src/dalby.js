@@ -2,6 +2,9 @@
 // See dalbyDetail.js and docs/dalby.md for the stair, ramp and frontage survey.
 import { buildWalkway } from './sherfield.js';
 import { buildHuxleyLink } from './huxleyLink.js';
+import { atFacultyWall } from './faculty.js';
+import { onGrantham } from './electrical.js';
+import { grating } from './grating.js';
 import { buildCourtDetail } from './dalbyDetail.js';
 export { prepareDalby } from './dalbyDetail.js';
 import * as THREE from 'three';
@@ -37,7 +40,7 @@ function dalbyCourt(world, d) {
   const Y = d.y;
   const rings = [...d.solid, ...d.bridge];
   const onDeck = (x, z) => rings.some((r) => pointInRing(x, z, r));
-  const parts = [], dark = [];
+  const parts = [], dark = [], meshRail=grating();
   const box = (arr, hex, x, y, z, sx, sy, sz, ry = 0) => arr.push(part(BOX, hex, { x, y, z, sx, sy, sz, ry }));
   /** A box along the segment a-b (centred on it, `off` out to one side), from y0 to y1. */
   const along = (arr, hex, a, b, y0, y1, t, off = 0) => {
@@ -97,7 +100,7 @@ function dalbyCourt(world, d) {
       if (px>97.5 && px<109.5 && pz<-91.5) continue; // open bar railing above Unwin Road
       // The boardwalk starts square to the cut in the east bridge.
       if (Math.hypot(ax-103.36,az+74.13)<2.4 && Math.hypot(bx-103.36,bz+74.13)<2.4) continue;
-      if (px>61 && pz>-61 && px<78 && pz<-55) continue; // Faculty frontage
+      if (atFacultyWall(px,pz)) continue; // Cladding and doors reach the paving.
       if (world.solidAt(px, pz, Y + 0.6)) continue; // a building wall comes up to the deck here
       // the parapet stands on the deck just inside its edge, and leaves the top of the stairs open
       let pieces = [[t0, t1]];
@@ -108,6 +111,20 @@ function dalbyCourt(world, d) {
       }
       for (const [p, q] of pieces) {
         const pa = [ax + ux * p, az + uz * p], pb = [ax + ux * q, az + uz * q];
+        // Break the screen for the level platform above the bottom flight.
+        if (onGrantham(px,pz) && px<54)continue;
+        if ((px>49&&px<65&&pz>-59&&pz< -35)||
+            (px>79&&px<100&&pz> -76&&pz< -57)) {
+          // The upper court has a fine steel grille above a low kerb.
+          // The solid-sided descending ramp is a separate structure.
+          along(parts,'#7d8282',pa,pb,Y,Y+.11,.14,.07);
+          along(parts,'#c3c6c5',pa,pb,Y+1.021,Y+1.056,.075,.07);
+          along(parts,'#899193',pa,pb,Y+.093,Y+.123,.074,.07);
+          meshRail.panel(outside(p,-.07),outside(q,-.07),Y+.102,Y+1.028);
+          box(parts,RAIL,pa[0]-ox*.07,Y+.563,pa[1]-oz*.07,.023,.95,.069,Math.atan2(-uz,ux));
+          world.addCollider([pa,pb,outside(q,-.167),outside(p,-.167)],Y-.08,Y+1.08);
+          continue;
+        }
         along(parts, PARAPET, pa, pb, Y, Y + 1.05, 0.24, 0.12);
         along(parts, '#494f57', pa, pb, Y + .12, Y + .19, .265, .12);
         along(parts, '#b4b6b7', pa, pb, Y + 1.01, Y + 1.06, .28, .12);
@@ -142,6 +159,7 @@ function dalbyCourt(world, d) {
     box(parts, FASCIA, gx + 0.12, gy + h + 0.2, gz, 0.24, 0.4, 6.8);
   }
 
+  group.add(meshRail.mesh());
   const glow = [];
 
   group.add(buildWalkway(world,Y));

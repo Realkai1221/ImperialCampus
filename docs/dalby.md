@@ -15,6 +15,8 @@ The coordinates below are metres east and south of the Queen’s Tower origin. O
 | [Upper crossing](https://www.openstreetmap.org/way/698340191) | (103.36, −74.13) via (105.28, −75.79) to (115.30, −85.12) | The exit landing joins a level bridge over Unwin Road. One branch runs west into the square. The other turns southwest down the ramp. |
 | [Benches](https://www.openstreetmap.org/node/7370249763) | (58, −74.42) to (78.15, −76.76) | Four timber benches with concrete ends follow the slope of the mapped row. |
 
+[Compare the updated court, Faculty glass, Bessemer steps and the Walkway entrance](faculty.md). The new entrance landing at Grantham bridges the lower flight of the west stair.
+
 The previous Faculty pin coincided with a [car park access](https://www.openstreetmap.org/node/7370280994). The visitor pin and race destination now face into the court.
 
 ## East exit and bridge
@@ -41,6 +43,6 @@ The [view east over the bridge](https://www.geograph.org.uk/photo/7454324), [Imp
 - [Imperial’s Bessemer photograph](https://www.imperial.ac.uk/bio-inspired-technology/about/) and [the exterior staircase](https://www.glassdoor.com/Photos/Imperial-College-London-Office-Photos-IMG8839166.htm) informed the metal canopy, glazed sides and planted borders.
 - [The view from the walkway](https://commons.wikimedia.org/wiki/File:Dalby_Court_from_Sherfield_Walkway_in_Late_Autumn.jpg), [the court](https://commons.wikimedia.org/wiki/File:Dalby_Court_on_the_South_Kensington_Campus.jpg), [the west wall](https://commons.wikimedia.org/wiki/File:EEE_Building,_Dalby_Court.jpg) and Google Street View in April 2016 helped place the coloured fascias, white colonnade, entrance signs, planters, café seating and banners. The different dates can show different furnishings.
 
-The Faculty entrance bay, undercroft cores, glazing divisions, individual colours, widths of the approaches, stair rises and planting are estimates. The window shader approximates the reflected buildings and sky. The model uses locally generated geometry and lettering. It embeds no Street View images or photographic textures.
+The Faculty entrance bay, undercroft cores, glazing divisions, individual colours, widths of the approaches, stair rises and planting are estimates. High settings reflect the simulated court in the nearest visible glass. Other façades use projected surroundings. The model uses locally generated geometry and lettering. It embeds no Street View images or photographic textures.
 
 Run `node --test tests/dalby.test.mjs tests/guide.test.mjs` to check the exit threshold, both bridge routes, the timber ramp and the west stairs in both directions. The tests also check the Bessemer landing, headroom, road clearance, ray intersections on the decking, race destinations, the Faculty glazing, illuminated signs and guide cameras.

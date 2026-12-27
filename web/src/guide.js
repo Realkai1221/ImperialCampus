@@ -50,14 +50,26 @@ export const places = [
     'Look north across the rooftops to the Royal Albert Hall. Choose Walk here to explore the gallery, then press E to ride down.'],
   ['dalby-court', 'Dalby Court', 'Faculty Building', 69.1, -85.8, 75, -54, .21,
     'Turn left towards the east bridge for the ramp under the blue Faculty Building. The stairs beside Electrical Engineering are on your right.'],
+  ['faculty-walk','Walk past Faculty','Dalby Court → Sherfield',80.293,-83.735,79.868,-59.511,0.176,'Cross the court, pass the ramp, walk into the Faculty vestibule and follow the blue and lime seats round the west corner.'],
+  ['faculty-glass','Faculty glazing','Above the timber ramp',80.604,-66.882,84.703,-60.092,0.158,'The bands of blue enamel continue above the ramp. Look up through the clear panes to see the office lights.'],
+  ['faculty-turn','Across the blue façade','Dalby Court',82.26,-68.964,71,-58,0.131,'Look towards the dark end of the glass. Two square planters flank the entrance.'],
+  ['faculty-door','Faculty entrance','Dalby Court',62.583,-63.378,66.563,-57.914,0.062,'Between the two small trees, the outer doors open into the short glazed vestibule.'],
+  ['faculty-lobby','Faculty vestibule','Faculty Building',66.161,-57.613,66.501,-55.097,-0.071,'The inner door stays closed. Turn back to see the square and the benches through the glass.'],
+  ['faculty-terrace','West terrace','Faculty Building',56.783,-59.741,61.218,-49.91,0.081,'The blue and lime seats are on the same level as Dalby Court. The ramp drops below them on its way to Skempton.'],
   ['faculty-ramp', 'Faculty Building', 'Dalby Court ramp', 105.28, -75.79, 65, -42.56, .015,
     'Follow the diagonal ramp beneath the blue glass. It connects the upper court with the lower path beside Skempton.'],
   ['bessemer', 'Bessemer Building', 'Dalby Court', 81, -84.7, 89.8, -105, .23,
-    'Look across the court to the glazed staircase and the bright pink enclosure above it.'],
-  ['eee', 'Electrical Engineering', 'Dalby Court', 69, -82, 45.3, -74, .32,
+    'The glazed stair and platform lift are beneath the magenta canopy. Three shallow steps run along the rest of the façade.'],
+  ['bessemer-steps','Bessemer entrance','Dalby Court',89.258,-92.15,89.84,-105.68,.219,
+    'Follow the single flight up to the glass doors. In Walk here, stand at the lift on the right and press E to go up.'],
+  ['eee', 'Electrical Engineering', 'Dalby Court', 71.3, -73.69, 45.3, -73.99, .353,
     'Follow the red band along the west side of the court towards the entrance to Sherfield Walkway.'],
   ['sherfield-walkway', 'Sherfield Walkway', 'Dalby Court', 56, -61, 47.12, -59.51, .04,
-    'White lettering on black marks the passage west towards Huxley and Queen’s Gate.'],
+    'The white direction board above the glazed passage points west towards Sherfield and the shops.'],
+  ['walkway-steps','Steps to Skempton','Dalby Court',54.195,-59.774,50.21,-54.45,-.114,
+    'The black rails mark the stairs down to Skempton. Stay on the terrace and turn right past the map for the Grantham Institute.'],
+  ['grantham','Grantham Institute','Dalby Court',55.977,-49.334,48.981,-47.081,.158,
+    'The green canopy is across the landing above the stairs. Continue around the corner for the Faculty seats.'],
   ['sherfield-walk', 'Walk through Sherfield', 'Dalby Court → Queen’s Gate', 56, -61, 47.12, -59.51, .04,
     'Take the upper walkway through Electrical Engineering, past the Union shops and across the glazed bridge to Huxley.'],
   ['sherfield-east', 'Junior Common Room', 'Sherfield Walkway', 21, -54.85, 6, -50, .03,
@@ -313,9 +325,15 @@ const comparisons = {
   'chemistry': [51.497951,-0.1773165,130.8],
   'chemistry-west': [51.4979045,-0.1778885,177,10],
   'dalby-court': [51.4990932,-0.175908,157.2],
+  'faculty-glass': [51.4988991,-0.1754038,162.76,11.36,75],
+  'faculty-turn': [51.4988871,-0.175439,212.8,0,75],
+  'faculty-door': [51.4988591,-0.1757149,115.05,9.08,75],
   'faculty-ramp': [51.4990364,-0.1754581,230.5],
   'bessemer': [51.4991135,-0.1757232,23.4],
-  'sherfield-walkway': [51.4989967,-0.1761111,260.5],
+  'bessemer-steps': [51.49914,-.1753374,4,7,86],
+  'eee': [51.4989967,-0.1761111,313.76,18,78],
+  'sherfield-walkway': [51.4988648,-0.1757752,248,3,75],
+  'walkway-steps': [51.4988853,-0.1757809,213,0,75],
   'library-north': [51.4983821,-0.1775741,202.7,-6,75],
   'library-south': [51.498295,-0.1775582,354.42,-11,75],
   'library-garden': [51.4981878,-0.1775439,170,1,75],
@@ -367,6 +385,9 @@ const quadView=(heading,pitch)=>['Google Street View',streetViewURL('beit-quad',
 const libraryGuide=['Library access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/abdus-salam-library'];
 const eastGuide=['Eastside access photos','https://www.accessable.co.uk/imperial-college-london/residences-and-graduation-pads/access-guides/eastside-hall'];
 const references=new Map([
+  ['faculty-walk',['Google Street View',streetViewURL('faculty-ramp',162.76,11.36)]],
+  ['faculty-terrace',['Google Street View',streetViewURL('faculty-door',155,0)]],
+  ['faculty-lobby',['Faculty access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/faculty-building']],
   ['gabor-porch',eastGuide], ['eastside-door',eastGuide],
   ['gabor-ramp',['Google Street View',streetViewURL('gabor',350,-5)]],
   ['gardens-fork',['Google Street View',streetViewURL('gardens-east')]],
@@ -390,13 +411,15 @@ const references=new Map([
   ['sherfield-shops',['Walkway photo','https://www.geograph.org.uk/photo/7508971']],
   ['huxley-bridge',bridgeGuide], ['huxley-stairs',bridgeGuide], ['huxley-reception',bridgeGuide],
 ]);
-const starts=new Map([
+// These aliases choose a nearby photographic reference only. Which walks
+// can play is defined once, alongside their paths in walk.js.
+const referenceStart=new Map([
   ['gardens-walk','weeks-hall'],
   ['library-walk','sherfield-entrance'], ['beit-walk','beit-east'], ['sherfield-entrance-walk','plaza-east'],
   ['gate-walk','gate-walk'],['consort-walk','consort-walk'],['road-walk','exhibition-road'],['sherfield-walk','sherfield-walkway'],['entrance-walk','entrance-walk']]);
 function showReference(id) {
   const link=get('guide-reference');
-  const [caption,url]=references.get(id) || ['Google Street View',streetViewURL(starts.get(id) || id)];
+  const [caption,url]=references.get(id) || ['Google Street View',streetViewURL(referenceStart.get(id) || id)];
   link.hidden=!url;
   if(url) {
     link.href=url;
@@ -456,7 +479,7 @@ export class CampusGuide {
     };
     this.routes.onchange=()=>{
       const id=this.routes.value;
-      if(!starts.has(id)) return;
+      if(!CampusWalk.has(id)) return;
       this.tour(false);
       this.select(places.findIndex(p=>p.id===id));
       this.routes.blur();
@@ -570,7 +593,7 @@ export class CampusGuide {
     else if(aerial) this.focus.set(p.tx,12,p.tz);
     else this.focus.set(x,y+1.72,z);
     // The ordinary eight-second tour retains its own timing at this stop.
-    if(starts.has(p.id) && !aerial && !this.touring) {
+    if(CampusWalk.has(p.id) && !aerial && !this.touring) {
       this.walk=new CampusWalk(this.world,p.id);
       this.track.max=String(this.walk.length);
       this.track.setAttribute('aria-label','Position on '+this.walk.title);

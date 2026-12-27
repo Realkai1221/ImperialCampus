@@ -200,3 +200,165 @@ test('boardwalk floor and continuous weathered material follow the mapped gradie
     assert.ok(shader.uniforms.uGround.value.isDataTexture);
   }
 });
+
+const {faculty,entrance,row,bay,courses,TILT,lintel}=await import('../web/src/faculty.js');
+const intoFaculty=new THREE.Vector3(-Math.sin(TILT),0,Math.cos(TILT));
+function northPane(u,y) {
+  const [x,z]=faculty(u,-.744);
+  const mesh=model.getObjectByName('Dalby Court · curtain walls');
+  const hit=new THREE.Raycaster(new THREE.Vector3(x,y,z),intoFaculty,0,.89).intersectObject(mesh)[0];
+  return hit?mesh.geometry.attributes.treatment.getX(hit.face.a):null;
+}
+
+test('Faculty has 16 glazed courses, with a short doorway and a separate open crossing',()=>{
+  assert.deepEqual(courses.map(s=>s.length),Array(16).fill(27));
+  const types=new Set();
+  for(let j=0;j<16;j++)for(let i=0;i<27;i++) {
+    const type=northPane((i+.5)*bay,Y+row*(j+.5));
+    if(j<3&&((i>=2&&i<5)||(i>=15&&i<22)))assert.equal(type,null);
+    else {
+      assert.ok([1,3,4].includes(type),'missing glass at '+[i,j]);
+      types.add(type);
+    }
+  }
+  assert.equal(types.size,3);
+  assert.ok(Math.abs(lintel-Y-2.73)<.001);
+});
+
+test('the Faculty pin and automatic leaves line up with the 1.05 m opening between planters',()=>{
+  const [x,z]=faculty(entrance,0);
+  const marker=data.entrances.find(p=>p.n==='Faculty Building');
+  assert.ok(Math.hypot(marker.x-x,marker.z-z)<.004);
+  const left=model.getObjectByName('Faculty Building · outer doors · left');
+  const right=model.getObjectByName('Faculty Building · outer doors · right');
+  world.updateEntrance({x:0,y:0,z:0},2,false);
+  assert.ok(Math.abs(right.position.x-left.position.x-.525)<.0001);
+  const [ax,az]=faculty(entrance,-.361);
+  world.updateEntrance({x:ax,y:Y,z:az},.001,false);
+  assert.ok(right.position.x-left.position.x>1.575);
+  for(const side of [-1,1]) {
+    assert.ok(!world.solidAt(...faculty(entrance+side*.52,0),Y+1.36));
+    assert.ok(world.solidAt(...faculty(entrance+side*.54,0),Y+1.36));
+    assert.ok(world.solidAt(...faculty(entrance+side*2.547,-.52),Y+.26));
+  }
+  walk(faculty(entrance,-3.64),faculty(entrance,1.86),Y);
+  assert.equal(world.placeAt(x,z,Y),'Faculty Building');
+  assert.equal(world.sheltered({x:player.pos.x,y:Y+1.7,z:player.pos.z}),true);
+  assert.equal(world.sheltered({x:ax,y:Y+1.7,z:az}),false);
+  assert.ok(world.solidAt(...faculty(entrance,2.71),Y+1.32));
+  walk(faculty(entrance,1.86),faculty(entrance,-3.64),Y);
+  world.updateEntrance({x:0,y:0,z:0},2,false);
+  assert.ok(Math.abs(right.position.x-left.position.x-.525)<.0001);
+});
+
+test('the west seating terrace stays at court level round the corner, clear of the descending ramp',()=>{
+  for(const sign of [-1,1]) {
+    const path=[[-5.532,-2.56],[-5.532,3.64],[-5.532,6.413],[-7.31,9.73],[-7.31,12.04]].map(p=>faculty(...p));
+    if(sign<0)path.reverse();
+    for(let i=1;i<path.length;i++) {
+      assert.equal(world.surfaceAt(...path[i]),Y);
+      walk(path[i-1],path[i],Y);
+    }
+  }
+  assert.ok(world.solidAt(...faculty(-1.83,.923),Y+.3));
+  assert.ok(world.surfaceAt(...faculty(-4,20))<Y-3);
+});
+
+const ee=(u,v)=>[45.3+Math.cos(-1.6911)*u-Math.sin(-1.6911)*v,
+  -73.99+Math.sin(-1.6911)*u+Math.cos(-1.6911)*v];
+
+test('the two routes at Grantham share a plan position but not a floor',()=>{
+  const start=ee(-27.21,6.4), door=ee(-27.21,1.08);
+  for(const [a,b] of [[start,door],[door,start]]) {
+    const levels=walk(a,b,Y);
+    assert.deepEqual([...levels],[Y]);
+  }
+  for(let u=-24.222;u>=-30.13;u-=.156) {
+    const [x,z]=ee(u,2.117);
+    assert.equal(world.surfaceAt(x,z),Y);
+    const lower=world.groundAt(x,z,Y-1.877);
+    assert.ok(lower<Y-2.345,'clearance under Grantham at '+[x,z,lower]);
+    assert.ok(world.sheltered({x,y:lower+1.69,z}));
+    assert.ok(!world.solidAt(x,z,lower+1.89));
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,lower+.075,z),new THREE.Vector3(0,1,0),0,1.94);
+    assert.equal(ray.intersectObject(model).length,0,'soffit or handrail at '+[x,z,lower]);
+  }
+  const [x,z]=ee(-27.21,2.12);
+  assert.equal(world.placeAt(x,z,Y),'Grantham Institute');
+  assert.ok(world.solidAt(...ee(-27.21,.17),Y+.722));
+});
+
+test('the framed wider Walkway entrance is clear across the opening at the directory',()=>{
+  const board=model.getObjectByName('Dalby Court · Walkway directions and directory');
+  assert.ok(board);
+  const toward=new THREE.Vector3(Math.sin(-1.6911),0,-Math.cos(-1.6911));
+  const cast=(u,y,start,end)=>{
+    const [x,z]=ee(u,start);
+    return new THREE.Raycaster(new THREE.Vector3(x,Y+y,z),toward,0,start-end);
+  };
+  for(const u of [-16.22,-15.4,-14.08,-12.76,-11.94]) {
+    assert.equal(cast(u,1.641,4.62,.125).intersectObject(model).length,0,'u = '+u);
+    assert.ok(cast(u,4.235,4.62,.126).intersectObject(board).length>0);
+  }
+  assert.ok(cast(-18.76,1.417,7,4.12).intersectObject(board).length>0);
+  assert.ok(world.solidAt(...ee(-18.76,4.661),Y+1.512));
+});
+
+const bs=(u,v)=>[89.84+u*Math.cos(.1232)+v*Math.sin(.1232),-105.68-u*Math.sin(.1232)+v*Math.cos(.1232)];
+
+test('Bessemer lift travels between opposite gates and respects a map jump or reduced motion',()=>{
+  const down=bs(2.217,7.704),up=bs(2.217,3.994);
+  const lift=world.bessemerLift,car=model.getObjectByName('Bessemer · platform lift');
+  const set=([x,z],y)=>player.place(x,z,y);
+  assert.ok(car);
+  set(bs(.4,8.3),Y);
+  assert.equal(lift.start(player,false),false,'no action on the steps');
+  for(const instant of [false,true]) {
+    set(down,Y);
+    for(const upTrip of [true,false]) {
+      assert.match(lift.prompt(player.pos),upTrip?/Bessemer/:/Dalby/);
+      player.setRiding(true);
+      assert.equal(lift.start(player,instant),true);
+      assert.equal(player.riding,false);
+      let count=0,prev=player.pos.y;
+      while(lift.update(player,1/60)) {
+        assert.ok(++count<500);
+        assert.ok(Math.abs(player.pos.y-prev)<.024,"frame "+count+" height "+player.pos.y+" previous "+prev);
+        assert.ok(Math.abs(player.pos.y-car.position.y)<.001 || Math.abs(player.pos.y-Y)<.01 || Math.abs(player.pos.y-Y-2.24)<.01);
+        prev=player.pos.y;
+      }
+      assert.equal(count>420,!instant);
+      const [x,z]=upTrip?up:down;
+      assert.ok(Math.hypot(x-player.pos.x,z-player.pos.z)<.003);
+      assert.equal(player.pos.y,upTrip?Y+2.24:Y);
+      assert.ok(!world.solidAt(x,z,player.pos.y));
+      assert.equal(world.groundAt(x,z,player.pos.y),player.pos.y);
+      assert.ok(Math.abs(car.position.y-player.pos.y)<.001);
+    }
+  }
+  assert.ok(lift.start(player,false));
+  for(let i=0;i<90;i++)assert.ok(lift.update(player,.05));
+  player.place(70,-70,Y);
+  assert.equal(lift.update(player,.05),false);
+  assert.deepEqual(player.pos.toArray(),[70,Y,-70]);
+  assert.equal(lift.prompt(player.pos),'');
+});
+
+test('Bessemer canopy, automatic door and raised north terrace follow the landings',()=>{
+  const p=bs(0,2.57),upper=Y+2.24;
+  world.updateEntrance({x:p[0],z:p[1],y:upper},.05);
+  assert.ok(model.getObjectByName('Bessemer · entrance · right').position.x>1.005);
+  for(const side of [-1,1]) {
+    assert.ok(!world.solidAt(...bs(.671*side,2.46),upper+.795));
+    assert.ok(world.solidAt(...bs(.697*side,2.46),upper+.795));
+  }
+  assert.ok(world.sheltered({x:p[0],z:p[1],y:upper+1.696}));
+  walk(bs(0,9.837),bs(0,2.123),Y);
+  assert.equal(player.pos.y,upper);
+  walk(bs(0,2.123),bs(0,9.827),upper);
+  assert.equal(player.pos.y,Y);
+  for(const [a,b] of [[7.32,2.6],[2.6,7.32]]) {
+    const levels=walk(bs(-14,a),bs(-14,b),world.surfaceAt(...bs(-14,a)));
+    assert.equal(levels.size,4);
+  }
+});

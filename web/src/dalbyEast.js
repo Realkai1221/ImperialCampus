@@ -28,13 +28,10 @@ const planks = `
 
 export function courtyardMaterial(low, ramp=false) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true});
-  mat.customProgramCacheKey = () => 'imperial-deck-v3-'+low+'-'+ramp;
+  mat.customProgramCacheKey = () => 'imperial-deck-v4-'+low+'-'+ramp;
   mat.onBeforeCompile = shader => {
     drapeSurfaces(shader,low);
     shader.fragmentShader=shader.fragmentShader.replace('void main() {', planks+'\nvoid main() {');
-    if (!ramp) shader.fragmentShader=shader.fragmentShader.replace(
-      'groundDetail(diffuseColor.rgb, vSurf, vRuv, vWxz)',
-      'groundDetail(diffuseColor.rgb, vSurf, vRuv*vec2(1.667,1.111), vWxz)');
     const treatment = ramp ? `
       float side=abs(vRuv.y);
       float shelter=smoothstep(15.,25.,vRuv.x)*(1.-smoothstep(48.,55.,vRuv.x));
@@ -43,9 +40,39 @@ export function courtyardMaterial(low, ramp=false) {
     ` : `
       float band=abs(mod(vRuv.x+3.375,6.75)-3.375);
       float edge=clamp(fwidth(vRuv.x),.002,.21);
-      float shade=smoothstep(.31-edge,.31+edge,band);
-      float joint=1.-smoothstep(.009,.012+edge,abs(band-.34));
-      vec3 paving=diffuseColor.rgb*(mix(.53,1.,shade)-.32*joint);
+      float shade=smoothstep(.18-edge,.18+edge,band);
+      float joint=1.-smoothstep(.006,.009+edge,abs(band-.188));
+      vec3 square=groundDetail(diffuseColor.rgb,8.,vRuv*1.06,vWxz);
+      vec3 paving=square*(mix(.64,1.,shade)-.23*joint);
+      // The benches run beside a long checker plate. South of that line,
+      // narrow grey courses continue across the landing and the terrace.
+      vec2 p=mat2(.992869,.119216,-.119216,.992869)*(vWxz-vec2(61.45,-57.3));
+      vec2 px=max(vec2(.0003),fwidth(p));
+      vec2 dims=vec2(1.12,.128);
+      vec2 q=p+vec2(.373*floor(p.y/dims.y),.009);
+      vec2 id=floor(q/dims);
+      vec2 gap=abs(mod(q+dims*.5,dims)-dims*.5);
+      vec2 seam=clamp((.0027+.5*px-gap)/px,vec2(.0),min(vec2(1.),.0054/px));
+      float scale=gHash(id)-.5;
+      vec3 warm=vec3(.475,.457,.418);
+      vec3 stone=warm*(1.+.26*(texture2D(uGround,p*.49).r-.5)
+                    +.117*(texture2D(uGround,p*.178).b-.5)
+                    +.093*scale*(1.-smoothstep(.061,.26,px.y))-.59*max(seam.x,seam.y));
+      float apron=step(vWxz.x,98.5)*smoothstep(-16.92-px.y,-16.92+px.y,p.y);
+      float head=step(vWxz.x,51.58)*step(-60.7,vWxz.y);
+      float strip=step(vWxz.x,98.5)*(1.-smoothstep(.221-px.y,.221+px.y,abs(p.y+16.9)));
+      float plate=max(strip,head);
+      vec2 checker=p*mat2(12.,12.,-12.,12.);
+      vec2 texel=abs(fract(checker)-.5);
+      float studs=(1.-smoothstep(.186,.27,length(texel)))*(.59-texel.x);
+      float grain=(studs-.027)*(1.-smoothstep(.014,.053,max(px.x,px.y)));
+      vec3 metal=vec3(.301,.296,.282)+grain*.29;
+      paving=mix(mix(paving,stone,apron),metal,plate);
+      float skirting=length(max(vec2(-p.x,-p.y),vec2(.0)));
+      float wallMask=(1.-smoothstep(18.7,20.4,p.x))*(1.-smoothstep(10.45,11.3,p.y));
+      float corner=1.-wallMask*(.14*(1.-smoothstep(.0,2.1,skirting))+.35*exp(-4.*skirting));
+      float colonnade=1.-.43*(1.-smoothstep(-15.86,-12.54,p.x));
+      paving*=corner*colonnade;
       // Timber apron between the balustrades on the bridge, flush with the stone landings.
       float bridge=step(98.5,vWxz.x)*step(vWxz.x,108.5);
       vec3 timber=boardGrain(vRuv,vec3(.39,.38,.345));
@@ -68,8 +95,10 @@ export function courtyardMaterial(low, ramp=false) {
       vec3 entrance=mix(vec3(.114,.127,.13)*(rubber+ribbing+.12*(grit-.5)),vec3(.46,.48,.47),trim);
       diffuseColor.rgb=mix(diffuseColor.rgb,entrance,covered);
     `;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\n{'+treatment+'}\n');
+    // Replace the default flags, keeping the wet-surface treatment after it.
+    shader.fragmentShader=shader.fragmentShader.replace(
+      'diffuseColor.rgb = groundDetail(diffuseColor.rgb, vSurf, vRuv, vWxz);',
+      '{'+treatment+'}\n');
   };
   return mat;
 }
