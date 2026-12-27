@@ -10,7 +10,7 @@
 
 ## Finding the way through Dalby Court
 
-[Follow the newer walk through the Main Entrance and across the court to Queen’s Lawn](walk.md). That walk added six stops. With [Sherfield Walkway and Imperial College Road](west-walks.md), [Prince Consort Road](prince-consort.md), [Sir Ernst Chain](wolfson.md), [Queen’s Gate](queens-gate.md), [the Beit and Sherfield entrances](beit-sherfield.md) and [the library walk](library.md), the guide now has 102 stops and 73 separate Street View positions.
+[Follow the newer walk through the Main Entrance and across the court to Queen’s Lawn](walk.md). That walk added six stops. With [Sherfield Walkway and Imperial College Road](west-walks.md), [Prince Consort Road](prince-consort.md), [Sir Ernst Chain](wolfson.md), [Queen’s Gate](queens-gate.md), [the Beit and Sherfield entrances](beit-sherfield.md), [the library walk](library.md) and [Prince’s Gardens](princes.md), the guide now has 119 stops and 88 separate Street View positions.
 
 [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) is on the upper level. The pink stair enclosure belongs to Bessemer. The green and red signs mark the Sherfield Walkway end of the court. The [diagonal ramp](https://imperial-simulator.pages.dev/#faculty-ramp) starts by the east bridge. Walk down under the blue Faculty Building, then follow the passage west through the end of Skempton towards Queen’s Tower. The route also works uphill.
 
@@ -50,7 +50,7 @@ The links on the left open the simulator. The links on the right open the nearby
 | 24 | [Goldsmiths’ Wing](https://imperial-simulator.pages.dev/#goldsmiths-wing) | [Jul 2025](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.500013,-0.1749556&heading=246.7&pitch=10&fov=90) | Stone piers, tall divided windows and a row of attic dormers. |
 | 25 | [Business School](https://imperial-simulator.pages.dev/#business-school) | [May 2012](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4994241,-0.1742832&heading=228&pitch=10&fov=90) | Open grid of white supports, green glass and screens to the south of the lobby. |
 | 26 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [May 2012](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4988979,-0.1741330&heading=311&pitch=10&fov=90) | Exhibition Road colonnade, stairs and paving bands. |
-| 27 | [Prince’s Gardens](https://imperial-simulator.pages.dev/#princes-gardens) | [Jun 2013](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4991719,-0.1729728&heading=175.7&pitch=10&fov=90) | A canopy of mature trees screens the terraces south of the grass. |
+| 27 | [Prince’s Gardens](https://imperial-simulator.pages.dev/#princes-gardens) | [Jun 2013](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4991719,-0.1729728&heading=5&pitch=1&fov=90) | Gravel paths cross under the plane trees beside a steel bin. |
 
 ## How the scene was built
 

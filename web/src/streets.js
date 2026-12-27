@@ -229,7 +229,8 @@ export function buildStreets(world, mark) {
   const onCampus = (x, z) => campus.some((ring) => pointInRing(x, z, ring));
   const AREA_GRASS = new Set([1, 2]); // grass, garden (AREA_KINDS in world.js)
   for (const a of d.areas) {
-    if (!AREA_GRASS.has(a.k)) continue;
+    // The garden has its own lowered thresholds and perimeter railings.
+    if (!AREA_GRASS.has(a.k) || a.gardenWalk) continue;
     const ring = ringOf(a.r[0]);
     if (!onCampus(ring[0][0], ring[0][1])) continue;
     for (let i = 0; i < ring.length; i++) {

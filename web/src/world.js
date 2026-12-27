@@ -9,6 +9,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
 import { levelQueensGateRoad } from './queensGateRoad.js';
+import { levelPrincesStreets } from './princesStreets.js';
+import { levelPrincesEast } from './princesEast.js';
 import { levelBeitCourt } from './beit.js';
 import { levelConsortRoad } from './consortRoad.js';
 import { planeMaterial, planeTrunk } from './planeTrees.js';
@@ -722,6 +724,8 @@ export class World {
       levelConsortRoad(this.terrain);
       levelQueensGateRoad(this.terrain);
       levelBeitCourt(this.terrain);
+      levelPrincesEast(this.terrain);
+      levelPrincesStreets(this.terrain);
     }
     this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
     // roads and paths laid over sloping ground: drawn in order on top of it, never hiding anything else
@@ -812,7 +816,7 @@ export class World {
     const roadIndex = T ? new RoadIndex(d.roads) : null;
     for (const r of d.roads) {
       const pts = ringOf(r.p);
-      if (pts.length < 2) continue;
+      if (pts.length < 2 || r.gardenWalk) continue;
       if (r.s) {
         R('pave').surface = SURF.paving;
         R('pave').ribbon(pts, r.w + 6, T ? 0.16 : 0.05, rgb(PAVEMENT)); // raised to the top of the kerb
@@ -1534,7 +1538,7 @@ export class World {
 
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
   surfaceAt(x, z) {
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null) return foyer;
     const g = this.heightAt(x, z);
     const ramp=this.rampHeight(x,z);
@@ -1579,7 +1583,7 @@ export class World {
 
   groundAt(x, z, y) {
     let g = this.heightAt(x, z);
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z);
+    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z) ?? this.princesEastHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
@@ -1645,6 +1649,10 @@ export class World {
   }
 
   placeAt(x, z, y=this.surfaceAt(x,z)) {
+    const eastside=this.princesEastPlace?.(x,z);
+    if (eastside && Math.abs(y-this.princesEastHeight(x,z))<2.5) return eastside;
+    const garden=this.data.princesSquare;
+    if (garden && x>=216 && x<=321 && z>=-175 && z<=-42 && pointInRing(x,z,garden.ring)) return 'Prince’s Gardens';
     if (this.beitPassageContains?.(x,y,z)) return 'Beit Hall';
     if (y<3.5 && this.sherfieldEntranceContains?.(x,z)) return 'Sherfield Building';
     if (y<3.5 && this.libraryEntranceContains?.(x,z)) return 'Abdus Salam Library';

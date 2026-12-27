@@ -3,6 +3,13 @@
 import * as THREE from 'three';
 import { part, mergeParts, BOX, CYL, ringArea } from './geom.js';
 import { campusEntrances } from './campus.js';
+import { buildPrincesNorth } from './princesNorth.js';
+import { preparePrincesSouth, buildPrincesSouth } from './princesSouth.js';
+import { preparePrincesEast, buildPrincesEast } from './princesEast.js';
+import { preparePrincesFurniture, buildPrincesFurniture } from './princesFurniture.js';
+import { preparePrincesStreets, buildPrincesStreets } from './princesStreets.js';
+import { preparePrincesSquare, buildPrincesSquare } from './princesSquare.js';
+import { buildPrincesWest } from './princesWest.js';
 import { buildQueensTower } from './queenstower.js';
 import { buildMines } from './mines.js';
 import { buildBeit } from './beit.js';
@@ -103,6 +110,11 @@ export function prepareCampus(data) {
   prepareQueensGateNorth(data);
   prepareQueensGateWest(data);
   prepareConsortTerrace(data);
+  preparePrincesSouth(data);
+  preparePrincesEast(data);
+  preparePrincesFurniture(data);
+  preparePrincesStreets(data);
+  preparePrincesSquare(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
     'City & Guilds Building': [121.9, -84.1],
@@ -139,6 +151,13 @@ export function buildLandmarks(world, data) {
   group.add(buildChemistry(world, data));
   group.add(buildSkempton(world, data));
   group.add(buildDecks(world, data));
+  group.add(buildPrincesNorth(world, data));
+  group.add(buildPrincesSouth(world, data));
+  group.add(buildPrincesEast(world, data));
+  group.add(buildPrincesFurniture(world, data));
+  group.add(buildPrincesStreets(world, data));
+  group.add(buildPrincesSquare(world, data));
+  group.add(buildPrincesWest(world, data));
   if (data.plaza) group.add(buildPlaza(world));
   return group;
 }

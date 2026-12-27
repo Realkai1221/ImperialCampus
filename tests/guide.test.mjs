@@ -32,6 +32,10 @@ const {levelQueensGateRoad}=await import('../web/src/queensGateRoad.js');
 levelQueensGateRoad(world.terrain);
 const {levelBeitCourt}=await import('../web/src/beit.js');
 levelBeitCourt(world.terrain);
+const {levelPrincesEast}=await import('../web/src/princesEast.js');
+levelPrincesEast(world.terrain);
+const {levelPrincesStreets}=await import('../web/src/princesStreets.js');
+levelPrincesStreets(world.terrain);
 world.buildColliders();
 world.buildDecks();
 const context = new Proxy({measureText:s=>({width:s.length*19})},{ get:(o,k)=>o[k]??(()=>{}) });
@@ -196,7 +200,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=73);
+  assert.ok(points.size>=88);
   for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
@@ -307,8 +311,9 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['gardens-walk',gardensRoute,16],
   ['library-walk',libraryRoute,10],
   ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,10],
   ['beit-walk',beitRoute,8], ['sherfield-entrance-walk',sherfieldEntranceRoute,6],
@@ -375,7 +380,13 @@ for(const [id,route,count] of walks) {
   test(id+' and manual handover use the same floor, including after backwards seeks',()=>{
     const walk=new CampusWalk(world,id), seen=new Set();
     let last=walk.seek(0);
-    for(let i=0;i<6000 && !walk.done;i++) {
+    // Allow each segment its slower endpoint pace, including stair turns.
+    const frames=walk.route.slice(1).reduce((n,r,i)=>{
+      const prev=walk.route[i];
+      return n+Math.ceil(30*(r.d-prev.d)/Math.min(prev.speed??1.95,r.speed??1.95));
+    },1);
+    assert.ok(Number.isFinite(frames) && frames<18000);
+    for(let i=0;i<frames && !walk.done;i++) {
       const p=walk.advance(1/30);
       assert.ok(Math.abs(p.y-last.y)<.32,'height jump at '+[p.x,p.y,p.z]);
       assert.ok(p.eye-p.y>1.48 && p.eye-p.y<1.91);
@@ -390,7 +401,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=id==='library-walk' ? .05 : .25;
+    const interval=id==='library-walk' || id==='gardens-walk' ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);

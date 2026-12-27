@@ -2,6 +2,61 @@
 // pair is a sightline, followed by elevation (radians) and optional chapter
 // and pace (metres per second).
 // Only the view eases round corners. Feet follow the tested line on the floor.
+// The north street, the two east forks, the return through the lawn and
+// Watt’s Way. Use the south lane up and down the four Gabor Hall treads.
+export const gardensRoute=[
+  [316,-179.4,342,-200,.33,'gardens-walk',1.31],
+  [310,-178.7,318,-196,.295,null,1.68],
+  [301,-177.2,294,-192,.303],
+  [291,-175.76,282,-190,.331,'gardens-terrace'],
+  [274,-173.3,260,-185,.253],
+  [255,-170.9,240,-180,.153,'ethos'],
+  [241.5,-169.1,241.2,-180,.19,null,1.91],
+  [231.2,-167.63,221,-165,.051,null,1.74],
+  [223,-166.5,220.8,-160.6,.064,'gardens-north',1.54],
+  [220.2,-165.6,222.3,-151,.048,null,1.48],
+  [220.8,-160.6,224,-152,.02],
+  [221.2,-158.4,232,-152,.037,null,1.43],
+  [231.2,-153.3,257,-143,.094,'gardens-arc'],
+  [239.6,-149.1,260,-139,.04],
+  [251.3,-144.2,279,-136,.08],
+  [260.1,-141,307,-133,.067],
+  [270.8,-138,309,-131,.141],
+  [282.8,-134.7,328,-141,.245,'wilkinson'],
+  [297,-132.7,327,-137,.211],
+  [310.2,-131.1,326,-125,.129],
+  [317.65,-131.4,325,-117,.063,null,1.7],
+  [320,-131.5,321,-104,.077,null,1.73],
+  [320.67,-115.1,327,-101,.135,'gabor'],
+  [321.33,-103.3,327.7,-101.65,.139,null,1.7],
+  [321.3331,-100.2663,328,-101.44,.083,null,1.21],
+  [324.1275,-100.4436,327.72,-101.618,-.029,'gabor-steps',.89],
+  [325.1554,-100.5088,327.72,-101.618,.043,null,.79],
+  [326.55,-100.597,327.6,-101.7,.011,null,.63],
+  [325.1554,-100.5088,322,-104,-.092,null,.64],
+  [324.1275,-100.4436,321,-100,-.196,null,.76],
+  [321.39,-100.27,322,-83,.067,null,1.32],
+  [322,-89.5,330,-81,.133,'eastside-bar',1.92],
+  [322.38,-76.4,329,-69,.122],
+  [322.8,-67,324,-58,.155,null,1.69],
+  [323.1,-60.1,297,-62,.061,'gardens-east',1.37],
+  [315.2,-59.2,291,-67,.063],
+  [305.1,-61,278,-73,.064],
+  [293,-65.9,264,-83,.107,'princes-gardens'],
+  [278.8,-73.1,260,-63,.076,null,1.69],
+  [263.8,-60.2,243,-49,.066,'gardens-fork'],
+  [245.8,-50.5,234,-48,.071],
+  [235.2,-49.1,236.5,-37,.067,'gardens-south',1.65],
+  [235.8,-43.6,244,-36,.07,null,1.72],
+  [236.5,-37.3,270,-40,.116,null,1.9],
+  [253.4,-39.45,264,-31.74,.186,'falmouth'],
+  [263,-40.68,277,-32,.268],
+  [279.6,-42.76,298,-36.46,.226,'tizard'],
+  [296.8,-44.93,299,-36.46,.13,null,1.87],
+  [310,-46.61,329,-41,.259,'selkirk'],
+  [324.2,-48.4,331.18,-40.95,.16,null,1.56],
+];
+
 export const walkRoute = [
   [179.77,-80.64,166,-79,.23,'entrance-walk'],
   [175.77,-80.16,166,-79,.09],
@@ -293,6 +348,22 @@ export const gateRoute=[
 ];
 
 const sections={
+  'gardens-walk':['Weeks Hall','Look up at the concrete tower, then follow the white terrace west towards Ethos.'],
+  'gardens-terrace':['The north terrace','A line of shallow stone steps leads to the porches below the balustraded balconies.'],
+  'ethos':['Ethos Sports Centre','Two ramps flank the entrance below the timber canopy. Cross to the garden gates.'],
+  'gardens-north':['North gate','Pass between the iron gates. Turn left onto the curved path.'],
+  'gardens-arc':['Under the planes','Follow the gravel bend across the lawn. The low lights mark the route after dark.'],
+  'wilkinson':['Eastside','Wilkinson Hall stands beyond the trees. Turn right along the lane for Gabor Hall.'],
+  'gabor':['Gabor Hall','The stepped entrance comes into view on the left. Line up with the right-hand stairs.'],
+  'gabor-steps':['Gabor steps','Climb four treads to the landing. Look back across the garden as you descend.'],
+  'eastside-bar':['Eastside Bar','Walk past the tables below the raised terrace and turn right at the railings.'],
+  'gardens-east':['Eastside fork','Take the curved path past the low lights and the tall plane trees.'],
+  'princes-gardens':['Prince’s Gardens','At the crossing, turn left towards the wooden benches on the southwest path.'],
+  'gardens-fork':['Southwest path','Join the straight path beside the hedge, then turn left at the west wall.'],
+  'gardens-south':['Watt’s Way gate','Pass through the railings and turn left towards Southside.'],
+  'falmouth':['Falmouth and Keogh','Look across the lightwell to the bridge under the black canopy.'],
+  'tizard':['Tizard Hall','The recessed door sits between pale stone piers. Look above for the bronze rails and six residential storeys.'],
+  'selkirk':['Selkirk Hall','The easternmost hall faces the corner where the lane returns to Eastside.'],
   'library-walk':['Leaving Sherfield','Step out under the canopy. Turn left past the blue banner and right beside the library café.'],
   'library-approach':['Abdus Salam Library','Follow the café windows to the north doors. Look up at the three tiers of glass fins.'],
   'library-north':['North entrance','Enter the glass vestibule below the blue sign. Look through to the doors on the opposite side.'],
@@ -397,6 +468,7 @@ function compile(title,points,pace){
   return {title,length,route};
 }
 const walks=new Map([
+  ['gardens-walk',compile('Prince’s Gardens',gardensRoute,2.47)],
   ['library-walk',compile('Sherfield to Imperial College Road',libraryRoute,2.08)],
   ['beit-walk',compile('Beit Hall to the Union',beitRoute,2.18)],
   ['sherfield-entrance-walk',compile('Dangoor Plaza to Sherfield',sherfieldEntranceRoute,2.36)],

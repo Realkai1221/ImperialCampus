@@ -93,7 +93,6 @@ export function campusEntrances(world, data) {
   addHuxleyEntrance(world, data, parts, group);
   addHuxleyFrames(world, data, group);
   addWalkways(world, data, parts);
-  addEthosCanopy(world, data, parts);
   addTotems(world, data, parts, group);
   addPlanters(world, data, parts);
   addSherfieldFront(world, data, parts);
@@ -672,21 +671,4 @@ function addWalkways(world, data, parts) {
       along += L;
     }
   }
-}
-
-// ------------------------------------------------------------------ Ethos: the timber canopy over its glazed ground floor
-function addEthosCanopy(world, data, parts) {
-  const e = (data.entrances || []).find((x) => x.n === 'Ethos Gym');
-  const walls = wallsOf(data, 'Ethos Gym').filter((w) => w.L > 8);
-  if (!walls.length) return;
-  // the wall nearest its entrance, or else its longest wall (the Prince's Gardens front)
-  let best = walls[0];
-  for (const w of walls) {
-    if (e ? Math.hypot(w.mx - e.x, w.mz - e.z) < Math.hypot(best.mx - e.x, best.mz - e.z) : w.L > best.L) best = w;
-  }
-  const { a, at } = frameOn(best, world);
-  const len = best.L - 2;
-  parts.push(part(BOX, '#93633d', { ...at(0, 4.3, 1.3), ry: a, sx: len, sy: 0.22, sz: 2.6 }));
-  for (let v = 0.3; v <= 2.4; v += 0.35) parts.push(part(BOX, '#7a5030', { ...at(0, 4.13, v), ry: a, sx: len, sy: 0.08, sz: 0.12 }));
-  parts.push(part(BOX, '#3a3d40', { ...at(0, 4.45, 2.58), ry: a, sx: len, sy: 0.1, sz: 0.06 }));
 }
