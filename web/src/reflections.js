@@ -50,6 +50,38 @@ export function reflectWindows(material,elevations) {
   return material;
 }
 
+// Share the adjoining façade reflection with clear entrance glass. There
+// is still just one mirror render. Once a leaf turns on its hinge the
+// reflected view in that plane no longer applies, so it fades away.
+export function entranceGlass(material,faces) {
+  if(!faces?.length)return material;
+  const baseKey=material.customProgramCacheKey();
+  const before=material.onBeforeCompile;
+  material.customProgramCacheKey=()=>baseKey+'-clear-reflection-v1';
+  material.onBeforeCompile=function(s,renderer){
+    before.call(this,s,renderer);
+    s.vertexShader='varying vec3 vPortalPoint,vPortalN;\n'+s.vertexShader.replace('#include <project_vertex>',`
+      vPortalPoint=(modelMatrix*vec4(transformed,1.)).xyz;
+      vPortalN=normalize(mat3(modelMatrix)*normal);
+      #include <project_vertex>`);
+    s.fragmentShader='varying vec3 vPortalPoint,vPortalN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      if(uViewBlend>.0){
+        float fit=smoothstep(.945,.999,dot(normalize(vPortalN),uViewPlane.xyz));
+        fit*=1.-smoothstep(.14,.29,abs(dot(vec4(vPortalPoint,1.),uViewPlane)));
+        if(fit>.001){
+          vec3 eyePortal=normalize(cameraPosition-vPortalPoint);
+          float graze=1.-clamp(dot(eyePortal,vPortalN),.0,1.);
+          vec3 scenePortal=throughWindow(vPortalPoint,vec3(0.),vec2(0.));
+          float addition=(.216+.38*graze*graze)*fit;
+          outgoingLight=mix(outgoingLight,scenePortal*vec3(.74,.91,1.),.84*fit*uViewBlend);
+          diffuseColor.a=clamp(diffuseColor.a+addition*uViewBlend,.0,.935);
+        }
+      }
+      #include <opaque_fragment>`);
+  };
+  return reflectWindows(material,faces);
+}
+
 // Reflect a perspective camera across a vertical plane. Replace its near
 // plane with the glass itself, so the interior of the building cannot
 // obscure the sky, tree canopy or the buildings across the court.

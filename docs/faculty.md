@@ -29,6 +29,10 @@ All the pictures on this page are simulator renders. These pairs use Medium sett
 | Inside the opening | ![White walls on both sides](faculty/before-sw-through.jpg) | ![Glazed returns and display wall](faculty/sw-through.jpg) |
 | Bessemer | ![Broad steps and heavy portal](faculty/before-bs-look.jpg) | ![Trussed pink canopy with lift to the right](faculty/bs-look.jpg) |
 
+In High quality the vestibule, doors and blue panes share the same view across Dalby Court. The reflections move with the camera as you approach the entrance.
+
+[![The current Faculty entrance on High](faculty/doors-high.jpg)](https://imperial-simulator.pages.dev/#faculty-door)
+
 ## Three routes at the west side
 
 [Electrical Engineering](https://imperial-simulator.pages.dev/#eee) has four lights per structural bay. Compare the dark bands, opening lights, single projecting two-bay enclosure and pale top floor in [the September 2016 view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4989967,-0.1761111&heading=286&pitch=32&fov=104). The white board in the older panorama has a newer counterpart in the [Walkway survey photographs](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley). The model follows the latter, with a wide magenta stripe, a dark background and a map on the right pier. Inside, the passage widens towards the gallery. The connected Street View route stopped outside. The glazed office, notices, ceiling lights and short ramp inside follow the photographs in the survey.

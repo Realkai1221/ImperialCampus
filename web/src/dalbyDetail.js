@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bessemer,origin as bsOrigin,angle as bsAngle } from './bessemer.js';
 import { electrical, origin as eeOrigin, angle as eeAngle } from './electrical.js';
 import { facultyGlass } from './facultyGlass.js';
-import { TILT,NW,faculty,footprint,entrance,westTerrace,lintel,buildFaculty } from './faculty.js';
+import { TILT,NW,faculty,footprint,facultyViews,entrance,westTerrace,lintel,buildFaculty } from './faculty.js';
 import { elevation,reflectWindows } from './reflections.js';
 import { prepareSherfield } from './sherfield.js';
 import { eastApproach, timberRamp } from './dalbyEast.js';
@@ -451,7 +451,7 @@ function curtainMaterial(low) {
   const bes=plan(bsOrigin,bsAngle);
   const eee=plan(eeOrigin,eeAngle);
   return reflectWindows(mat,[
-    ...footprint.map((p,i)=>elevation(footprint[(i+1)%4],p,4.07,18.68,65)),
+    ...facultyViews,
     elevation(bes(-46.5,1.21),bes(31.5,1.21),4.07,21.62,59),
     elevation(eee(-39.3,1.55),eee(25.7,1.55),4.07,46.44,57),
     elevation(ramp(15.8,-3.98),ramp(53.8,-3.98),-1,lintel,13),

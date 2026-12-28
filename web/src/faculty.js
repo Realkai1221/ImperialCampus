@@ -2,12 +2,14 @@
 // v points towards Skempton. Coordinates and visual estimates in docs/dalby.md.
 import * as THREE from 'three';
 import {CYL,part,mergeParts,rgb} from './geom.js';
+import {entranceGlass,elevation} from './reflections.js';
 import {automaticDoor} from './doors.js';
 
 export const TILT=-.1195, NW=[61.45,-57.3], WIDTH=36.4, DEPTH=27.3;
 const c=Math.cos(TILT),s=Math.sin(TILT);
 export const faculty=(u,v)=>[NW[0]+c*u-s*v,NW[1]+s*u+c*v];
 export const footprint=[NW,faculty(WIDTH,0),faculty(WIDTH,DEPTH),faculty(0,DEPTH)];
+export const facultyViews=footprint.map((p,i)=>elevation(footprint[(i+1)%4],p,4.07,18.68,65));
 export const bay=WIDTH/27, row=.91, entrance=bay*3.5, lintel=4.07+3*row;
 const steel='#818885',ink='#222831',aluminium='#b9c1c2';
 const coords=(x,z)=>[(x-NW[0])*c+(z-NW[1])*s,(z-NW[1])*c-(x-NW[0])*s];
@@ -152,16 +154,17 @@ function vestibule(ctx,frame) {
   put('#c1b799',1.38,Y+1.165,-4.326,1.53,.082,.961);
   for(const v of [-.69,-1.97,-3.41,-5.11])
     put('#fff3d5',0,lintel-.147,v,1.719,.039,.107,glow);
-  const panes=new THREE.Mesh(mergeParts(film),new THREE.MeshPhongMaterial({
+  const views=world.quality==='high'?[facultyViews[0]]:null;
+  const panes=new THREE.Mesh(mergeParts(film),entranceGlass(new THREE.MeshPhongMaterial({
     color:'#57858c',shininess:89,specular:'#d7e2ec',transparent:true,opacity:.34,depthWrite:false,
-  }));
+  }),views));
   panes.name='Faculty Building · entrance sidelights';
   group.add(panes);
   // A dark, flush name panel over the glazing. No projecting canopy.
   put('#3a3c59',0,Y+3.164,.054,2*aside,.858,.035);
   label(0,0,Y+3.168,.076,2.375,.246);
   automaticDoor(world,group,{centre:front.at(0,.038),axis:[-c,-s],sill:Y,
-    width:clear,height:2.524,name:'Faculty Building · outer doors'});
+    width:clear,height:2.524,views,name:'Faculty Building · outer doors'});
   front.floor(0,-1.2,aside*2,3.53,Y);
   world.inFacultyLobby=(x,z)=>{
     if(x<61||x>71||z< -61||z> -54)return false;

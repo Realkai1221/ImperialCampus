@@ -124,15 +124,15 @@ export function buildMansion(world,data) {
         box(EDGE,u,18.41,.578,width+.096,.31,.67);
       }
     }
-    function eaves() {
+    function eaves(plain=false) {
       const w=L+.067;
-      wall(L/2,7.89,.027,w,20.89,.196);
+      wall(L/2,7.89,.027,w,20.89,.196,plain?'#9b5641':BRICK);
       box('#8f8275',L/2,-.87,.095,w,2.4,.283);
-      for (const y of [.24,3.91,7.74,11.29,14.79,18.04]) {
+      for (const y of plain?[18.04]:[.24,3.91,7.74,11.29,14.79,18.04]) {
         box(EDGE,L/2,y,.152,w,.18,.319);
         box(STUCCO,L/2,y+.103,.209,w,.068,.354);
       }
-      for(const offset of [0,L]) for(let i=0;i<31;i++) {
+      for(const offset of plain?[0]:[0,L]) for(let i=0;i<31;i++) {
         box(STUCCO,offset+(offset===0 ? .27 : -.27),.55+i*.57,.177,i%2 ? .8 : .57,.468,.285);
       }
       box(EDGE,L/2,18.29,.37,L+.48,.28,.78);
@@ -205,7 +205,15 @@ export function buildMansion(world,data) {
   }
   elevation(front,[2.88,4.72,2.55,2.73,2.73,4.72,2.73,2.73,2.73,4.72,2.99],false);
   elevation(west,[2.61,4.46,2.31,4.08,2.31,4.46,2.61],true);
-  elevation(east,[2.94,2.94,2.94,2.94,2.94,2.94,2.94,2.94],false);
+  // Armstrong Road looks across the garden at the much plainer brick
+  // return. Keep the stucco bands and pediments on the street frontages.
+  east.eaves(true);
+  for(let i=0;i<8;i++){
+    const u=east.L*(i+.5)/8;
+    for(const [j,h] of LEVELS.entries())east.sash(u,h,.133,1.262,2.237-j*.078,2*i+j,false);
+    if(i%2===0)east.downpipe(u+1.182);
+    east.dormer(u,i);
+  }
   front.fence(.42,front.L,1.26,true);
   east.fence(0,east.L,.91,false);
   west.fence(0,west.L/2-2.13,1.19,false);

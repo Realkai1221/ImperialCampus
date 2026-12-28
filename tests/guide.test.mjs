@@ -313,8 +313,10 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['armstrong-walk',armstrongRoute,10],
+  ['flowers-walk',flowersRoute,6],
   ['callendar-walk',callendarRoute,14],
   ['blackett-walk',blackettRoute,15],
   ['engineering-walk',engineeringRoute,12],
@@ -442,7 +444,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    const interval=['armstrong-walk','flowers-walk','callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);
@@ -472,6 +474,74 @@ for(const [id,route,count] of walks) {
   });
 
 }
+
+// Same frame as chemistry.js, pointing down Armstrong Road.
+function south(u,v){
+  return [u*Math.cos(.117)+v*Math.sin(.117),58.5-u*Math.sin(.117)+v*Math.cos(.117)];
+}
+
+test('Flowers has a west door and two separate heights either side of its roof break',()=>{
+  const name='Flowers Building',door=data.entrances.find(e=>e.n===name);
+  const [x,z]=south(-107.97,23.945);
+  assert.ok(Math.hypot(x-door.x,z-door.z)<.01 && Math.sin(door.a)<-.98);
+  const target=data.dash.find(e=>e.n===name);
+  assert.ok(Math.hypot(x-target.x,z-target.z)<4 && target.x<x-3.5);
+  assert.equal(world.solidAt(...south(-96,33),4),true);
+  assert.equal(world.solidAt(...south(-96,33),9),false);
+  assert.equal(world.solidAt(...south(-84,33),9),true);
+  assert.equal(world.solidAt(...south(-54,21.05),.53),true);
+  const outside=at('flowers'),inside=at('flowers-lobby');
+  assert.ok(!world.sheltered({...outside,y:outside.y+1.72}));
+  assert.ok(world.sheltered({...inside,y:inside.y+1.72}));
+  assert.equal(world.placeAt(inside.x,inside.z,inside.y),name);
+});
+
+test('the Flowers landing and the level route underneath have independent floors',()=>{
+  const lo=-1.024,hi=2.818,upper=at('flowers-stairs');
+  assert.equal(upper.y,hi);
+  const [x,z]=south(-92.714,24.763);
+  assert.equal(world.groundAt(x,z,lo),lo);
+  assert.equal(world.groundAt(x,z,hi),hi);
+  const g=campus.getObjectByName('Flowers Building');
+  const ray=new THREE.Raycaster();
+  for(let i=0;i<22;i++){
+    const [u,v]=south(-101.74+(i+.5)*.3,22.644);
+    const y=lo+(i+1)*(hi-lo)/22;
+    ray.set(new THREE.Vector3(u,y+1.623,v),down);
+    const hit=ray.intersectObject(g,true).find(h=>h.object.material.depthWrite);
+    assert.ok(hit && Math.abs(hit.point.y-y)<.006,'step '+i);
+    assert.ok(Math.abs(world.groundAt(u,v,y-.1)-y)<.001);
+  }
+  for(const dir of [-1,1]){
+    player.place(...south(dir<0?-93.634:-103.1,22.644),dir<0?hi:lo);
+    let steps=0;
+    for(let j=0;j<171;j++){
+      const y=player.pos.y;
+      player.update(1/60,{...stand,moveX:dir*Math.cos(.117),moveY:dir*Math.sin(.117)},0);
+      assert.ok(player.onGround);
+      if(Math.abs(y-player.pos.y)>.081)steps++;
+    }
+    assert.equal(steps,22);
+    assert.equal(player.pos.y,dir<0?lo:hi);
+  }
+});
+
+test('the museum stair towers project into the lane and the two service ramps keep the road clear',()=>{
+  for(const u of [-32.2,50.5]){
+    assert.equal(world.solidAt(...south(u,53.55),.094),true);
+    assert.equal(world.solidAt(...south(u,51.05),.094),false);
+  }
+  const steps=Array.from({length:8},(_,i)=>world.surfaceAt(...south(-35.64,39.716-(i+.5)*.275625)));
+  for(let i=1;i<steps.length;i++)assert.ok(steps[i]-steps[i-1]>.152);
+  let prev=-1.6;
+  for(let i=0;i<=20;i++){
+    const pt=south(65.66+.2*i,55.923),next=world.surfaceAt(...pt);
+    assert.ok(next>prev);
+    assert.equal(world.solidAt(...pt,next+1.44),false);
+    prev=next;
+  }
+  assert.ok(Math.abs(prev+.671)<.001);
+});
 
 test('Falmouth Gate leaves the road open between the two brick piers',()=>{
   const point=(u,v)=>[-121.4+Math.sin(.118)*u-Math.cos(.118)*v,57.5+Math.cos(.118)*u+Math.sin(.118)*v];

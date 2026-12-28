@@ -537,7 +537,8 @@ function gates(ctx) {
     const leaf=frame(ctx,...hinge,a-side*.981);
     rails(leaf,-side*1.274,2.548,.17,2.47,blue,true);
     for(const y of [.48,1.96]) gate.trim(steel,side*2.675,base+y,0,.38,.115,.144);
-    const end=side<0?27.1:38.96, width=end-5.68;
+    // The garden hedge takes over where the street starts to drop.
+    const end=side<0?27.1:13.465, width=end-5.68;
     rails(gate,side*(end-width/2),width,.46,2.21,blue);
     gate.brick(red,side*(end-width/2),base-.1,0,width,1.09,.458);
     gate.stone('#d6c7b0',side*(end-width/2),base+.477,0,width,.12,.53);

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {groundTexture} from './surfaces.js';
 import {BOX,CYL,mergeParts,part} from './geom.js';
 import {contacts} from './contact.js';
+import {entranceGlass} from './reflections.js';
 import {UPPER} from './huxleyPlan.js';
 
 const kinds=['stone','oak','ceiling','carpet','steel','cloth','timber','paint','gloss','whiteboard'];
@@ -280,7 +281,7 @@ export function interiorKit(f) {
         diffuseColor.a=.135+.39*glint+.444*edge*edge;
       `);
     };
-    if(panes.length)hall.add(new THREE.Mesh(mergeParts(panes),glass));
+    if(panes.length)hall.add(new THREE.Mesh(mergeParts(panes),entranceGlass(glass,f.views)));
     if(lights.length)hall.add(new THREE.Mesh(mergeParts(lights),new THREE.MeshBasicMaterial({vertexColors:true})));
     hall.add(shadow.mesh((f.label||'Huxley')+' · furniture and stair shadows'));
   };

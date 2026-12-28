@@ -32,7 +32,7 @@ export function hallKit(world,frame,options) {
     box('#adada7',x,y+h-.026,z,w+.017,.052,d+.017,'steel');
     shade(x,y+.004,z,w+.34,d+.34,.38);
   }
-  function screen({u,v,y,a:ang=0,width,w,h=2.17,high=2.78,title,frame:colour='#25313f',swing=false,bothWays=false}) {
+  function screen({u,v,y,a:ang=0,width,w,h=2.17,high=2.78,title,frame:colour='#25313f',swing=false,bothWays=false,discs}) {
     const g=localWall(f,u,v,ang);
     const panel=(width-w)*.5;
     for(const side of [-1,1]) {
@@ -53,7 +53,7 @@ export function hallKit(world,frame,options) {
     }
     for(const sign of [-1,1])g.box('#484d50',0,y+h+.048,sign*.091,.223,.068,.113,'steel');
     const axis=[Math.cos(a+ang),-Math.sin(a+ang)];
-    (swing?swingDoors:automaticDoor)(world,group,{axis,centre:at(u,v),sill:y,width:w,height:h,frame:colour,name:title,bothWays});
+    (swing?swingDoors:automaticDoor)(world,group,{axis,centre:at(u,v),sill:y,width:w,height:h,frame:colour,name:title,bothWays,discs,views:f.views});
   }
   function divider(u,v,y,ang,width,w,title,col='#203b7c',h=2.78) {
     const g=localWall(f,u,v,ang);

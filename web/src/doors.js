@@ -1,9 +1,10 @@
 // A pair of sliding glass leaves. The jambs carry the collision limits.
 // All positions are metres and the door axis runs along the opening.
 import * as THREE from 'three';
-import { part, mergeParts, BOX } from './geom.js';
+import { part, mergeParts, BOX, CYL } from './geom.js';
+import { entranceGlass } from './reflections.js';
 
-export function automaticDoor(world,group,{centre,axis,sill,width,height,name,frame='#29353a',decals=true}) {
+export function automaticDoor(world,group,{centre,axis,sill,width,height,name,frame='#29353a',decals=true,views}) {
   const [x,z]=centre,[c,s]=axis;
   const root=new THREE.Group();
   root.name=name;
@@ -11,10 +12,10 @@ export function automaticDoor(world,group,{centre,axis,sill,width,height,name,fr
   root.rotation.y=-Math.atan2(s,c);
   group.add(root);
   const half=width/2,bar=Math.min(.043,width*.025);
-  const leaves=[], window=new THREE.MeshPhongMaterial({
+  const leaves=[], window=entranceGlass(new THREE.MeshPhongMaterial({
     color:'#638989',specular:'#b2c3d0',shininess:71,transparent:true,opacity:.34,
     side:THREE.DoubleSide,depthWrite:false,forceSinglePass:true,
-  });
+  }),views);
   for(const side of [-1,1]) {
     const items=[];
     const box=(col,u,y,v,w,h,d)=>items.push(part(BOX,col,{x:u,y,z:v,sx:w,sy:h,sz:d}));
@@ -58,17 +59,17 @@ export function automaticDoor(world,group,{centre,axis,sill,width,height,name,fr
 // A manual double door swings around its two outer stiles. Model the action
 // of pushing the doors when walking up to them. Keep the walking line clear
 // while the visitor reverses, even if they are using a bicycle.
-export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame='#25323a',bothWays=false}) {
+export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame='#25323a',bothWays=false,views,discs}) {
   const [x,z]=centre,[c,s]=axis;
   const root=new THREE.Group();
   root.name=name;
   root.position.set(x,sill,z);
   root.rotation.y=-Math.atan2(s,c);
   const half=width/2, arm=half+.037;
-  const glass=new THREE.MeshPhongMaterial({
+  const glass=entranceGlass(new THREE.MeshPhongMaterial({
     color:'#739aa2',specular:'#bdd9e0',shininess:75,side:THREE.DoubleSide,
     transparent:true,opacity:.247,depthWrite:false,forceSinglePass:true,
-  });
+  }),views);
   const leaves=[];
   for(const side of [-1,1]) {
     const pivot=new THREE.Group();
@@ -76,12 +77,17 @@ export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame
     const parts=[];
     const box=(colour,u,y,v,w,h,d)=>parts.push(part(BOX,colour,{x:-side*u,y,z:v,sx:w,sy:h,sz:d}));
     for(const u of [0,arm-.037])box(frame,u,height/2,0,.073,height,.071);
-    for(const [h,d]of [[.06,.12],[.986,.113],[height-.051,.102]])box(frame,arm/2,h,0,arm,d,.075);
+    for(const [h,d]of [[.06,.12],[height-.051,.102]])box(frame,arm/2,h,0,arm,d,.075);
+    if(!discs)box(frame,arm/2,.986,0,arm,.113,.075);
     for(const hand of [-1,1]) {
       box('#a4a5a0',arm-.11,1.119,hand*.082,.027,.333,.029);
       for(const y of [.966,1.274])box('#8b8c87',arm-.11,y,hand*.059,.029,.031,.055);
     }
-    for(let i=0;i<5;i++)box('#3c4040',.113+.119*i,1.33,0,.029,.029,.026);
+    if(discs){
+      if(side===1)for(const [i,col] of discs.entries()){
+        parts.push(part(CYL(.141,.141,.012,18),col,{x:-.218,y:.688+i*.303,z:.024,rx:Math.PI/2}));
+      }
+    }else for(let i=0;i<5;i++)box('#3c4040',.113+.119*i,1.33,0,.029,.029,.026);
     const frameMesh=new THREE.Mesh(mergeParts(parts),world.propMat);
     frameMesh.name=name+' · '+(side<0?'left':'right');
     const pane=new THREE.Mesh(new THREE.PlaneGeometry(arm-.042,height-.105),glass);

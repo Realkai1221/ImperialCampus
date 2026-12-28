@@ -16,7 +16,11 @@ export function streetKit(world,frame,label) {
   const grade=(u,v)=>world.heightAt(...at(u,v));
   const metal=[],stone=[],brick=[],glass=[],signs=[],shrubs=[],shadows=contacts();
   const road=new FlatBuilder(grade,.847),mirrors=[];
-  const mirror=(u,v,end,last,b,t,limit=24)=>mirrors.push(elevation(at(u,v),at(end,last),b,t,limit));
+  const mirror=(u,v,end,last,b,t,limit=24)=>{
+    const face=elevation(at(u,v),at(end,last),b,t,limit);
+    mirrors.push(face);
+    return face;
+  };
   const pole=CYL(1,1,1,low?7:12);
   const piece=(g,col,x,y,z,sx,sy,sz,out=metal,ry=0,extra)=>out.push(part(g,col,{x,y,z,sx,sy,sz,ry,...extra}));
   const box=(...args)=>piece(BOX,...args);
