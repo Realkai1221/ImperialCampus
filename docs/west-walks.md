@@ -49,4 +49,4 @@ The [eastward view through Falmouth Gate](https://www.google.com/maps/@?api=1&ma
 
 ## Checks
 
-Run `node --test tests/*.test.mjs`. The tests walk all 25 guide routes in both directions using player physics, check transfers from the guide to the player at quarter-metre intervals and cast rays along the paths to catch geometry crossing the route. The guide’s 124 Street View positions are distinct and lie within 25 metres of their paired stops. These distances describe the requested coordinates. Maps chooses the panorama it serves.
+Run `node --test tests/*.test.mjs`. The tests walk all 26 guide routes in both directions using player physics, check transfers from the guide to the player at quarter-metre intervals and cast rays along the paths to catch geometry crossing the route. The guide’s 125 Street View positions are distinct and lie within 25 metres of their paired stops. These distances describe the requested coordinates. Maps chooses the panorama it serves.

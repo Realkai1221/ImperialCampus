@@ -1599,11 +1599,15 @@ export class World {
     this.platforms.push({ x, z, c: Math.cos(a), s: Math.sin(a), hu, hv, y, minY, coreR });
   }
 
+  // Where the original LiDAR terrain was cut out, walking, camera
+  // obstruction and map landings all follow the same occupied level.
+  basementFloor(x,z,y){
+    return this.huxleyHeight?.(x,z,y) ?? this.forumFloor?.(x,z,y);
+  }
+
   groundAt(x, z, y) {
-    // The Clore is below the original terrain. Walking on either level
-    // follows the raked floor or the occupied room immediately above it.
-    const huxley=this.huxleyHeight?.(x,z,y);
-    if(huxley!=null && huxley<=y+STEP_UP)return huxley;
+    const indoor=this.basementFloor(x,z,y);
+    if(indoor!=null && indoor<=y+STEP_UP)return indoor;
     let g = this.heightAt(x, z);
     const foyer = this.roomSurface?.(x,z,y) ?? this.foyerHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
@@ -1623,7 +1627,7 @@ export class World {
   solidAt(x, z, y) {
     if (this.col.inside(x, z, y))return true;
     if(y>=this.heightAt(x,z)+.05)return false;
-    const floor=this.huxleyHeight?.(x,z,y);
+    const floor=this.basementFloor(x,z,y);
     return floor==null||y<floor+.05;
   }
 

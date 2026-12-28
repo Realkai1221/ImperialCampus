@@ -1,5 +1,6 @@
 // Main Entrance, reception and the City & Guilds passage to Dalby Court.
 // Metres in the Exhibition Road frame. +u points north and -v points into campus.
+import {entranceGlass, elevation, reflectWindows} from './reflections.js';
 import * as THREE from 'three';
 import { BOX, CYL, part, mergeParts, buildingUniforms } from './geom.js';
 
@@ -40,11 +41,12 @@ export function prepareFoyer(data, e) {
   }
 }
 
-function entranceDoors({world,group,box,block,pane,base,floor,north,south}, local, upper) {
+function entranceDoors({world,group,box,block,pane,base,floor,north,south,views}, local, upper) {
   const doorGlass = new THREE.MeshLambertMaterial({
     vertexColors:true, transparent:true, opacity:0.21, side:THREE.DoubleSide, depthWrite:false,
   });
   doorGlass.forceSinglePass = true;
+  entranceGlass(doorGlass,views);
   const motors = [];
   // Both pairs of doors on Exhibition Road operate together. The smaller
   // western pair retracts into pockets behind the two concrete jambs.
@@ -54,7 +56,7 @@ function entranceDoors({world,group,box,block,pane,base,floor,north,south}, loca
       const panels=[], frames=[];
       for (const v of thresholds) {
         const u=x+sign*half/2;
-        panels.push(part(PLANE,'#80a7a8',{x:u,y:y+1.38,z:v,sx:half,sy:2.76}));
+        panels.push(part(PLANE,'#80a7a8',{x:u,y:y+1.38,z:v,sx:half,sy:2.76,ry:v< -40?Math.PI:0}));
         for (const h of [0.065,2.73]) box(DARK,u,y+h,v,half,0.105,0.073,{},frames);
         for (const j of [-1,1]) box(DARK,u+j*(half/2-0.022),y+1.39,v,0.045,2.74,0.071,{},frames);
         for (const h of [1.02,1.51]) for (let j=0;j<15;j++) {
@@ -146,7 +148,7 @@ function interiorMaterial(group) {
       vec3 p=vFoyer, n=normalize(vFace);
       vec2 q=p.xz; vec3 c=diffuseColor.rgb;
       float daylight=(1.-uNight)*smoothstep(-11.,0.,q.y);
-      float edge=p.z > -12.5 ? min(7.6-p.x,p.x+10.38) : min(p.x-2.3,(p.z < -25.4 ? 11.3:7.6)-p.x);
+      float edge=p.z > -12.5 ? min(14.8-p.x,p.x+10.38) : min(p.x-2.3,(p.z < -25.4 ? 11.3:7.6)-p.x);
       float spot=length(fract((q-vec2(0.,-0.3))/vec2(3.,2.5))-0.5);
       float light=0.52+0.4*exp(-10.*spot*spot)+0.24*daylight;
       float west=exp(-0.20*abs(q.y+40.3)-0.73*abs(q.x-7.52));
@@ -191,7 +193,7 @@ function interiorMaterial(group) {
 
 // Draw an original bilateral heat map and a set of signs on one canvas.
 // The raster pattern is generated once, without fetching any photographs.
-function displays(group) {
+function displays(group,mirror) {
   const cv=document.createElement('canvas');
   cv.width=2048; cv.height=1024;
   const ctx=cv.getContext('2d');
@@ -201,13 +203,13 @@ function displays(group) {
     const palette=[[8,38,89],[0,87,183],[22,184,212],[203,30,98],[233,58,29],[241,97,22],[255,148,32],[255,215,67]];
     for (let j=0;j<h;j++) for (let i=0;i<w;i++) {
       const x=i/w*2-1, y=j/h*2-1, u=Math.abs(x), k=4*(j*w+i);
-      const lobe=(u-0.296)/(0.283+0.034*y), v=y*1.04;
+      const lobe=(u-.065)/(.393+.009*y), v=(y+.018)*1.165;
       const r=Math.hypot(lobe,v);
       const ripples=0.068*Math.sin(13*y+5*x)*Math.sin(24*u-6*y)+0.028*Math.cos(24*y+42*x);
-      const field=0.99-r+ripples;
+      const field=.995-r+ripples*.543-.13*Math.exp(-u*u*247)*Math.max(.0,y);
       const folds=Math.sin(29*u+4*y+2*Math.sin(7*y))*Math.cos(13*y-0.7*Math.sin(11*x));
       const ridges=1.98*folds+Math.sin(21*y-19*x)+0.73*Math.sin(31*x+14*y);
-      const heat=Math.min(7,Math.max(0,Math.floor(Math.min(5.4,field*11+0.48)+ridges)));
+      const heat=Math.min(7,Math.max(0,Math.floor(Math.min(4.487,field*10+0.17)+ridges*1.173)));
       const colour=field>0 ? palette[heat] : palette[0];
       const grain=0.97+0.03*Math.cos(i*8.3+j*9.1);
       const glare=9*Math.pow(Math.abs(Math.sin(4*x-0.2*y)),20) + 5*Math.sin(4*y+2*x);
@@ -305,7 +307,24 @@ function displays(group) {
     const tex=new THREE.CanvasTexture(cv);
     tex.colorSpace=THREE.SRGBColorSpace;
     tex.anisotropy=8;
-    const mesh=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({map:tex,alphaTest:0.3}));
+    const material=new THREE.MeshBasicMaterial({map:tex,alphaTest:0.3});
+    if(mirror){
+      material.customProgramCacheKey=()=>'reception-mirror-v1';
+      material.onBeforeCompile=s=>{
+        s.vertexShader='varying vec3 vPanel;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          vPanel=(modelMatrix*vec4(position,1.)).xyz;`);
+        s.fragmentShader='varying vec3 vPanel;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+          if(vMapUv.y>.656&&vMapUv.x<.469) {
+            vec3 back=throughWindow(vPanel,vec3(0.),vec2(0.));
+            float blue=1.-smoothstep(.04,.31,outgoingLight.r);
+            outgoingLight+=back*vec3(.257,.322,.371)*(.29+.71*blue);
+          }
+          #include <opaque_fragment>`);
+      };
+      reflectWindows(material,[mirror]);
+    }
+    const mesh=new THREE.Mesh(geom,material);
     mesh.name='Main Entrance · information and mural';
     group.add(mesh);
   }
@@ -319,7 +338,8 @@ export function buildFoyer(args) {
   const parts=[];
   const slab=(color,x,y,z,sx,sy,sz,rot={})=>box(color,x,y,z,sx,sy,sz,rot,parts);
   const round=(color,x,y,z,r,h)=>parts.push(part(CYL(r,r,h,12),color,{x,y,z}));
-  const {print,finish}=displays(group);
+  const mirror=world.quality==='high'?elevation(at(-10.47,-12.319),at(2.27,-12.319),base+floor,base+5.8,12.486):null;
+  const {print,finish}=displays(group,mirror);
   world.foyerHeight=(x,z)=>{
     // Only the occupied footprint. Stay clear of the adjoining bridge and
     // the two building wings. Stair nosings also define the collision steps.
@@ -352,8 +372,8 @@ export function buildFoyer(args) {
   slab('#d8d4cb',mid,floor-0.21,-12.69,north-south,0.42,25.38);
   slab('#545b61',mid,5.78,-6.32,north-south,0.15,12.72);
   slab(ICE,5,5.43,-19,5.65,0.78,12.86);
-  slab('#d6d5ca',7.66,3.22,-12.68,0.28,5.49,25.36);
-  block(7.66,-12.68,0.28,25.36,5.96);
+  slab('#d6d5ca',7.66,3.22,-18.98,0.28,5.49,12.76);
+  block(7.66,-18.98,0.28,12.76,5.96);
   block(south,-6.42,0.17,12.84,6);
   // The desk hides the closed south wing. Leave the right-hand route open.
   slab('#d1d1ce',-4.03,3.04,-18.96,12.77,5.94,12.78);
@@ -371,7 +391,7 @@ export function buildFoyer(args) {
   }
   // Royal blue glass surround and bright cellular artwork behind reception.
   slab('#12386e',-4.1,3.31,-12.43,12.8,5.02,0.2);
-  print(-2.85,3.298,-12.319,9.62,4.89,[1,1,959,703]);
+  print(-2.94,3.298,-12.319,9.62,4.89,[1,1,959,703]);
   for (const x of [-9.24,-8.04]) slab('#061b32',x,3.33,-12.322,0.021,4.93,0.032);
   for (let i=0;i<4;i++) slab('#061b32',-9.04,floor+i*1.22,-12.321,2.88,0.032,0.024);
   block(-4.1,-12.43,12.8,0.22,5.8);
@@ -407,30 +427,14 @@ export function buildFoyer(args) {
   slab('#dfe3e4',5.97,floor+1.14,-5.08,1.04,2.28,0.19);
   print(5.97,floor+1.14,-4.98,1.018,2.25,[979,417,1254,1005]);
   block(5.97,-5.08,1.04,0.22,floor+2.31);
+  print(5.97,floor+1.14,-5.181,1.018,2.25,[979,417,1254,1005],Math.PI);
   for (const z of [-2.1,-6.12,-10.18]) {
     slab('#424e5c',-9.31,floor+0.19,z,0.62,0.38,2.72);
     slab('#355775',-9.31,floor+0.41,z,0.85,0.18,2.97);
     slab('#375570',-9.69,floor+0.68,z,0.19,0.72,2.97,{rz:0.12});
     block(-9.31,z,0.85,3,floor+1);
   }
-  // Part of the silver drum is visible beyond the north balustrade.
-  const drum=new THREE.CylinderGeometry(4.7,4.7,4.74,32,1,true,-2.24,1.34);
-  const metal=part(drum,SILVER,{x:11.68,y:3.31,z:-9.63});
-  const tones=metal.attributes.color;
-  for (let i=0;i<tones.count;i++) {
-    const z=metal.attributes.position.getZ(i);
-    const a=0.79+0.15*Math.sin(z*2.23)+0.23*Math.cos(z*5.6);
-    tones.setXYZ(i,a*0.52,a*0.55,a*0.57);
-  }
-  parts.push(metal);
-  for (let j=0;j<9;j++) {
-    const a=-2.24+j*1.34/8;
-    slab('#647078',11.68+4.703*Math.sin(a),3.31,-9.63+4.703*Math.cos(a),0.021,4.74,0.023);
-  }
-  slab(SILVER,6.01,1.94,-9.46,0.071,0.068,7.4);
-  for (let j=0;j<=6;j++) slab(SILVER,6.01,1.4,-5.76-j*1.23,0.043,1.08,0.045);
-  pane(6.01,1.4,-9.46,7.39,1.04,Math.PI/2);
-  block(6.76,-9.46,1.58,7.46,2.06);
+  // The space behind the columns opens into the Business School.
   // A carved pale figure and plinth. Use simple volumes for the distant head
   // and shoulders and a fluted stone base.
   const stone='#f5f2eb';
@@ -441,6 +445,8 @@ export function buildFoyer(args) {
   oval(6.44,2.53,-8.54,0.181,0.405,0.275);
   oval(6.42,3.031,-8.54,0.136,0.183,0.139);
   for (const j of [-1,1]) oval(6.35,2.52,-8.54+j*0.212,0.11,0.32,0.096);
+
+  block(6.442,-8.54,.762,.829,floor+2.4);
 
   // The lift doors and their brushed surrounds are set back from the passage.
   for (const z of [-16.31,-19.26]) {

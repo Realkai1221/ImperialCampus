@@ -1,5 +1,11 @@
 # South Kensington reconstruction notes
 
+[Walk into the Business School](forum.md). Follow the ramp beside the curtain wall and turn right at the desk. Compare the atrium, bridge and route down to LG100.
+
+[Go inside four Imperial College Road entrances](science.md). Visit RCS1, Fleming, Chemistry Café and the shared steps with Sir Ernst Chain.
+
+[Follow Armstrong and Frankland roads](armstrong.md). Find the Flowers entrance on the west side and the two glass-block stair towers along the museum boundary.
+
 [Cross the north campus](north.md). Follow Sherfield through Chemical Engineering to Roderic Hill, enter Blackett and cross the indoor link into Huxley, or walk at street level below the bridge to Wells Way.
 
 [Explore Huxley on two levels](huxleyLink.md). Compare the entrance, reception, main lifts and stairs at the same positions, then follow the floor plans to rooms 212, 213, 308, 311, 340, 341 and 386.

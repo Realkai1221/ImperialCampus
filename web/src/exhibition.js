@@ -2,6 +2,7 @@
 // The group origin is the mapped door. +x points north along the wall, +z towards the road.
 import * as THREE from 'three';
 import { BOX, CYL, part, mergeParts, ringOf, buildingUniforms } from './geom.js';
+import {elevation,reflectWindows} from './reflections.js';
 import { buildFoyer, prepareFoyer } from './foyer.js';
 
 const WHITE = '#f0f0ed', STEEL = '#bbc5ca', FRAME = '#26393f', STONE = '#c9c2b9', BLUE = '#0870bb';
@@ -31,23 +32,22 @@ export function prepareExhibition(data) {
   }
 }
 
-// Glass has a real view through to the stair, floors and metal drum. Approximate the
-// reflection of the terraces across the road using the reflected ray at their setback.
-// The same sky, sun and night uniforms as the rest of the windows avoid a second render.
-function curtainGlass() {
+// High reflects the far pavement on the two main glass planes. At a
+// distance the terrace shader uses the same sky, sun and night uniforms.
+function curtainGlass(views) {
   const mat = new THREE.MeshLambertMaterial({
     vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
   });
   mat.forceSinglePass = true;
-  mat.customProgramCacheKey = () => 'exhibition-glass-v1';
+  mat.customProgramCacheKey = () => 'exhibition-glass-v2-'+!!views;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, buildingUniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vAtrium;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAtrium = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAtrium,vCatPoint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAtrium = position; vCatPoint = (modelMatrix*vec4(position,1.)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vAtrium;
+        varying vec3 vAtrium,vCatPoint;
         uniform vec3 uSkyHorizon, uSkyTop, uSunDir, uSunCol;
         uniform float uSunAmt, uNight;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -75,12 +75,17 @@ function curtainGlass() {
           terrace *= 1. + .34*(1.-smoothstep(.09,.22,abs(hit.y-roof+.54)));
           light = mix(terrace, light, smoothstep(roof-0.15,roof+0.15,hit.y));
         }
+        ${views?`
+        if(towards>0.&&vAtrium.z>-.1){
+          light=throughWindow(vCatPoint,light,.0008*sin(floor(vAtrium.xy/vec2(2.115,4.82))*32.41));
+        }`:''}
+        if(towards<0.)light=mix(vec3(.08,.1,.11),vec3(.24,.257,.262),max(R.y,0.));
         float flash = pow(max(0.0,dot(R,uSunDir)),260.0) * uSunAmt;
         totalEmissiveRadiance += (light * vec3(0.56,0.74,0.68) + flash * uSunCol) * (1.0 - 0.95*uNight);
         float lobby = 1.0 - smoothstep(7.0,9.0,vAtrium.x);
-        diffuseColor.a = mix(0.46,0.82,fresnel) * (1.0-0.49*uNight) * (1.0-0.61*lobby);`);
+        diffuseColor.a = mix(.371,.773,fresnel)*(1.-.55*uNight)*(1.-.483*lobby)*(towards<0.?.369:1.);`);
   };
-  return mat;
+  return views?reflectWindows(mat,views):mat;
 }
 
 // Printed words share a single texture. The sheltered pavilion on the left has
@@ -260,7 +265,12 @@ export function buildExhibition(world, data) {
     if (u<=NORTH) return base+FLOOR;
     return v>=inner ? base+FLOOR-delta*(u-NORTH)/run : null;
   };
-  buildFoyer({ world, group, e, at, base, floor: FLOOR, south: SOUTH, north: NORTH, box, block, pane, lit, apronHeight });
+  const views=world.quality==='high'?[
+    elevation(at(SOUTH,.075),at(NORTH,.075),base+.86,base+5.87,43),
+    elevation(at(NORTH,1.45),at(45.92,1.45),base,base+24.1,54),
+    elevation(at(10,-40.29),at(5,-40.29),4.07,8.58,21),
+  ]:null;
+  buildFoyer({ world, group, e, at, views, base, floor: FLOOR, south: SOUTH, north: NORTH, box, block, pane, lit, apronHeight });
   for (const x of [-6.2,5.43]) box(BLUE,x,2.84,0.36,3.23,1.98,0.135,{},lit);
   // Ashlar on the low pavilion set apart from the glazed entrance.
   box('#b4b1a9',-29.49,2.95,-3.98,7.01,11.02,7.94);
@@ -299,49 +309,15 @@ export function buildExhibition(world, data) {
   }
   block(-11.74,-18.91,2.76,7.36,15.12);
 
-  // The northern wing overlaps a surveyed building, so its street-facing details sit
-  // in a shallow space in front of that shell. The curved drum is a cylindrical segment.
-  const end = 45.92, span = end-NORTH;
-  box('#334c51',(NORTH+end)/2,11.93,0.21,span,24.42,0.09,{},lit);
-  const drum = new THREE.CylinderGeometry(12,12,22,36,1,true,-0.93,1.86);
-  for (const attr of [drum.attributes.position,drum.attributes.normal]) {
-    const pos = attr === drum.attributes.position;
-    for(let i=0;i<attr.count;i++) attr.setZ(i,pos ? 0.31+(attr.getZ(i)-7.17)*0.17 : attr.getZ(i)*1.7);
-  }
-  drum.normalizeNormals();
-  // Vertical cladding seams and broad highlights make the curvature legible after dark.
-  const metal = part(drum,'#bda88b',{x:19.2,y:12.6});
-  const tone = metal.attributes.color;
-  for (let i=0; i<tone.count; i++) {
-    const x = metal.attributes.position.getX(i) - 19.2;
-    const f = 0.44 + 0.39*Math.cos(x*0.15) + 0.27*Math.cos(0.51*x);
-    tone.setXYZ(i,tone.getX(i)*f,tone.getY(i)*f,tone.getZ(i)*f);
-  }
-  lit.push(metal);
-  for (let j=-3; j<=3; j++) {
-    const a = j*0.23;
-    box('#756d63',19.2+12*Math.sin(a),12.6,0.32+(12*Math.cos(a)-7.17)*0.17,0.032,22,0.02);
-  }
-  for(let k=0;k<6;k++) {
-    const y = 1.8+k*3.75;
-    box('#719594',32,y+1.6,0.34,6.35,3.48,0.09,{},lit);
-    box('#b5c6c4',32,y,0.43,6.35,0.17,0.31);
-    for (let j=0;j<3;j++) box('#f8eada',29.92+j*2.1,y+3.04,0.48,1.1,0.046,0.09,{},lit);
-    // The stairs have curved landings cantilevered beyond each of the two flights.
-    for (const dir of [-1,1]) {
-      const h = dir === 1 ? y : y+1.875;
-      structure.push(part(CYL(1.24,1.24,0.16,18),WHITE,{x:39.6-1.78*dir,y:h,z:0.83,sz:0.35}));
-      for(let j=0;j<11;j++) {
-        const t = (j+0.5)/11 - 0.5;
-        box('#d7dfda',39.6+dir*3.55*t,h+(0.5+t)*1.875,0.85+dir*0.14,0.34,0.079,0.23);
-      }
-      box(WHITE,39.6,h+1.8,0.85+dir*0.18,4.04,0.054,0.05,{rz:dir*Math.atan2(1.875,3.55)});
-    }
-  }
+  // The entire volume behind this glass is open to the new atrium.
+  const end=45.92,span=end-NORTH;
   pane((NORTH+end)/2,11.89,1.45,span,24.36);
   for(let j=0;j<=18;j++) box(FRAME,NORTH+span*j/18,11.86,1.45,0.057,24.32,0.09);
   for(let k=1;k<=5;k++) box('#677e7d',(NORTH+end)/2,ROOF*k/5,1.45,span,0.061,0.078);
-  for(const x of [NORTH,end]) pane(x,11.9,0.67,1.61,24.4,Math.PI/2);
+  for(const x of [NORTH,end]) {
+    pane(x,11.9,0.67,1.61,24.4,Math.PI/2);
+    block(x,.73,.084,1.548,ROOF);
+  }
   for(const y of [0.95,1.59]) {
     for(let j=0; j<100; j++) {
       const x = NORTH+0.18+span*j/100;
@@ -349,7 +325,7 @@ export function buildExhibition(world, data) {
     }
   }
   box(WHITE,(NORTH+end)/2,ROOF-0.13,0.7,span,0.23,1.7);
-  block((NORTH+end)/2,0.68,span,1.52,ROOF);
+  block((NORTH+end)/2,1.303,span,.306,ROOF);
 
   // The Environment Agency return rises from 25.9 m at the atrium eaves to
   // about 26.5 m in the middle. A shallow crown spans the older flat roof.
@@ -382,7 +358,7 @@ export function buildExhibition(world, data) {
   };
   glow.customProgramCacheKey = () => 'exhibition-lights-v1';
   const sign = lettering(group);
-  group.add(shell,new THREE.Mesh(mergeParts(glass),curtainGlass()),new THREE.Mesh(mergeParts(lit),glow));
+  group.add(shell,new THREE.Mesh(mergeParts(glass),curtainGlass(views)),new THREE.Mesh(mergeParts(lit),glow));
   world.nightHooks.push(n => {
     glow.emissiveIntensity = 0.085 + 0.52*n;
     sign.emissiveIntensity = 0.1 + 0.53*n;

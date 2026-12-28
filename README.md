@@ -11,6 +11,7 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | Start a walk | Distance | Along the way |
 | --- | ---: | --- |
 | [Main Entrance to Queen’s Lawn](https://imperial-simulator.pages.dev/#entrance-walk) | 310 m | Reception, Dalby Court, the Faculty ramp and Dangoor Plaza |
+| [Business School and the Forum](https://imperial-simulator.pages.dev/#forum-walk) | 147 m | Exhibition Road, the glass atrium, G doors, lift lobby, Lower Ground and the café |
 | [Faculty Building to Sherfield](https://imperial-simulator.pages.dev/#faculty-walk) | 75 m | Blue glass, the ramp overlook, automatic entrance, west terrace and the Walkway directory |
 | [Sherfield Walkway to Queen’s Gate](https://imperial-simulator.pages.dev/#sherfield-walk) | 251 m | The short ramp, Visual Corridor, Union shops, white-brick gallery, open bridge and Huxley stairs |
 | [Huxley · Queen’s Gate to Clore](https://imperial-simulator.pages.dev/#huxley-walk) | 93 m | Reception, Clore Lecture Theatre, the stepped aisles and Maths Common Room |
@@ -38,6 +39,8 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 
 Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to carry on yourself. Switch routes with **Guided walks**. If your device reduces motion, press **Play walk** to begin.
 
+[Compare the view from reception into the Forum](docs/forum.md). Turn right at the desk for the bridge. At [the three lifts](https://imperial-simulator.pages.dev/#forum-lifts), choose **Walk here** and press **E** to go down one level.
+
 [Compare the four entrances on Imperial College Road](docs/science.md). Press **E** at [the Fleming lifts](https://imperial-simulator.pages.dev/#fleming-lifts) for the gallery or [the Chemistry platform](https://imperial-simulator.pages.dev/#wolfson-platform) to ride up beside the steps.
 
 [Compare both routes on the south side](docs/armstrong.md). At **40 m** on the Flowers walk, choose **Walk here** to take the stair on the left. The guided route passes underneath the landing.
@@ -62,11 +65,11 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare the Prince Consort Road walk with Street View](docs/prince-consort.md) or see the [Sir Ernst Chain Building and shared Chemistry steps](docs/wolfson.md).
 
-[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 124 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
+[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 125 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 287 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 303 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -202,7 +205,8 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and 25 continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and 26 continuous walks | `web/src/guide.js`, `walk.js` |
+| Business School atrium, bridge, Forum, staircases, lifts and café | `web/src/forum.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |

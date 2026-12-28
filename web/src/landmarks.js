@@ -26,6 +26,7 @@ import { prepareConsortTerrace, buildConsortTerrace } from './consortTerrace.js'
 import { prepareJamaica, buildJamaica } from './jamaica.js';
 import { prepareRoyalMusic, buildRoyalMusic } from './royalMusic.js';
 import { prepareConsortRoad, buildConsortRoad } from './consortRoad.js';
+import { prepareForum,buildForum } from './forum.js';
 import { prepareExhibition } from './exhibition.js';
 import { buildMechanical } from './mechanical.js';
 import { buildMansion } from './mansion.js';
@@ -127,13 +128,13 @@ export function prepareCampus(data) {
   prepareCallendar(data);
   prepareArmstrong(data);
   prepareScience(data);
+  prepareForum(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
     'City & Guilds Building': [121.9, -84.1],
     'Royal School of Mines': [83.1, -171.7],
     'Abdus Salam Library': [-67.903, -3.641],
     'Imperial College Main Entrance': [174.6, -82.3],
-    'Imperial College Business School': [174.2, -101.6],
   };
   for (const t of data.dash || []) if (targets[t.n]) [t.x,t.z] = targets[t.n];
   const t = data.trees;
@@ -151,6 +152,7 @@ export function buildLandmarks(world, data) {
   if (L.rsmEntrance) group.add(buildMines(L.rsmEntrance, world));
   if (L.beitGate) group.add(buildBeit(world, data));
   group.add(campusEntrances(world, data));
+  group.add(buildForum(world,data));
   group.add(buildMechanical(world, data));
   group.add(buildImperialRoad(world, data));
   group.add(buildWestRoad(world), buildMansion(world, data));

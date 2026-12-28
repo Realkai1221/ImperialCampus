@@ -12,7 +12,7 @@ The pictures below are renders from the simulator. Each Street View link opens G
 
 The [February 2018 approach](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4991069,-0.1744085&heading=60.12&pitch=0&fov=90) shows the steps, glazing and white columns. The original simulator ended at the doors. Imperial [replaced the revolving doors in 2025](https://www.imperial.ac.uk/admin-services/property/current-projects/welcome-back-replacing-the-south-kensington-main-entrance/). Two pairs of sliding doors now open into the modelled vestibule. A rising pavement also reaches the top from the north.
 
-The [view from inside](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4990876,-0.174657&heading=166.16&pitch=0&fov=90) shows the long desk, blue wall, colourful artwork and the turn to the right. The game uses an original heat map. Take the passage on the right, then the stairs or adjacent ramp up to the exit. [Entrance dimensions and assumptions](exhibition.md) include the separate street and court levels.
+The [February 2015 view from inside](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4990876,-0.174657&heading=166.16&pitch=0&fov=90) shows the long desk, blue wall, colourful artwork and the turn to the right. The game uses an original heat map. For the [Business School and the Forum](forum.md), turn right at the desk and keep the steel drum in view. Take the passage on the right, then the stairs or adjacent ramp up to the exit. [Entrance dimensions and assumptions](exhibition.md) include the separate street and court levels.
 
 | City & Guilds stairs | [Bridge into Dalby Court](https://imperial-simulator.pages.dev/#dalby-bridge) |
 | --- | --- |
