@@ -14,6 +14,13 @@ const {ringOf} = await import('../web/src/geom.js');
 const {Player, DEFAULT_LOOK} = await import('../web/src/player.js');
 const {prepareCampus, buildLandmarks} = await import('../web/src/landmarks.js');
 const {places, readView, guideLanding, landing, streetViewURL} = await import('../web/src/guide.js');
+const {
+  CampusWalk,walkRoute,grandRoute,minesRoute,forumRoute,royalRoute,wolfsonRoute,crossRoute,
+  flemingRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,
+  sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,
+  gardensRoute,eastsideRoute,gaborRoute,restaurantRoute,facultyRoute,juniorRoute,commonRoomRoute,
+  huxleyRoute,concourseRoute,computingRoute,
+}=await import('../web/src/walk.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json',page)));
 prepareCampus(data);
 const terrain = readFileSync(new URL('data/terrain.bin',page));
@@ -304,7 +311,7 @@ test('the guide links to distinct nearby Street View cameras and keeps unsupport
     assert.ok(+q.get('heading')>=0 && +q.get('heading')<360);
     points.add(point);
   }
-  assert.ok(points.size>=98);
+  assert.ok(points.size>=126);
   for(const p of [...consortRoute,...gateRoute]) if(p[5])assert.ok(streetViewURL(p[5]),p[5]);
   assert.equal(streetViewURL('tower-gallery'),null);
   assert.equal(streetViewURL('unknown'),null);
@@ -415,7 +422,6 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,grandRoute,minesRoute,forumRoute,royalRoute,wolfsonRoute,crossRoute,flemingRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
 const walks=[
   ['grand-walk',grandRoute,10],
   ['mines-walk',minesRoute,10],
@@ -432,6 +438,8 @@ const walks=[
   ['huxley-walk',huxleyRoute,10], ['concourse-walk',concourseRoute,10], ['computing-walk',computingRoute,10],
   ['faculty-walk',facultyRoute,7],
   ['eastside-walk',eastsideRoute,10],
+  ['gabor-walk',gaborRoute,7],
+  ['restaurant-walk',restaurantRoute,10],
   ['gardens-walk',gardensRoute,16],
   ['library-walk',libraryRoute,10],
   ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,17],
@@ -475,6 +483,19 @@ test('every guided walk actually launches, seeks and resumes from the route menu
       assert.equal(guide.touring,false);
       getElementById('guide-tour').onclick();
       assert.equal(guide.touring,true);
+      if(id==='gabor-walk'||id==='restaurant-walk') {
+        const references=id==='gabor-walk'?
+          [[0,'www.google.com'],[9.5,'www.accessable.co.uk','#7CC049B5'],[11.5,'www.accessable.co.uk','#DA08D512']]:
+          [[0,'www.google.com'],[17.5,'www.accessable.co.uk','#3E37B4DF'],[26,'www.imperial.ac.uk'],[42,'www.accessable.co.uk','#44796CE8']];
+        for(const [metres,host,section] of references) {
+          guide.track.value=String(metres);
+          guide.track.oninput();
+          const link=getElementById('guide-reference'),url=new URL(link.href);
+          assert.equal(link.hidden,false);
+          assert.equal(url.hostname,host,id+' at '+metres);
+          if(section)assert.ok(url.hash.startsWith(section),url.href);
+        }
+      }
     }
   } finally {
     for(const [k,v] of before)if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];
@@ -553,7 +574,9 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['grand-walk','mines-walk','forum-walk','royal-walk','wolfson-walk','cross-walk','fleming-walk','armstrong-walk','flowers-walk','callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    // A single test spacing catches narrow jambs and stair transitions
+    // even on the long outdoor walks when they pass a building entrance.
+    const interval=.05;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);

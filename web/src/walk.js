@@ -97,6 +97,58 @@ export const eastsideRoute=[
   [331.502,-64.85,331.77,-66.15,-.054,null,.79],
 ];
 
+// Two short walks off the garden lane. The turn within Gabor is made
+// between the two glass screens. The return is along the sloping path.
+export const gaborRoute=[
+  [320.8979,-100.2397,330.6987,-101.5169,0.017,'gabor-walk',1.28],
+  [322.4009,-100.335,330.4133,-101.3414,-0.132,null,0.87],
+  [324.0077,-100.437,331.0382,-101.6146,-0.061,'gabor-steps',0.79],
+  [325.9357,-100.6405,330.893,-101.6925,0.071,null,1.187],
+  [327.9094,-100.8028,332.6245,-101.2343,0.008,'gabor-porch',0.966],
+  [329.8,-100.9628,332.9136,-101.5101,-0.042,'gabor-outer',0.745],
+  [331.0515,-101.0423,333.2491,-101.6236,-0.091,null,0.596],
+  [331.7085,-101.2373,332.9586,-102.6322,-0.164,'gabor-reception',0.373],
+  [331.7638,-102.0554,332.3598,-103.7325,-0.194,null,0.288],
+  [331.4122,-102.2425,330.5734,-103.4929,-0.018,'gabor-return',0.249],
+  [331.4431,-101.5501,329.6413,-100.9698,0.006,null,0.389],
+  [331.2514,-101.0339,326.567,-100.7657,-0.04,null,0.586],
+  [329.5429,-100.9255,324.535,-101.3492,-0.09,null,0.963],
+  [327.328,-101.5004,324.0991,-103.6232,-0.137,null,1.229],
+  [325.3861,-102.5265,324.6977,-105.7654,-0.068,null,1.04],
+  [324.8922,-105.6044,323.1056,-106.5051,-0.184,'gabor-ramp',0.86],
+  [323.6214,-105.672,322.8634,-108.7121,-0.111,null,0.83],
+  [323.478,-107.9956,323.0026,-114.8884,-0.186,null,1.373],
+  [322.8828,-116.475,319.9263,-117.4797,-0.043,null,.762],
+  [321.0415,-116.4383,319.8394,-111.7738,0.053,null,.679],
+];
+
+// Enter through the north return of the Linstead porch and turn along
+// the strip of dark flooring between the high tables and the stools.
+export const restaurantRoute=[
+  [321.9953,-69.3495,330.0704,-65.6125,0.101,'restaurant-walk',1.456],
+  [322.7178,-65.4232,332.0076,-64.5617,0.128,null,1.34],
+  [323.4163,-62.5975,332.4723,-63.8679,-0.079,'linstead',0.98],
+  [324.7729,-62.6274,333.1097,-63.9295,-0.186,null,0.81],
+  [326.5608,-62.7328,333.0258,-63.9095,0.029,null,0.868],
+  [328.5309,-63.0103,332.7104,-64.8736,0.057,'eastside-door',1.075],
+  [330.8251,-63.6014,331.7948,-66.2171,-0.032,null,0.738],
+  [331.9139,-64.3338,331.8324,-66.9545,-0.02,null,0.736],
+  [331.8421,-65.5847,331.6885,-69.3943,-0.051,'restaurant-entry',0.748],
+  [331.7436,-67.2538,331.9201,-69.408,-0.058,null,0.823],
+  [331.6483,-68.87,333.5499,-73.9428,0.022,'restaurant-tables',0.879],
+  [332.5109,-69.9036,334.4131,-77.1071,0.084,null,0.876],
+  [333.0926,-71.7601,334.6267,-78.0714,0.096,'restaurant-bar',1.11],
+  [332.945,-74.7896,334.6748,-78.1734,0.308,null,0.959],
+  [332.9689,-76.4059,335.9152,-79.0349,-0.037,'restaurant-taps',0.81],
+  [332.7851,-78.7912,333.3528,-83.3996,-0.056,null,1.094],
+  [332.6756,-81.2089,330.4453,-84.0185,-0.112,'restaurant-windows',1.19],
+  [332.3318,-84.5405,331.1486,-88.9925,0.003,null,1.176],
+  [332.9441,-86.3206,332.5657,-91.9882,0.097,null,0.991],
+  [333.4596,-88.7211,330.1126,-91.1372,-0.288,'restaurant-lounge',0.972],
+  [333.423,-91.8053,330.0962,-91.4148,-0.171,null,0.896],
+  [332.863,-93.4532,332.4789,-87.7537,-0.093,'restaurant-return',0.752],
+];
+
 // Through the opening between the two planters. Cross the door track
 // twice before the turn around the end of Faculty by the Grantham stairs.
 export const facultyRoute=[
@@ -977,7 +1029,19 @@ const sections={
   'sherfield-walkway':['Sherfield Walkway','Return to the head of the stairs. Look for the magenta band above the Walkway.'],
   'eastside-walk':['Eastside','Walk between the steel bollards and follow the garden lane towards Wilkinson Hall.'],
   'essentials':['Essentials','The shop doors are across the lightwell on a level path from the street.'],
-  'gabor-porch':['Gabor Hall porch','Look through the doors to the red reception area, then turn back towards the garden.'],
+  'gabor-walk':['Walk into Gabor Hall','Climb the four steps, turn towards reception, then follow the ramp back down to Prince’s Gardens.'],
+  'gabor-outer':['Gabor’s outer door','The long pull handle swings out beside the vertical name strip. Pass through the right-hand opening.'],
+  'gabor-reception':['Eastside reception','Turn left between the glass screens. The oak counter drops to a writing ledge beside the red hatch.'],
+  'gabor-return':['Towards the garden','Turn round at the desk. The door ahead leads back under the canopy. The inner hall door stays closed.'],
+  'restaurant-walk':['Walk into Eastside Bar','Climb the shared flight, then turn left at Linstead Hall for the restaurant and the window tables.'],
+  'restaurant-entry':['The two screens','Walk across the ribbed mat and through the second door, which is slightly wider.'],
+  'restaurant-tables':['The first high table','Turn towards the pendant lights. The timber strip on the garden side meets a darker floor beside the counter.'],
+  'restaurant-bar':['Eastside Bar','Look up at the silver lettering on the red wall. The long backlit counter turns pink and blue at dusk.'],
+  'restaurant-taps':['The serving counter','Three banks of taps and two tills sit in front of the illuminated bottle shelves.'],
+  'restaurant-windows':['Garden tables','Look between the slats for the trees of Prince’s Gardens. Black chairs and red seats flank the timber tables.'],
+  'restaurant-lounge':['Eastside lounge','Turn left towards the pairs of sofas and low tables against the garden windows.'],
+  'restaurant-return':['Back towards Linstead','Look along the row of pendant lights towards the two glass doors at the far end.'],
+  'gabor-porch':['Gabor Hall porch','The vertical lettering sits on the smoked panel beside the door. Look ahead for the red reception area.'],
   'gabor-ramp':['Gabor Hall ramp','Turn behind the handrail and take the ramp along the lightwell to the lane.'],
   'linstead':['Linstead Hall','The long ramp rises to a landing shared with the restaurant.'],
   'eastside-door':['Eastside entrance','Under the canopy the restaurant door is on the left. Linstead Hall faces the garden.'],
@@ -1268,6 +1332,8 @@ function compile(title,points,pace){
 const walks=new Map([
   ['faculty-walk',compile('Faculty Building to Sherfield',facultyRoute,1.947)],
   ['eastside-walk',compile('Eastside',eastsideRoute,2.36)],
+  ['gabor-walk',compile('Gabor Hall and reception',gaborRoute,1.13)],
+  ['restaurant-walk',compile('Eastside Restaurant and Bar',restaurantRoute,1.24)],
   ['gardens-walk',compile('Prince’s Gardens',gardensRoute,2.47)],
   ['library-walk',compile('Sherfield to Imperial College Road',libraryRoute,2.08)],
   ['beit-walk',compile('Beit Hall to the Union',beitRoute,2.18)],

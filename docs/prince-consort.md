@@ -67,4 +67,4 @@ Distances mark the start of each section. The guide turns to frame each landmark
 
 Footprint and roof data come from the campus OpenStreetMap and Environment Agency survey. Stair dimensions at Roderic Hill, ornamental carving, windows, street furniture and the colours of materials are estimates. The passage to Beit Quadrangle is open. [Roderic Hill and Blackett](north.md) now open into the teaching buildings. The church and music college are exterior models.
 
-Run `node --test tests/*.test.mjs` to check both directions with player physics, transfer to free walking at quarter-metre intervals, clear sightlines, stair heights and the proximity of comparison positions. The [Sir Ernst Chain Building](wolfson.md) on Imperial College Road was also corrected during this survey.
+Run `node --test tests/*.test.mjs` to check both directions with player physics, transfer to free walking every 5 cm, clear sightlines, stair heights and the proximity of comparison positions. The [Sir Ernst Chain Building](wolfson.md) on Imperial College Road was also corrected during this survey.

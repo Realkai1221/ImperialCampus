@@ -625,7 +625,15 @@ export const places = [
   ['gabor','Gabor Hall','Eastside',319.29,-101.1,330.66,-101.7,.038,
     'Four granite treads climb to the sheltered entrance. Follow the ramp on the left for the level approach.'],
   ['gabor-steps','Gabor steps','Eastside',321.77,-100.3,329,-101.62,-.16,
-    'Take the right flight under the canopy. Turn back at the glass doors to face the garden.'],
+    'Take the right flight under the canopy and follow the glass door to reception.'],
+  ['gabor-walk','Walk into Gabor Hall','Gabor Hall',320.8979,-100.2397,330.6987,-101.5169,0.017,
+    'Climb the four steps, turn towards reception, then follow the ramp back down to Prince’s Gardens.'],
+  ['gabor-outer','Gabor’s outer door','Gabor Hall',329.8,-100.9628,332.9136,-101.5101,-0.042,
+    'The long pull handle swings out beside the vertical name strip. Pass through the right-hand opening.'],
+  ['gabor-reception','Eastside reception','Gabor Hall',331.2071,-101.2585,332.7432,-103.0424,-0.18,
+    'Turn left between the glass screens. The oak counter drops to a writing ledge beside the red hatch.'],
+  ['gabor-return','Towards the garden','Gabor Hall',332.5702,-101.1897,328.31,-101.1208,-0.053,
+    'Turn round at the desk. The door ahead leads back under the canopy. The inner hall door stays closed.'],
   ['gabor-porch','Gabor Hall porch','Eastside',326.97,-100.64,330.73,-101.71,.058,
     'The hall name runs down the glass. Look past the dark mat and the outer door to the red counter.'],
   ['gabor-ramp','Gabor Hall ramp','Eastside',323.46,-109.45,323,-116,-.103,
@@ -636,6 +644,22 @@ export const places = [
     'The left ramp and four broad steps lead to the canopy shared by Linstead and Eastside Bar.'],
   ['eastside-door','Eastside entrance','Beside Linstead Hall',330.78,-63.94,332.1,-66.18,-.083,
     'Turn left under the canopy for the restaurant. The residential entrance is straight ahead from the steps.'],
+  ['restaurant-walk','Walk into Eastside Bar','Linstead Hall',321.9953,-69.3495,330.0704,-65.6125,0.101,
+    'Climb the shared flight, then turn left at Linstead Hall for the restaurant and the window tables.'],
+  ['restaurant-entry','The two screens','Linstead Hall',331.8421,-65.5847,331.6885,-69.3943,-0.051,
+    'Walk across the ribbed mat and through the second door, which is slightly wider.'],
+  ['restaurant-tables','The first high table','Linstead Hall',331.6483,-68.87,333.5499,-73.9428,0.022,
+    'Turn towards the pendant lights. The timber strip on the garden side meets a darker floor beside the counter.'],
+  ['restaurant-bar','Eastside Bar','Linstead Hall',333.0926,-71.7601,334.6267,-78.0714,0.096,
+    'Look up at the silver lettering on the red wall. The long backlit counter turns pink and blue at dusk.'],
+  ['restaurant-taps','The serving counter','Linstead Hall',332.9689,-76.4059,335.9152,-79.0349,-0.037,
+    'Three banks of taps and two tills sit in front of the illuminated bottle shelves.'],
+  ['restaurant-windows','Garden tables','Linstead Hall',332.6756,-81.2089,330.4453,-84.0185,-0.112,
+    'Look between the slats for the trees of Prince’s Gardens. Black chairs and red seats flank the timber tables.'],
+  ['restaurant-lounge','Eastside lounge','Linstead Hall',333.4596,-88.7211,330.1126,-91.1372,-0.288,
+    'Turn left towards the pairs of sofas and low tables against the garden windows.'],
+  ['restaurant-return','Back towards Linstead','Linstead Hall',332.863,-93.4532,332.4789,-87.7537,-0.093,
+    'Look along the row of pendant lights towards the two glass doors at the far end.'],
   ['gardens-east','The Eastside fork','Prince’s Gardens',323.1,-60.1,297,-62,.061,
     'The left path follows the railings. Take the curved path on the right to the crossing under the trees.'],
   ['princes-gardens','Prince’s Gardens','Garden crossing',272,-86,294,-64,.085,
@@ -802,7 +826,7 @@ const sherfieldGuide=['Sherfield access guide','https://www.accessable.co.uk/imp
 const passagePhoto=['Passage photo','https://commons.wikimedia.org/wiki/File:Beit_Quadrangle_through_Arch.jpg'];
 const quadView=(heading,pitch)=>['Google Street View',streetViewURL('beit-quad',heading,pitch)];
 const libraryGuide=['Library access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/abdus-salam-library'];
-const eastGuide=['Eastside access photos','https://www.accessable.co.uk/imperial-college-london/residences-and-graduation-pads/access-guides/eastside-hall'];
+const eastGuide=section=>['Eastside access photos','https://www.accessable.co.uk/imperial-college-london/residences-and-graduation-pads/access-guides/eastside-hall#'+section];
 const hxPhoto=section=>['Room photos','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/'+section];
 const hxPlan=['Level 3 plan','https://www.imperial.ac.uk/media/migration/faculty-of-engineering/1032_floorplan--tojpeg_1537891342924_x2.jpg'];
 const mathsPlan=['Level 2 plan','https://www.imperial.ac.uk/media/migration/faculty-of-engineering/1031_floorplan--tojpeg_1538064029069_x2.jpg'];
@@ -869,7 +893,13 @@ const references=new Map([
   ['faculty-walk',['Google Street View',streetViewURL('faculty-ramp',162.76,11.36)]],
   ['faculty-terrace',['Google Street View',streetViewURL('faculty-door',155,0)]],
   ['faculty-lobby',['Faculty access guide','https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/faculty-building']],
-  ['gabor-porch',eastGuide], ['eastside-door',eastGuide],
+  ['gabor-walk',['Google Street View',streetViewURL('gabor',85,1)]],
+  ['restaurant-walk',['Google Street View',streetViewURL('linstead',127,8)]],
+  ...hxRefs('gabor-porch gabor-outer gabor-return',eastGuide('7CC049B5-0DBF-9B4D-BF08-775D0C69A87B')),
+  ['gabor-reception',eastGuide('DA08D512-203D-984A-BE8B-E0C9D4E8FA65')],
+  ...hxRefs('eastside-door restaurant-entry',eastGuide('3E37B4DF-1D3F-A040-8FD8-61C2B28BD45D')),
+  ...hxRefs('restaurant-windows restaurant-lounge',eastGuide('44796CE8-4943-C14C-B58A-AB969B319D25')),
+  ...hxRefs('restaurant-tables restaurant-bar restaurant-taps restaurant-return',['Imperial photographs','https://www.imperial.ac.uk/food-and-drink/catering-outlets/eastside-restaurant-and-bar/']),
   ['gabor-ramp',['Google Street View',streetViewURL('gabor',350,-5)]],
   ['gardens-fork',['Google Street View',streetViewURL('gardens-east')]],
   ['library',['Google Street View',streetViewURL('sherfield',291,12)]],

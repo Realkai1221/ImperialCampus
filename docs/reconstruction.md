@@ -16,7 +16,7 @@
 
 [Cross Dalby Court to Faculty and Sherfield](faculty.md). Compare the two levels by Grantham, the Bessemer platform lift, the glazing and the Walkway entrance with matched before and after views.
 
-[Walk from Essentials to Eastside Bar](princes-east.md). Follow the three separate flights over the lightwells. At Linstead, turn left under the canopy for the bar.
+[Walk from Essentials to Eastside Bar](princes-east.md). Follow the three separate flights over the lightwells. Go through the outer door at Gabor Hall for the reception desk. At Linstead, turn left under the canopy and cross the mat between the two glass doors to reach the bar.
 
 [Walk around Prince’s Gardens](princes.md). Start at Weeks Hall, cross the square, climb the steps at Gabor Hall and return through the south gate to the three fronts along Watt’s Way.
 
@@ -58,6 +58,7 @@ No material from these games was imported. The photographs and panoramas below w
 | --- | --- |
 | [Queen’s Tower](https://commons.wikimedia.org/wiki/Category:Queen%27s_Tower,_Imperial_College_London) and [north entrance detail](https://commons.wikimedia.org/wiki/File:Imperial_Lion_-_geograph.org.uk_-_8347988.jpg) | The low red brick panels, inset double doors, two shrubs, steps and outward-looking stone lions. The upper windows and stone carving are simplified. The [gallery](https://imperial-simulator.pages.dev/#tower-gallery) uses the same walkable floor as the lift. |
 | [Prince’s Gardens](princes.md) | Weeks Hall, Ethos, Eastside steps and ramps, Southside lightwells, the west terrace and five paths |
+| [Inside Eastside](princes-east.md) | Reception, the restaurant entrance, bar, garden tables and lounge |
 | [Abdus Salam Library](library.md) | North and south doors, welcome desk, curved glass screen, garden and the south wing |
 | [Queen’s Lawn and Dangoor Plaza](lawn.md) | Library entrance, stepped north wing and Sherfield curtain wall |
 | [Exhibition Road](exhibition.md) | Main Entrance, Business School, atrium, canopy, lecture theatre and steps |

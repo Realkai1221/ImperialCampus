@@ -26,7 +26,9 @@ function sample(quality) {
   });
   world.buildColliders();
   const lettering=[];
-  globalThis.document={createElement:()=>({getContext:()=>({fillText:s=>lettering.push(s),fillRect(){}})})};
+  const context=new Proxy({fillText:s=>lettering.push(s),measureText:s=>({width:s.length*43})},
+    {get:(target,key)=>target[key]??(()=>{})});
+  globalThis.document={createElement:()=>({getContext:()=>context})};
   try {world.group=buildPrincesEast(world,data);}
   finally {delete globalThis.document;}
   world.group.updateMatrixWorld(true);
@@ -99,18 +101,25 @@ test('the hall, shop and bar elevations share eight batches and respond to dusk'
   for(const {world,lettering} of [low,high]) {
     for(const name of ['Wilkinson','Gabor','Linstead','Essentials','eastside'])assert.ok(lettering.includes(name));
     const group=world.group;
-    assert.equal(group.children.length,8);
+    const exterior=group.children.filter(m=>m.isMesh);
+    assert.equal(exterior.length,8);
     let count=0;
-    for(const m of group.children) {
+    for(const m of exterior) {
       const g=m.geometry;
       for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
       count+=(g.index?g.index.count:g.attributes.position.count)/3;
     }
     sizes.push(count);
     const signs=group.getObjectByName('Eastside hall and shop signs').material;
+    const canopy=group.getObjectByName('Eastside limestone and steps').material;
+    const shader={vertexShader:'',fragmentShader:'#include <emissivemap_fragment>',uniforms:{}};
+    canopy.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.uPorch.value.length,3);
     world.nightHooks[0](0);
+    assert.equal(shader.uniforms.uPorchNight.value,0);
     const day=signs.emissiveIntensity;
     world.nightHooks[0](1);
+    assert.equal(shader.uniforms.uPorchNight.value,1);
     assert.ok(signs.emissiveIntensity>day);
   }
   assert.ok(sizes[0]<sizes[1] && sizes[1]<85000,sizes);
@@ -164,18 +173,19 @@ test('the pub uses the side door at Linstead and has no fourth stair in the midd
   assert.ok(world.solidAt(...at(-17.1,2.2),world.heightAt(...bar)+.23));
 });
 
-test('entrance recesses are open below the bedrooms, with glass set back and a closed outer door',()=>{
+test('all three doors share the same setback, with a working leaf at Gabor and solid upper floors',()=>{
   const {world}=high;
   const glass=world.group.getObjectByName('Eastside entrance glass');
-  for(const at of doors) {
+  const door=world.group.getObjectByName('Gabor Hall · outer door');
+  for(const [i,at] of doors.entries()) {
     const [x,z]=at(.8,.21), y=world.surfaceAt(x,z);
     const [x1,z1]=at(.8,-2.19);
     assert.ok(!world.solidAt(x1,z1,y+1.67));
     assert.ok(world.solidAt(x1,z1,y+6.2));
-    assert.ok(world.solidAt(...at(.8,-2.96),y+.32));
+    assert.equal(world.solidAt(...at(.8,-2.96),y+.32),i!==1);
     const ray=new THREE.Raycaster(new THREE.Vector3(x,y+1.72,z),
       new THREE.Vector3(x1-x,0,z1-z).normalize());
-    const hit=ray.intersectObject(glass)[0];
+    const hit=ray.intersectObject(i===1?door:glass,true).find(row=>row.object.material.transparent);
     assert.ok(hit && Math.abs(hit.distance-2.888)<.002);
     assert.ok(glass.material.transparent && !glass.material.depthWrite);
   }
@@ -233,4 +243,113 @@ test('the raised path from the corner to Essentials stays clear of the shop ligh
     assert.ok(player.pos.z> -170.2);
     assert.equal(world.placeAt(player.pos.x,player.pos.z),'Essentials');
   }
+});
+
+const glazedDoors=[
+  ['Gabor Hall · outer door',1,1.19,(d,s)=>doors[1](.786+s,-2.678+d)],
+  ['Eastside · restaurant door',2,1.08,(d,s)=>doors[2](-2.18+d,-1.622-s)],
+  ['Eastside · inner door',2,1.30,(d,s)=>doors[2](-4.284+d,-1.622-s)],
+];
+
+test('each passage has its surveyed clear opening and a continuous floor across the sill',()=>{
+  for(const {world} of [high,low]) for(const [name,i,width,at] of glazedDoors) {
+    const top=world.surfaceAt(...doors[i](.94,1.8));
+    for(const s of [-1,1]){
+      assert.ok(!world.solidAt(...at(0,s*(width/2-.035)),top+1.22),name+' opening');
+      assert.ok(world.solidAt(...at(0,s*(width/2+.06)),top+1.22),name+' sidelight');
+    }
+    for(let j=-16;j<=16;j++){
+      const p=at(j*.047,0);
+      assert(Math.abs(world.surfaceAt(...p,top)-top)<.001,name+' uneven sill at '+p);
+      assert(!world.solidAt(...p,top+1.64),name+' blocked at '+p);
+    }
+  }
+});
+
+test('the pane, vertical pull and blue pad swing clear in either direction and close after passage',()=>{
+  for(const {world} of [high,low])for(const [name,i,width,at] of glazedDoors){
+    const y=world.surfaceAt(...doors[i](.94,1.8))+1.72;
+    const leaf=world.group.getObjectByName(name),pivot=leaf.children[0];
+    const tick=d=>{
+      const [x,z]=at(d,0);
+      for(const update of world.nearbyDoors)update({x,y,z},1/60,false);
+    };
+    const ray=(d,s=0)=>{
+      const [x,z]=at(d,s),[u,v]=at(-d,s);
+      leaf.updateWorldMatrix(true,true);
+      return new THREE.Raycaster(new THREE.Vector3(x,y,z),
+        new THREE.Vector3(u-x,0,v-z).normalize(),0,Math.abs(d)*2).intersectObject(leaf,true);
+    };
+    for(const sign of [-1,1]) {
+      for(let t=0;t<80;t++)tick(3.2*sign);
+      assert.equal(pivot.rotation.y,0);
+      assert.ok(ray(sign).some(h=>h.object.material.transparent),name+' missing pane');
+      for(let t=54;t>=-54;t--){
+        tick(sign*t*.05);
+        if(Math.abs(t)>24)continue;
+        assert.ok(pivot.rotation.y>1.535,name+' still closed at '+t);
+        for(const offset of [-.267,0,.267])
+          assert.equal(ray(sign*(width+.06),offset).length,0,name+' in the walking line');
+      }
+    }
+    for(let t=0;t<80;t++)tick(-3.2);
+    assert.equal(pivot.rotation.y,0);
+  }
+});
+
+test('reception and restaurant stay sheltered, with a solid inner hall door, desk and rear return',()=>{
+  for(const {world} of [high,low]){
+    const g=doors[1],r=doors[2];
+    for(const [at,name,points] of [
+      [g,'Gabor Hall · Reception',[[.79,-3.52],[-.429,-3.52],[.82,-4.934]]],
+      [r,'Eastside · Entrance',[[-3.335,-1.621]]],
+      [r,'Eastside Restaurant and Bar',[[-5.19,-4.821],[-9,-3.19],[-15,-3.21],[-23,-4.56],[-25.81,-7.4],[-28.9,-4.69]]],
+    ]){
+      const top=world.surfaceAt(...at(.79,1));
+      for(const point of points){
+        const [x,z]=at(...point);
+        assert.equal(world.placeAt(x,z,top),name,point.toString());
+        assert.ok(world.sheltered({x,y:top+1.72,z}));
+        assert.ok(!world.solidAt(x,z,top+.36));
+        assert.equal(world.groundAt(x,z,top),top);
+      }
+    }
+    const gLevel=world.surfaceAt(...g(.8,1.4)), rLevel=world.surfaceAt(...r(.8,1.4));
+    for(const point of [[.77,-5.39],[-.63,-4.52],[-1.49,-4.47]]){
+      assert.ok(world.solidAt(...g(...point),gLevel+.655));
+    }
+    for(let j=0;j<70;j++){
+      assert.ok(world.solidAt(...r(-4.39-.025*j,-5.202),rLevel+.87),'gap behind the first till');
+    }
+    assert.ok(world.solidAt(...r(-12.392,-5.401),rLevel+.98));
+    assert.ok(world.solidAt(...r(-24.422,-2.89),rLevel+.48));
+    assert.ok(world.solidAt(...r(-16.069,-1.476),rLevel+.69));
+  }
+});
+
+test('both rooms are batched on Low and High and have a working day and night lighting input',()=>{
+  const counts=[];
+  for(const {world} of [low,high]) {
+    let faces=0,meshes=0;
+    for(const label of ['Gabor Hall · Reception','Eastside Restaurant and Bar']){
+      const group=world.group.getObjectByName(label);
+      group.traverse(m=>{
+        if(!m.isMesh)return;
+        const g=m.geometry;
+        for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+        faces+=(g.index?g.index.count:g.attributes.position.count)/3;
+        meshes++;
+      });
+      const fittings=group.getObjectByName(label+' · interior fittings');
+      const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>',uniforms:{}};
+      fittings.material.onBeforeCompile(shader);
+      for(const n of [0,1,0]){
+        for(const update of world.nightHooks)update(n);
+        assert.equal(shader.uniforms.uHallNight.value,n);
+      }
+    }
+    counts.push(faces);
+    assert.ok(meshes<23,meshes+' draws');
+  }
+  assert.ok(counts[0]<counts[1]&&counts[1]<65000,counts.join(', '));
 });

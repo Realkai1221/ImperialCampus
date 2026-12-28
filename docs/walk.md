@@ -50,4 +50,4 @@ The [view back along Sherfield](https://www.google.com/maps/@?api=1&map_action=p
 
 ## Checks and limits
 
-The [walk](../web/src/walk.js) follows the same height grid, steps, platforms and bridge as the player. [Route tests](../tests/guide.test.mjs) walk every leg forwards and backwards, check for obstructing meshes and test switching to the player at quarter-metre intervals. The reconstruction estimates room dimensions, furnishings, paving joints and glass reflections. It does not describe current access arrangements.
+The [walk](../web/src/walk.js) follows the same height grid, steps, platforms and bridge as the player. [Route tests](../tests/guide.test.mjs) walk every leg forwards and backwards, check for obstructing meshes and test switching to the player every 5 cm. The reconstruction estimates room dimensions, furnishings, paving joints and glass reflections. It does not describe current access arrangements.

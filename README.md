@@ -6,6 +6,14 @@
 
 Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
+| [Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Huxley, Level 2](https://imperial-simulator.pages.dev/#huxley-walk) | [Huxley, Level 3](https://imperial-simulator.pages.dev/#concourse-walk) |
+| --- | --- | --- |
+| [![Union Shop and the open side of the Walkway](docs/walkway/sw-shop.jpg)](https://imperial-simulator.pages.dev/#walkway-gallery) | [![Looking down the centre steps in Clore](docs/huxley/clore.jpg)](https://imperial-simulator.pages.dev/#clore) | [![The seating in Room 386](docs/huxley/concourse.jpg)](https://imperial-simulator.pages.dev/#huxley-concourse) |
+| [Faculty Building](https://imperial-simulator.pages.dev/#faculty-walk) | [Gabor Hall](https://imperial-simulator.pages.dev/#gabor-walk) | [Eastside Restaurant and Bar](https://imperial-simulator.pages.dev/#restaurant-walk) |
+| [![The glass corner beside the Faculty doors](docs/faculty/doors-high.jpg)](https://imperial-simulator.pages.dev/#faculty-door) | [![The recessed entrance behind the steps](docs/princes/porch.jpg)](https://imperial-simulator.pages.dev/#gabor) | [![The bar with its evening lights on](docs/princes/bar-night.jpg)](https://imperial-simulator.pages.dev/#restaurant-bar) |
+
+Choose a name to start a walk or a picture to look around at that stop. The evening view at Eastside uses **21:50** in summer. Press **T** to set the time.
+
 ## Guided walks
 
 | Start a walk | Distance | Along the way |
@@ -27,6 +35,8 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | [Sherfield to Imperial College Road via the library](https://imperial-simulator.pages.dev/#library-walk) | 115 m | Library Café, the north doors, welcome desk, garden path and south wing |
 | [Prince’s Gardens](https://imperial-simulator.pages.dev/#gardens-walk) | 488 m | Weeks Hall, Ethos, the north gate, the steps at Gabor Hall, the garden paths and Southside |
 | [Eastside](https://imperial-simulator.pages.dev/#eastside-walk) | 172 m | The corner by Essentials, Wilkinson Hall, Gabor’s stairs and ramp, the café terrace and the shared landing at Linstead |
+| [Gabor Hall and reception](https://imperial-simulator.pages.dev/#gabor-walk) | 37 m | The four steps, recessed door, two-height desk and return down the ramp beside the lightwell |
+| [Eastside Restaurant and Bar](https://imperial-simulator.pages.dev/#restaurant-walk) | 46 m | The left turn at Linstead, both glass doors, the illuminated counter, window tables and lounge |
 | [Dalby Court through Bessemer to Mines](https://imperial-simulator.pages.dev/#mines-walk) | 92 m | Canopy, lift lobby, pink and green corridor, sloping link, glass bridge and the Prince Consort Road doors |
 | [The Royal School of Mines staircase](https://imperial-simulator.pages.dev/#grand-walk) | 62 m | The split flight, tiled hall, clock, half landing and Level 1 corridor to Lecture Theatre 1.31 |
 | [Prince Consort Road](https://imperial-simulator.pages.dev/#consort-walk) | 387 m | The Royal School of Mines, the crossing by the music college, Beit Hall, Holy Trinity and Blackett |
@@ -59,7 +69,7 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare Prince’s Gardens with Street View](docs/princes.md). Pause at **238 m** to climb the steps at Gabor Hall or at **388 m** to walk through the gate onto Watt’s Way.
 
-[Walk up to the Eastside entrances](docs/princes-east.md). At **83 m** look past Gabor’s glass doors into the lobby. At **169 m** turn left under the Linstead canopy for the bar entrance.
+[Compare the Eastside entrances with the photographs](docs/princes-east.md). At **83 m** on the outdoor walk, choose **Walk here** to step into Gabor reception. At **169 m**, turn left under the Linstead canopy to enter the restaurant. The residential doors stay closed.
 
 [Compare the Abdus Salam Library with Street View](docs/library.md). Pause at **28 m** in the glass lobby to look towards the welcome desk or at **69 m** to see where the garden path meets Imperial College Road.
 
@@ -73,7 +83,7 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 328 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 340 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -94,7 +104,7 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
 - Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
 
-The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. The Blackett corridor meets Huxley on Level 3. Huxley includes five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Most other interiors are closed.
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. The Blackett corridor meets Huxley on Level 3. Huxley includes five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Other walks pass through the Forum, Bessemer, Mines, Gabor reception and Eastside Bar. Private floors and many other interiors are closed.
 
 ## Free exploration
 
@@ -210,13 +220,14 @@ The colours and window styles of individual buildings are in tables at the top o
 | Visible ground strips, seasonal trees and separate sun and mirror views | `web/src/visibility.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and 28 continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and 30 continuous walks | `web/src/guide.js`, `walk.js` |
 | Business School atrium, bridge, Forum, staircases, lifts and café | `web/src/forum.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
 | Abdus Salam Library entrances, glass screen, study windows, paving and road elevation | `web/src/libraryEntrance.js`, `libraryScreen.js`, `libraryWings.js`, `libraryPaths.js`, `westRoad.js` |
 | Prince’s Gardens, residences, steps, gates and paths | `web/src/princesNorth.js`, `princesWest.js`, `princesEast.js`, `princesSouth.js`, `princesStreets.js`, `princesSquare.js`, `princesFurniture.js` |
+| Gabor reception, Eastside Restaurant and Bar | `web/src/eastsideRooms.js` |
 | Dalby Court, Faculty, the boardwalk and glazing | `web/src/dalby.js`, `dalbyDetail.js`, `faculty.js`, `facultyGlass.js`, `grating.js` |
 | Royal School of Mines hall, grand staircase, Bessemer lift lobby and the link between them | `web/src/minesHall.js` |
 | Bessemer lift and steps, Electrical Engineering and Grantham | `web/src/bessemer.js`, `electrical.js`, `doors.js` |

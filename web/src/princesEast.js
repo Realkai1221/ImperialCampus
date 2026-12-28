@@ -5,6 +5,7 @@ import { BOX, CYL, FlatBuilder, SURF, rgb } from './geom.js';
 import { glazing } from './princesSouth.js';
 import { masonryMaterial } from './queenstower.js';
 import { contacts } from './contact.js';
+import { GABOR, LINSTEAD, entranceOutline, eastsideRoom, planter } from './eastsideRooms.js';
 
 const halls = [
   {name:'Wilkinson Hall', door:-141.9, bays:13},
@@ -61,14 +62,15 @@ export function preparePrincesEast(data) {
     const {u,at,length,gaps}=layout(b,hall), r=b.r[0];
     if(length<20||u<half||u>length-half)continue;
     const height=b.h-5*3.14;
-    const inset=[...r,...at(length-.065,0),...at(length-.065,rear-.28),...at(.065,rear-.28),...at(.065,0)];
+    const back=hall.name===LINSTEAD?-8.592:rear-.28;
+    const inset=[...r,...at(length-.065,0),...at(length-.065,back),...at(.065,back),...at(.065,0)];
     // Recess the solid volume only under the upper floors. The original
     // plan is still used for the map and the shadows along the pavement.
     b.walkwayShell=[{...b,h:height,r:[inset]},{...b,m:height}];
     const col=data.colliders.find(k=>k.p[0]===r[0]&&k.p[1]===r[1]&&k.p.length===r.length);
     if(col) {
       data.colliders.push({...col,b:b.b+height,h:b.h-height});
-      col.p=r.concat(at(u+half,0),at(u+half,door),at(u-half,door),at(u-half,0));
+      col.p=r.concat(entranceOutline(hall.name,u,at,half,door));
       col.h=height;
     }
     for(const [a,b] of gaps) {
@@ -360,7 +362,8 @@ function basement(f,e,a,b) {
 }
 
 // The deep entrance sits between blade walls, with the pale plaque wall
-// slightly behind the blade on the right. Only the approach is public.
+// slightly behind the blade on the right. At Gabor the outer door opens
+// into reception. At Linstead a second route turns left under the canopy.
 function porch(ctx,f,e,head,index) {
   const {metal,stone,clear,rail,obstacle,label,low}=f;
   const {top:y,u}=e;
@@ -399,60 +402,81 @@ function porch(ctx,f,e,head,index) {
       for(const v of [-2.69,-2.194,-1.049])
         metal(frame,x,y+1.213,v,.12,2.426,.065);
       for(const h of [.045,2.342])metal(frame,x,y+h,-1.661,.128,.092,1.27);
-      clear(x+.006,-1.87,1.651,y+.045,2.298,turn);
-      metal('#474847',x-.024,y+1.175,-2.145,.048,2.294,.079);
-      metal(steel,x+.134,y+1.145,-1.18,.039,1.405,.033);
-      for(const h of [.52,1.77])metal(steel,x+.084,y+h,-1.18,.113,.032,.031);
-      label(5,x+.074,y+1.266,-1.699,.327,.158,turn);
-      for(const v of [-1.911,-1.776,-1.641,-1.506,-1.371,-2.56,-2.413,-2.266])
+      clear(x+.006,-2.439,.466,y+.045,2.298,turn);
+      for(const v of [-2.56,-2.413,-2.266])
         metal('#c9cdcb',x+.036,y+.943,v,.014,.032,.031);
-      // Short return beyond the glass. The second screen, mat and
-      // cream inner door can be seen from the shared landing.
-      metal('#c2bfb4',x-1.914,y+1.26,-1.845,.14,2.56,1.944);
-      metal('#bcb29d',x-.984,y+1.26,-.975,1.9,2.56,.117);
-      metal('#363738',x-.97,y+1.26,-2.735,1.91,2.56,.1);
-      metal('#ccc5b6',x-.979,y+2.435,-1.85,1.965,.171,1.833);
-      metal('#424340',x-.97,y+.013,-1.852,1.937,.026,1.631);
-      metal('#654c44',x-1.818,y+1.154,-1.657,.084,2.31,1.153);
-      metal('#ac9474',x-1.757,y+1.122,-1.657,.062,2.24,1.066);
-      metal(steel,x-1.701,y+1.055,-1.955,.079,.04,.145);
-      for(const v of [-1.109,-2.533])metal(frame,x-1.291,y+1.184,v,.042,2.368,.06);
+      obstacle(x-.769,-.218,1.524,1.278,y-.42,head);
       label(3,x-.346,y+1.424,.13,.49,.166);
     }
-    obstacle(x+side*(half-jamb)*.5,-1.054,half-jamb,3.306,y-.42,head);
+    if(!panel)obstacle(x+side*(half-jamb)*.5,-1.054,half-jamb,3.306,y-.42,head);
     // Narrow personnel panel and the shadow line at the back of each reveal.
-    metal('#302f2b',x-side*.007,y+.095,-1.137,.018,.19,2.499);
+    if(!panel)metal('#302f2b',x-side*.007,y+.095,-1.137,.018,.19,2.499);
   }
   metal('#172344',u+2.965,y+1.384,.116,.444,.414,.048);
   label(6+index,u+2.965,y+1.384,.142,.438,.405);
   metal('#4e5254',u+2.156,y+1.25,-2.18,.037,.283,.174);
   metal('#262529',u+2.128,y+1.25,-2.18,.02,.226,.143);
   metal('#d3d2c9',u+2.153,y+1.567,-2.18,.04,.17,.372);
-  // Closed glass door on the right of the central translucent name strip.
+  if(!low){
+    for(let j=0;j<5;j++)metal('#747779',u+2.116,y+1.341-j*.009,-2.18,.007,.004,.061);
+    metal('#41504b',u+2.115,y+1.27,-2.18,.012,.035,.069);
+    metal('#b9bfbe',u+2.112,y+1.187,-2.18,.013,.044,.038);
+    for(let j=0;j<3;j++)metal(j?'#89847b':'#475275',u+2.13,y+1.589-j*.025,-2.18,.009,j?.006:.017,.191+j*.027);
+    metal('#304574',u+2.13,y+1.498,-2.18,.009,.014,.364);
+  }
+  // The moving leaf carries its own glass, handle and dots.
+  const open=e.name===GABOR;
   const clearWidth=1.19,centre=.786;
   const jambs=[-jamb,-1.119,centre-clearWidth/2,centre+clearWidth/2,jamb];
   for(const x of jambs)metal('#282929',u+x,y+1.225,door,.049,2.45,.089);
   for(const h of [.024,2.47,3.425])metal('#29292b',u,y+h,door,2*jamb,.087,.145);
-  clear(u,door+.052,2*jamb,y+.05,3.37);
+  if(open) {
+    for(const [a,b]of [[-jamb,jambs[2]],[jambs[3],jamb]])
+      clear(u+(a+b)/2,door+.052,b-a,y+.05,2.416);
+    clear(u,door+.052,2*jamb,y+2.464,.95);
+  }else clear(u,door+.052,2*jamb,y+.05,3.37);
   metal('#4a535e',u-.467,y+1.246,door-.018,1.289,2.401,.026);
   label(index,u-.467,y+1.498,door+.07,.86,1.56);
   for(const h of [.91,1.485])for(let j=-14;j<=14;j++) {
-    if(j>-8 && j<2)continue;
+    if(j>-8 && j<2 || open && j>=2 && j<=9)continue;
     metal('#d6d7cf',u+j*.146,y+h,door+.069,.029,.029,.009);
+  }
+  const h=head-roof-.15;
+  if(h>0)metal('#2b2a2a',u,head-h/2,.015,4.83,h,.095);
+  if(open) {
+    // A small orange cone stands beside the right blade in the July view.
+    const [wx,wz]=f.at(u+2.505,.812);
+    metal('#313231',u+2.505,y+.037,.812,.342,.074,.342);
+    for(const [r1,r2,h,z,col]of [[.085,.132,.185,.158,'#c95d36'],[.06,.085,.113,.307,'#f4efe3'],[.026,.06,.133,.43,'#c05132']]){
+      ctx.metal.add(CYL(r1,r2,h,10),col,new THREE.Matrix4().makeTranslation(wx,y+z,wz));
+    }
+    obstacle(u+2.505,.812,.283,.293,y-.127,y+.387);
+    return;
   }
   rail(steel,.018,[u+.275,y+.33,door+.159],[u+.275,y+2.194,door+.159]);
   for(const h of [.437,2.05])rail(steel,.016,[u+.275,y+h,door+.036],[u+.275,y+h,door+.155]);
   metal('#2f434b',u+centre,y+1.26,door+.077,.15,.176,.008);
   metal('#cfdbdb',u+centre,y+1.278,door+.086,.108,.084,.011);
   obstacle(u,door-.021,jamb*2,.188,y-.61,head);
-  // The second screen and the warm red counter behind the glass are
-  // visible through the clear panes. They move in parallax on approach.
+  // These two hall entrances are view-only. Linstead has a light back
+  // wall and a planter visible in the right sidelight beside the bar.
   metal('#4a4540',u,y+.011,-2.65,2.64,.02,1.152);
   if(!low)for(let j=0;j<22;j++)metal('#353537',u,y+.022,-2.126-j*.049,2.61,.006,.015);
   metal('#bbb2a0',u,y+.006,-4.75,4.376,.023,2.382);
-  metal('#784138',u,y+1.73,rear+.035,5.82,3.46,.254);
+  metal(e.bar?'#c8baa1':'#784138',u,y+1.73,rear+.035,5.82,3.46,.254);
   metal('#928676',u,y+3.422,-4.44,5.48,.148,3.246);
   for(const side of [-1,1])metal('#a8a298',u+side*2.279,y+1.778,-4.432,.182,3.556,3.299);
+  if(e.bar){
+    const rotation=new THREE.Matrix4().makeRotationY(Math.atan2(e.s,e.c));
+    planter((g,col,{x,y,z})=>ctx.metal.add(g,col,rotation.setPosition(f.point(x,y,z))),
+      low,u+1.716,y,-3.889);
+    metal('#e5d9c2',u+.773,y+1.699,-5.829,2.722,3.407,.112);
+    metal('#a59a88',u+.773,y+.068,-5.768,2.723,.137,.032);
+    metal('#5b605c',u-1.469,y+1.211,-5.084,1.217,2.421,.074);
+    metal('#a99c84',u-1.469,y+1.18,-5.029,1.124,2.346,.052);
+    metal(steel,u-1.033,y+1.102,-4.947,.034,.424,.067);
+    return;
+  }
   metal('#842f31',u+.86,y+1.709,-5.827,2.47,3.412,.139);
   metal('#423a39',u-.014,y+2.421,-5.334,4.39,.078,.117);
   for(const du of [-.119,1.071,1.872])metal('#383836',u+du,y+1.2,-5.334,.04,2.416,.074);
@@ -462,8 +486,6 @@ function porch(ctx,f,e,head,index) {
   for(const x of [-1.55,-.85])metal('#332d2c',u+x,y+1.182,-4.867,.387,.288,.067);
   for(const du of [-1.51,-.42,.53,1.43])
     metal('#ffdf9c',u+du,y+3.348,-4.55,.221,.032,.175);
-  const h=head-roof-.15;
-  if(h>0)metal('#2b2a2a',u,head-h/2,.015,4.83,h,.095);
 }
 
 function shop(f,e,y,head) {
@@ -511,11 +533,12 @@ function lounge(f,a,b,head,e,restaurant) {
     const panel=span-.42,beam=floor+Math.min(3.35,h-.79);
     // Warm timber blinds are behind the front glass, below a row of
     // clear clerestories and a deep horizontal ventilation grille.
-    metal('#262628',u,(head+floor)/2,-.814,span,h+.24,.156);
+    const dining=restaurant&&e.bar;
+    if(!dining)metal('#262628',u,(head+floor)/2,-.814,span,h+.24,.156);
     stone('#a39d96',u,floor-.109,.048,span,.297,.336);
     if(restaurant) {
       clear(u,.082,panel,floor+.062,h-.482);
-      metal('#3c3731',u,floor+1.508,-.703,panel,3.01,.059);
+      if(!dining)metal('#3c3731',u,floor+1.508,-.703,panel,3.01,.059);
       const count=low?14:39;
       const available=beam-floor-.158;
       for(let k=0;k<count;k++) {
@@ -535,11 +558,13 @@ function lounge(f,a,b,head,e,restaurant) {
       label(j%2===0?10:11,u-.607,floor+1.384,.096,.726,1.012);
       if(j%3===0)label(12,u+.21,floor+1.47,.098,.618,.837);
     } else {
-      if(e.shop&&u<20) {
+      const byGabor=e.name===GABOR&&j===n-1;
+      if((e.shop&&u<20)||byGabor) {
         clear(u,.079,panel,floor+.091,h-.517);
         for(let k=0;k<(low?11:29);k++) {
           const h=(beam-floor-.13)/(low?11:29);
-          metal(k%3===1?'#9f9083':'#a6988e',u,floor+.035+(k+.5)*h,-.172,panel*.77,h-.014,.057);
+          const col=byGabor?(k%3===1?'#87775e':'#9d8c6b'):(k%3===1?'#9f9083':'#a6988e');
+          metal(col,u,floor+.035+(k+.5)*h,-.172,panel*(byGabor?.946:.77),h-.014,.057);
         }
       } else glass(u,.079,panel,floor+.091,h-.517);
     }
@@ -776,16 +801,17 @@ function plates() {
 // Attenuate diffuse skylight inside the deep openings. Work in each
 // entrance's local frame so the falloff meets both jambs and the landing
 // even on the middle section where the wall changes bearing.
-function entranceStone(entries) {
+function entranceStone(entries,night) {
   const mat=masonryMaterial(false,'eastside-stone-'+entries.length);
   const compile=mat.onBeforeCompile;
   mat.onBeforeCompile=shader=>{
     compile(shader);
+    shader.uniforms.uPorchNight=night;
     shader.uniforms.uPorch={value:entries.map(e=>{
       const [x,z]=e.at(e.u,0);
       return new THREE.Vector4(x,z,e.top,Math.atan2(e.c,-e.s));
     })};
-    shader.fragmentShader='uniform vec4 uPorch['+entries.length+'];\n'+shader.fragmentShader
+    shader.fragmentShader='uniform float uPorchNight;uniform vec4 uPorch['+entries.length+'];\n'+shader.fragmentShader
       .replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       for(int i=0;i<${entries.length};i++) {
@@ -807,6 +833,16 @@ function entranceStone(entries) {
           float d=min(abs(h),abs(h-${soffit}));
           diffuseColor.rgb*=(1.-.24*inside)*(1.-.58*exp(-6.*d)*(1.-smoothstep(.22,1.25,v)));
         }
+        // The canopy contains three rows of recessed downlights. Use
+        // their actual spacing for the scallops on each stone return.
+        float entryHeight=smoothstep(-.81,-.04,h)*(1.-smoothstep(3.03,3.55,h));
+        float field=(1.-smoothstep(1.36,3.41,x))*(1.-smoothstep(1.09,4.84,v));
+        field*=smoothstep(-3.31,-2.57,v)*entryHeight;
+        vec2 lamp=vec2(min(1.,floor(x/1.21+.5))*1.21,clamp(floor(v/1.06+.5),-2.,1.)*1.06);
+        vec2 offset=vec2(x,v)-lamp;
+        float bulb=exp(-dot(offset,offset)*(.63+.48*h));
+        float glow=.219+.174*bulb+.095*smoothstep(1.,3.36,h)*bulb;
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.814,.641)*field*glow*(.127+.873*uPorchNight);
       }
       `);
   };
@@ -838,7 +874,8 @@ export function buildPrincesEast(world,data) {
     mesh.receiveShadow=true;
     group.add(mesh);
   }
-  add('Eastside limestone and steps',ctx.stone.geometry(),entranceStone(surfaces),true);
+  const porchNight={value:0};
+  add('Eastside limestone and steps',ctx.stone.geometry(),entranceStone(surfaces,porchNight),true);
   add('Eastside railings and terrace',ctx.metal.geometry(),world.propMat,true);
   const panes=new THREE.BufferGeometry();
   panes.setAttribute('position',new THREE.Float32BufferAttribute(ctx.pane,3));
@@ -862,6 +899,7 @@ export function buildPrincesEast(world,data) {
   const lights=new THREE.MeshLambertMaterial({emissive:'#ffdeb7',color:'#fffcf4'});
   add('Eastside canopy lights',ctx.lamps.geometry(),lights);
   world.nightHooks.push(n=>{
+    porchNight.value=n;
     lights.emissiveIntensity=.44+1.37*n;
     signs.emissiveIntensity=.09+.66*n;
   });
@@ -869,5 +907,6 @@ export function buildPrincesEast(world,data) {
   paving.name='Eastside paving';
   group.add(paving);
   group.add(ctx.contact.mesh('Eastside contact shadows'));
+  for(const e of surfaces)if(e.name===GABOR||e.bar)group.add(eastsideRoom(world,e));
   return group;
 }

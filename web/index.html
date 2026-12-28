@@ -12,14 +12,14 @@
 <meta property="og:site_name" content="Imperial Simulator">
 <meta property="og:url" content="https://imperial-simulator.pages.dev/">
 <meta property="og:title" content="Imperial Simulator">
-<meta property="og:description" content="Explore Imperial College London on foot, by bike or from above. Take a 328-stop tour from Queen’s Tower to the Royal Albert Hall.">
+<meta property="og:description" content="Explore Imperial College London on foot, by bike or from above. Take a 340-stop tour from Queen’s Tower to the Royal Albert Hall.">
 <meta property="og:image" content="https://imperial-simulator.pages.dev/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Queen's Tower and the South Kensington campus, built in a stylised 3D style">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Imperial Simulator">
-<meta name="twitter:description" content="Explore Imperial College London on foot, by bike or from above. Take a 328-stop tour from Queen’s Tower to the Royal Albert Hall.">
+<meta name="twitter:description" content="Explore Imperial College London on foot, by bike or from above. Take a 340-stop tour from Queen’s Tower to the Royal Albert Hall.">
 <meta name="twitter:image" content="https://imperial-simulator.pages.dev/og-image.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -63,6 +63,7 @@
     "./src/dash.js": "./src/dash.js?v=020112b6de",
     "./src/doors.js": "./src/doors.js?v=81cd1f7f2c",
     "./src/dyson.js": "./src/dyson.js?v=1ef8a61b5e",
+    "./src/eastsideRooms.js": "./src/eastsideRooms.js?v=700de90305",
     "./src/electrical.js": "./src/electrical.js?v=1e5d633085",
     "./src/engineering.js": "./src/engineering.js?v=27320ee1c3",
     "./src/env.js": "./src/env.js?v=a94e78f180",
@@ -75,7 +76,7 @@
     "./src/geom.js": "./src/geom.js?v=31c91a9da1",
     "./src/glazing.js": "./src/glazing.js?v=dc2d5bed97",
     "./src/grating.js": "./src/grating.js?v=95fbf0e6d8",
-    "./src/guide.js": "./src/guide.js?v=f086aa59ce",
+    "./src/guide.js": "./src/guide.js?v=e037bae409",
     "./src/huxleyConcourse.js": "./src/huxleyConcourse.js?v=f7af4f5ab8",
     "./src/huxleyEast.js": "./src/huxleyEast.js?v=d1b0543cdf",
     "./src/huxleyFit.js": "./src/huxleyFit.js?v=10f1f258fd",
@@ -113,7 +114,7 @@
     "./src/platformRide.js": "./src/platformRide.js?v=8e65537ecd",
     "./src/player.js": "./src/player.js?v=8a3c4720bd",
     "./src/plaza.js": "./src/plaza.js?v=5ca02b2053",
-    "./src/princesEast.js": "./src/princesEast.js?v=b97db5230d",
+    "./src/princesEast.js": "./src/princesEast.js?v=7d6477438d",
     "./src/princesFurniture.js": "./src/princesFurniture.js?v=bf57c452e5",
     "./src/princesNorth.js": "./src/princesNorth.js?v=d53dcccd99",
     "./src/princesSouth.js": "./src/princesSouth.js?v=dc81c03e88",
@@ -138,7 +139,7 @@
     "./src/surfaces.js": "./src/surfaces.js?v=a22f837ab0",
     "./src/terrainCuts.js": "./src/terrainCuts.js?v=028cb94e1d",
     "./src/visibility.js": "./src/visibility.js?v=124ae6b3ce",
-    "./src/walk.js": "./src/walk.js?v=44fafcbd0a",
+    "./src/walk.js": "./src/walk.js?v=0894fcb2c6",
     "./src/walkwayArt.js": "./src/walkwayArt.js?v=b3735d4faa",
     "./src/walkwayDetail.js": "./src/walkwayDetail.js?v=abeba33304",
     "./src/walkwayLight.js": "./src/walkwayLight.js?v=5945657701",
@@ -240,6 +241,8 @@
       <option value="common-room-walk">Senior Common Room to ACEX</option>
       <option value="sherfield-entrance-walk">Dangoor Plaza to Sherfield</option>
       <option value="eastside-walk">Eastside · Essentials to the bar</option>
+      <option value="gabor-walk">Gabor Hall and reception</option>
+      <option value="restaurant-walk">Eastside Restaurant and Bar</option>
       <option value="gardens-walk">Prince’s Gardens · Weeks Hall to Southside</option>
       <option value="library-walk">Sherfield past the library to Imperial College Road</option>
       <option value="beit-walk">Beit Hall to the Union</option>
@@ -304,7 +307,7 @@
       <label class="check"><input type="checkbox" id="opt-invert"> Invert mouse Y</label>
     </div>
     <div class="tab hidden" data-tab="about">
-      <p>A walkable, stylised model of Imperial College London's South Kensington campus. Buildings, paths, parks and street furniture come from OpenStreetMap. Ground slopes, building heights, roof shapes and trees come from Environment Agency LiDAR scans. Selected façades are modelled by hand from photographs. The campus guide has 328 stops with street and aerial views.</p>
+      <p>A walkable, stylised model of Imperial College London's South Kensington campus. Buildings, paths, parks and street furniture come from OpenStreetMap. Ground slopes, building heights, roof shapes and trees come from Environment Agency LiDAR scans. Selected façades are modelled by hand from photographs. The campus guide has 340 stops with street and aerial views.</p>
       <p>Online, other players appear as "Student" and a number. Only where you are, how you move and your outfit are shared. There is no chat.</p>
       <p>Map data © OpenStreetMap contributors, available under the Open Database Licence. LiDAR © Environment Agency copyright and/or database right, under the Open Government Licence. Weather from Open-Meteo.</p>
     </div>

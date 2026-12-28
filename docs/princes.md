@@ -2,7 +2,7 @@
 
 [Start the 488 m walk](https://imperial-simulator.pages.dev/#gardens-walk) at Weeks Hall. Follow the white houses to Ethos, cross the garden to Eastside and climb the steps at Gabor Hall. The second crossing takes you back under the trees to the gate on Watt’s Way. Turn left for Southside and finish at Selkirk Hall.
 
-Pause at **238 m** and choose **Walk here**. Climb on the right of the centre rail. At the doors, turn around and take the long ramp down to your right to rejoin the path. The entrances stop at the exterior doors.
+Pause at **238 m** and choose **Walk here**. Climb on the right of the centre rail, enter [Gabor reception](https://imperial-simulator.pages.dev/#gabor-walk) and turn around at the desk. Take the long ramp down to your right to rejoin the path. South of the terrace, [the restaurant walk](https://imperial-simulator.pages.dev/#restaurant-walk) turns left under the next canopy and passes through both glazed doors.
 
 ## Before and after
 
