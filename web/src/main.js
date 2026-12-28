@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CampusGuide, places, readView, landing, guideLanding } from './guide.js';
 import { campusRenderer } from './photography.js';
+import { campusVisibility } from './visibility.js';
 import { World } from './world.js';
 import { prepareCampus, buildLandmarks } from './landmarks.js';
 import { Env, londonMonth, seasonFor, fmtMinutes, londonNowMinutes, sunTimes } from './env.js';
@@ -145,8 +146,8 @@ async function main() {
   if (settings.quality === 'high') {
     env.useCascades(camera); // shadows across the whole view
     env.setupMaterials(scene);
-    world.farShadowCamera = env.csm.lights[2].shadow.camera;
   }
+  campusVisibility(scene, world, env);
   const renderCampus = campusRenderer(renderer, scene, camera, settings.quality);
   const draw=()=>{
     const active=interiors.find(room=>room.enclosed(camera.position));

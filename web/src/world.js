@@ -760,6 +760,8 @@ export class World {
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     });
     this.buildingMat = makeBuildingMaterial(this.quality === 'low');
+    this.localDetails = [];
+    this.groundLayers = [];
     this.buildGround();
     this.buildBuildings();
     this.buildBarriers();
@@ -860,13 +862,17 @@ export class World {
     // Squares laid in their own material, over the paths that cross them.
     if (T) for (const a of d.areas) if (a.u) { R('plaza').surface = a.u; R('plaza').poly(a.r.map(ringOf), 0.1, rgb(a.c)); }
     if (!T) return;
-    this.group.add(this.buildTerrainMesh());
+    this.groundLayers.push(this.buildTerrainMesh());
     // kerbs, yellow lines and crossings (painted into the markings layer)
     this.streets = buildStreets(this, R('mark'));
-    for (const m of this.streets.meshes) this.group.add(m);
+    for (const m of this.streets.meshes) {
+      if (!m.isInstancedMesh && !m.castShadow) this.groundLayers.push(m); // kerbs
+      else this.group.add(m);
+    }
     order.forEach((name, i) => {
-      if (drape[name]) this.group.add(drape[name].mesh(this.drapeMat, -90 + i));
+      if (drape[name]) this.groundLayers.push(drape[name].mesh(this.drapeMat, -90 + i));
     });
+    this.group.add(...this.groundLayers);
   }
 
   /** The sloping ground: one mesh over the terrain grid, coloured by a painted map of parks, grass and squares. */
@@ -1268,14 +1274,9 @@ export class World {
     this.setSeason(season);
   }
 
-  /** Leave an object out of the farthest shadow map (set by Env.useCascades), where its shadow would be a few pixels. */
+  /** Keep these small details in the two nearest cascades only. */
   skipFarShadow(mesh) {
-    mesh.onBeforeShadow = (r, obj, cam, shadowCam) => {
-      if (shadowCam === this.farShadowCamera) { obj.userData.n = obj.count; obj.count = 0; }
-    };
-    mesh.onAfterShadow = (r, obj, cam, shadowCam) => {
-      if (shadowCam === this.farShadowCamera) obj.count = obj.userData.n;
-    };
+    this.localDetails.push(mesh);
   }
 
   setSeason(name) {

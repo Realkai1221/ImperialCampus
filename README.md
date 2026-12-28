@@ -207,6 +207,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Depth-based shading, window reflections and contact shadows | `web/src/photography.js`, `reflections.js`, `contact.js` |
 | Plane tree bark and trunk profiles | `web/src/planeTrees.js` |
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
+| Visible ground strips, seasonal trees and separate sun and mirror views | `web/src/visibility.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
 | Guide links, camera positions and 28 continuous walks | `web/src/guide.js`, `walk.js` |

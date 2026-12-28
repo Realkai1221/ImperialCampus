@@ -28,4 +28,10 @@ On High, the [reflection pass](../web/src/reflections.js) places a second camera
 
 In Dalby Court the same pass serves the Faculty enamel and vision glass, the diagonal walls under the building, Bessemer and Electrical Engineering. A separate room projection intersects a ray with the floor, walls, ceiling, blinds and desks. This keeps lights behind the clear panes while the reflection travels across the front of the glass. Enamel panes carry a shallower reflection and no projected room.
 
+### What the camera can see
+
+The [renderer](../web/src/visibility.js) tests small strips of ground, pavement, road markings and kerbs against the camera. It retains the original triangle order and the openings around basements. A tree that stands behind the viewer can still cast a shadow on the path ahead or appear in a window. The main camera, reflected camera and sunlight therefore select instances independently. The tree bounds include the full reach of the moving leaves.
+
+In a comparison with [57a3368](https://github.com/Realkai1221/ImperialCampus/commit/57a3368), 22 fixed views submitted 38.8% fewer triangles on Medium and 27.0% fewer on High, counting shadows and reflections. At [Gabor](https://imperial-simulator.pages.dev/#gabor-steps) the High count went from 10.17 to 6.81 million. These are geometry counts for this change in isolation. Frame rates depend on the device. The comparison used summer at 12.30, clear weather, a 62° vertical field of view and 864 × 486 or 1200 × 630 pixels. The views included Sherfield, Huxley, Eastside, the Business School, Mines, Bessemer, Fleming, Faculty, Queen’s Tower and an overview.
+
 From the repository root, run `node --test tests/*.test.mjs`. For a visual check compare High, Medium and Low, try a wet evening by the Business School and walk up the Mines steps to inspect the ribs from below.
