@@ -28,11 +28,17 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | [Eastside](https://imperial-simulator.pages.dev/#eastside-walk) | 172 m | The corner by Essentials, Wilkinson Hall, Gabor’s stairs and ramp, the café terrace and the shared landing at Linstead |
 | [Prince Consort Road](https://imperial-simulator.pages.dev/#consort-walk) | 387 m | The Royal School of Mines, the crossing by the music college, Beit Hall, Holy Trinity and Blackett |
 | [Queen’s Gate](https://imperial-simulator.pages.dev/#gate-walk) | 224 m | Blackett’s cycle court, Huxley at No. 180, Alexandra Court and the turn into Imperial College Road |
+| [Chemistry Side at RCS1](https://imperial-simulator.pages.dev/#royal-walk) | 49 m | Lamp piers, stone steps, timber doors, a short ramp and the stair hall |
+| [Sir Alexander Fleming to G29](https://imperial-simulator.pages.dev/#fleming-walk) | 73 m | Sliding vestibules, double-height hall, The Loud Bird and the orange corridor |
+| [Chemistry Café](https://imperial-simulator.pages.dev/#cross-walk) | 59 m | The side entrance, first-floor stair and view of Queen’s Tower from the Cross Common Room |
+| [Sir Ernst Chain and Chemistry](https://imperial-simulator.pages.dev/#wolfson-walk) | 32 m | The shared steps, platform lift, reception and lift lobby |
 | [Imperial College Road to Flowers](https://imperial-simulator.pages.dev/#flowers-walk) | 61 m | The ramp beside Wolfson, west entrance, glass stair and lift lobby |
 | [Armstrong Road to Observatory Road](https://imperial-simulator.pages.dev/#armstrong-walk) | 235 m | The narrow lane behind Flowers, steel steps, glass-block stair towers and Frankland Road |
 | [Imperial College Road](https://imperial-simulator.pages.dev/#road-walk) | 388 m | The gatehouse, Skempton, Chemistry, Wolfson, Falmouth Gate and the two corner buildings on Queen’s Gate |
 
 Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to carry on yourself. Switch routes with **Guided walks**. If your device reduces motion, press **Play walk** to begin.
+
+[Compare the four entrances on Imperial College Road](docs/science.md). Press **E** at [the Fleming lifts](https://imperial-simulator.pages.dev/#fleming-lifts) for the gallery or [the Chemistry platform](https://imperial-simulator.pages.dev/#wolfson-platform) to ride up beside the steps.
 
 [Compare both routes on the south side](docs/armstrong.md). At **40 m** on the Flowers walk, choose **Walk here** to take the stair on the left. The guided route passes underneath the landing.
 
@@ -56,11 +62,11 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare the Prince Consort Road walk with Street View](docs/prince-consort.md) or see the [Sir Ernst Chain Building and shared Chemistry steps](docs/wolfson.md).
 
-[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 120 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
+[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 124 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 257 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 287 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -81,7 +87,7 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
 - Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
 
-The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. The Blackett corridor meets Huxley on Level 3. Huxley includes five teaching rooms, the third floor concourse and the Maths Common Room. Most other interiors are closed.
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. The Blackett corridor meets Huxley on Level 3. Huxley includes five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Most other interiors are closed.
 
 ## Free exploration
 
@@ -196,7 +202,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and 21 continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and 25 continuous walks | `web/src/guide.js`, `walk.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
@@ -205,7 +211,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Dalby Court, Faculty, the boardwalk and glazing | `web/src/dalby.js`, `dalbyDetail.js`, `faculty.js`, `facultyGlass.js`, `grating.js` |
 | Bessemer lift and steps, Electrical Engineering and Grantham | `web/src/bessemer.js`, `electrical.js`, `doors.js` |
 | Flowers, Armstrong Road, Frankland Road and the Science Museum stair towers | `web/src/armstrong.js`, `frankland.js` |
-| Chemistry, Fleming and RCS1 | `web/src/chemistry.js` |
+| Chemistry, Fleming and RCS1 | `web/src/chemistry.js`, `science.js`, `chemistryHall.js`, `platformRide.js` |
 | Skempton, Mechanical Engineering and Imperial College Road | `web/src/skempton.js`, `mechanical.js`, `imperialRoad.js`, `roadDetail.js` |
 | Sherfield Walkway and common rooms | `web/src/sherfield.js`, `walkwayDetail.js`, `walkwayLight.js`, `walkwayRooms.js`, `walkwayArt.js`, `junior.js` |
 | ACE Extension, Bone, Roderic Hill and the Blackett link | `web/src/engineering.js`, `blackettLink.js`, `openings.js`, `rooms.js` |

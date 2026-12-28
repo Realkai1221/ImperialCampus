@@ -26,6 +26,6 @@ Each link opens the reference separately. Street View can serve different dates.
 
 The [LiDAR reader](../tools/lidar.py) sampled the local Environment Agency 1 m last-return surface at the project alignment of (0.5, 1.0). At V −3, U −72 and −71 returned about 25.9 and 25.8 m. U −67 through −64 returned 22.3 m. At V +2 the same end of the block rose again to about 25 m. These samples and the upward view informed the five-storey end bay, six-storey main wall and recessed roof behind it.
 
-The 32 pane divisions, exact setback, band widths, canopy depth, signs, planting and interior lighting are visual estimates. The library reflection projects onto a simplified version of the wall opposite. The doors remain closed and the platform lift and lab interiors are outside this exterior model.
+The 32 pane divisions, exact setback, band widths, canopy depth, signs, planting and interior lighting are visual estimates. The library reflection projects onto a simplified version of the wall opposite. [The shared entrance](science.md) now opens into reception. The platform lift runs between the street and the raised landing. Laboratories are outside the model.
 
 Run `node --test tests/wolfson.test.mjs tests/chemistry.test.mjs tests/guide.test.mjs` to check the full-height and lowered rooflines, the unbroken plinth, both approaches up the shared stair and the walk along the street.

@@ -133,6 +133,14 @@ async function main() {
   env.weatherMode = settings.weather;
   let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
   const player = new Player(world, look);
+  const lifts=[world.huxleyLift,world.blackettLift,world.bessemerLift,world.flemingLift,world.chemistryLift].filter(Boolean);
+  const liftPrompt=()=>{
+    for(const car of lifts) {
+      const message=car.prompt(player.pos);
+      if(message)return message;
+    }
+    return '';
+  };
   scene.add(player.object);
   if (settings.quality === 'high') {
     env.useCascades(camera); // shadows across the whole view
@@ -387,7 +395,7 @@ async function main() {
     if (state !== 'play') return;
     if (a === 'photo') { snapRequested = true; return; }
     if (a === 'act' || a === 'bike') {
-      if (a === 'act' && (world.huxleyLift?.start(player,still) || world.blackettLift?.start(player,still) || world.bessemerLift?.start(player,still))) return;
+      if (a === 'act' && lifts.some(car=>car.start(player,still))) return;
       if (a === 'act' && nearTowerBase()) {
         player.setRiding(false);
         // land in the middle of the gallery's nearest side, clear of the corner turrets
@@ -565,14 +573,14 @@ async function main() {
       rig.look(dx, dy, settings.invert);
       const w = input.takeWheel();
       if (w) rig.zoom(w);
-      if (!world.huxleyLift?.update(player,dt) && !world.blackettLift?.update(player,dt) && !world.bessemerLift?.update(player,dt)) player.update(dt, input, rig.yaw);
+      if (!lifts.some(car=>car.update(player,dt))) player.update(dt, input, rig.yaw);
       rig.update(player);
       const done = dash.update(dt, player, rig.yaw);
       if (done) {
         const onTime = done.time <= done.par;
         toast(`<b>${onTime ? 'Made it on time!' : 'Late for the lecture'}</b><small>${esc(done.name)} in ${fmt(done.time)} (par ${fmt(done.par)})${done.newBest ? ' · new personal best' : done.best ? ` · best ${fmt(done.best)}` : ''}</small>`, 5);
       }
-      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : world.huxleyLift?.prompt(player.pos) || world.blackettLift?.prompt(player.pos) || world.bessemerLift?.prompt(player.pos) || '');
+      showPrompt(nearTowerBase() ? "<kbd>E</kbd> Ride up Queen's Tower" : onGallery() ? '<kbd>E</kbd> Ride back down' : liftPrompt());
     } else if (state === 'guide' || (state === 'time' && timeReturn === 'guide')) {
       focus = guide.update(camera, state === 'guide' ? dt : 0);
     } else if (state === 'title' || (state === 'time' && timeReturn === 'title')) {

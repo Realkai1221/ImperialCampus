@@ -288,7 +288,7 @@ export class CameraRig {
   update(player) {
     const head = this.head.set(player.pos.x, player.pos.y + (player.riding ? 1.75 : 1.6), player.pos.z);
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    if (this.first || this.world.huxleyLift?.inside || this.world.blackettLift?.inside) {
+    if (this.first || this.world.huxleyLift?.inside || this.world.blackettLift?.inside || this.world.flemingLift?.inside) {
       player.avatar.root.visible = false;
       this.camera.position.set(head.x, head.y + 0.12, head.z);
       this.tmp.set(head.x - Math.sin(this.yaw) * cp, head.y + 0.12 - sp, head.z - Math.cos(this.yaw) * cp);

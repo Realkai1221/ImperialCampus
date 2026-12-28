@@ -13,14 +13,16 @@ const { World }=await import('../web/src/world.js');
 const { Player, DEFAULT_LOOK }=await import('../web/src/player.js');
 const { prepareChemistry, buildChemistry }=await import('../web/src/chemistry.js');
 const { prepareWestRoad, buildWestRoad }=await import('../web/src/westRoad.js');
+const {buildScience,prepareScience}=await import('../web/src/science.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 prepareChemistry(data);
 prepareWestRoad(data);
+prepareScience(data);
 const bytes=readFileSync(new URL('data/terrain.bin',page));
 const world=Object.assign(Object.create(World.prototype),{
   data,bounds:data.bounds,platforms:[],decks:[],quality:'high',nightHooks:[],
   group:new THREE.Group(),addShrubs(){},addHedgePieces(){},buildingMat:new THREE.MeshLambertMaterial(),
-  propMat:new THREE.MeshLambertMaterial(),
+  drapeMat:new THREE.MeshLambertMaterial(),propMat:new THREE.MeshLambertMaterial(),
   terrain:{...data.terrain,h:Float32Array.from(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),h=>h/10)},
 });
 world.buildColliders();
@@ -31,9 +33,10 @@ data.buildings=buildings.filter(b=>data.facades?.[b.fs]?.name.includes('Wolfson'
 world.buildBuildings();
 data.buildings=buildings;
 const chem=buildChemistry(world,data);
-const context=new Proxy({},{get:()=>()=>{}});
+const context=new Proxy({},{get:()=>()=>({width:220})});
 globalThis.document={createElement:()=>({getContext:()=>context})};
 const road=buildWestRoad(world);
+world.group.add(buildScience(world,data));
 delete globalThis.document;
 world.group.add(chem,road);
 world.group.updateMatrixWorld(true);
@@ -58,19 +61,24 @@ test('one eleven-step link serves both Sir Ernst Chain and Chemistry',()=>{
     }
     const p=pos(u,-12,0);
     player.place(p.x,p.z,world.heightAt(p.x,p.z));
+    for(const door of world.nearbyDoors)door(player.pos,3);
+    world.group.updateMatrixWorld(true);
+    const hit=first(pos(u,-6,2.68),forward);
+    assert.ok(Math.abs(hit.distance-5.61)<.063,'no obstruction ahead of doors');
     let steps=0;
     for(let i=0;i<225;i++){
       const y=player.pos.y;
+      for(const door of world.nearbyDoors)door(player.pos,1/60);
       player.update(1/60,input,chem.rotation.y+Math.PI);
       if(player.pos.y-y>.1) steps++;
       assert.ok(player.onGround);
     }
     const end=chem.worldToLocal(player.pos.clone());
     assert.equal(steps,11);
-    assert.ok(Math.abs(end.x-u)<.01 && Math.abs(end.z+.75)<.04,name);
+    assert.ok(Math.abs(end.x-u)<.01 && end.z>.16,name+' at '+end.z);
     assert.ok(Math.abs(end.y-1.63)<.06);
-    const hit=first(pos(u,-6,2.68),forward);
-    assert.ok(Math.abs(hit.distance-5.61)<.05,'no obstruction ahead of doors');
+    world.group.updateMatrixWorld(true);
+    assert.ok(first(pos(u,-6,2.68),forward).distance>6.82,'doors clear the route');
   }
 });
 

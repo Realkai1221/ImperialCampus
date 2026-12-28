@@ -2,6 +2,7 @@
 // The lower lift gate is on the south and the top gate faces the doors.
 import * as THREE from 'three';
 import {BOX,CYL,part,mergeParts} from './geom.js';
+import {platformRide} from './platformRide.js';
 import {automaticDoor} from './doors.js';
 
 export const origin=[89.84,-105.68],angle=-.1232;
@@ -62,7 +63,6 @@ function platform(ctx,face) {
   solid(shaft,car,1.156,1.943,Y-.1,Y+rise+.93);
   // Exit points are beyond the gate, all the way onto each fixed surface.
   const upperStop=3.994, lowerStop=car+1.924;
-  let trip=null;
   const endAt=(pos)=>{
     const [u,v]=local(pos.x,pos.z);
     if(Math.abs(u-shaft)>.846)return null;
@@ -78,49 +78,8 @@ function platform(ctx,face) {
       obj.position.z=z+s*d*1.035+c*(obj===outside?1.01:-1.009);
     }
   }
-  function pose(player,u,v,h) {
-    const [px,pz]=at(u,v);
-    player.place(px,pz,Y+h*rise);
-    player.onGround=true;
-    if(trip)trip.last.copy(player.pos);
-  }
-  const ease=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b);
-  world.bessemerLift={
-    prompt(pos) {
-      if(trip)return 'Bessemer platform lift';
-      const end=endAt(pos);
-      return end==='lower'?'<kbd>E</kbd> Lift to Bessemer':end==='upper'?'<kbd>E</kbd> Lift to Dalby Court':'';
-    },
-    start(player,instant) {
-      if(trip)return true;
-      const end=endAt(player.pos);
-      if(!end)return false;
-      player.setRiding(false);
-      const up=end==='lower';
-      if(instant) {
-        move(up?1:0,0,0);
-        pose(player,shaft,up?upperStop:lowerStop,up?1:0);
-      } else {
-        const [u,v]=local(player.pos.x,player.pos.z);
-        trip={up,u,v,t:0,last:player.pos.clone(),from:(platform.position.y-Y)/rise};
-      }
-      return true;
-    },
-    update(player,dt) {
-      if(!trip)return false;
-      // A map jump, respawn or guide handover supersedes this lift ride.
-      if(player.pos.distanceToSquared(trip.last)>.0025) {
-        move(trip.up?1:0,0,0);trip=null;return false;
-      }
-      const {up,u,v,from}=trip,t=trip.t+=dt;
-      const call=ease(t,0,1.16), enter=ease(t,1.48,2.63), lift=ease(t,2.98,5.74), exit=ease(t,6.12,7.19);
-      const open=ease(t,1.09,1.475)-ease(t,2.61,2.973), leave=ease(t,5.74,6.11)-ease(t,7.19,7.58);
-      move(from+(up?-from:1-from)*call+(up?lift:-lift),up?open:leave,up?leave:open);
-      pose(player,u+(shaft-u)*enter,v+(car-v)*enter+((up?upperStop:lowerStop)-car)*exit,up?lift:1-lift);
-      if(t>=7.58)trip=null;
-      return true;
-    },
-  };
+  world.bessemerLift=platformRide({at,local,shaft,car,Y,rise,platform,move,endAt,upperStop,lowerStop,
+    label:'Bessemer',street:'Dalby Court'});
   move(1,0,0);
 }
 

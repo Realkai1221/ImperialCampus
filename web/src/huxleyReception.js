@@ -106,7 +106,7 @@ function reception(f) {
 // Centre-opening landing doors and a shared lift car per shaft. The
 // mirrored panel, navy floor, rail heights and 1.20 m opening follow the
 // public access survey. A transfer is interruptible by a map or guide jump.
-function liftCar(f,z,index,X,label,finish) {
+function liftCar(f,z,index,X,label,finish,levels) {
   const {box,block,sign,hall,flush,put,lobby,Y,shade}=f;
   const upper=Y+UPPER,doors=[],car=new THREE.Group();
   car.name=label+' · lift '+(index+1);
@@ -141,16 +141,16 @@ function liftCar(f,z,index,X,label,finish) {
     box('#acaeac',X,y+2.239,z,.144,.092,1.414,'steel');
     box('#b2b6b0',X,y+.006,z,.244,.013,1.352,'steel');
     box('#969991',X+.025,y+2.446,z,.047,.134,.422,'steel');
-    sign(level?'3':'2',X+.062,y+2.446,z,.159,.097,RIGHT,'#142220','#83dda6');
+    sign(levels[level],X+.062,y+2.446,z,.159,.097,RIGHT,'#142220','#83dda6');
     shade(X+.173,y,z,1.079,1.922,.276);
-    flush(car.name+' · landing frame '+(level+2));
+    flush(car.name+' · landing frame '+levels[level]);
     const leaves=[];
     for(const d of [-1,1]) {
       const leaf=new THREE.Group();
       leaf.position.set(X-.093,y,z+d*.311);
       box(finish,0,1.103,0,.067,2.191,.614,'steel');
       box('#85847d',.031,1.101,d*.302,.014,2.196,.014,'steel');
-      flush(car.name+' · door '+(level+2),leaf);
+      flush(car.name+' · door '+levels[level],leaf);
       hall.add(leaf);leaves.push({leaf,d});
     }
     doors.push(leaves);
@@ -193,14 +193,14 @@ export function welcome(f){
   world.huxleyLift=liftBank(f,X,positions,'Huxley','Walkway','Queen’s Gate');
 }
 
-// A pair of passenger lifts. Both buildings have a shared landing on
-// Levels 2 and 3. Heights, shafts and exit directions belong to each hall.
-export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab'){
+// A row of passenger lifts serving two walkable landings. The floor
+// labels and geometry belong to each building, the ride stays the same.
+export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab',levels=['2','3']){
   const {lobby,Y,local,at,flush}=f;
   const upper=Y+UPPER,CAR=X-.816,landing=X+1.355;
-  const cars=positions.map((v,i)=>liftCar(f,v,i,X,label,finish));
+  const cars=positions.map((v,i)=>liftCar(f,v,i,X,label,finish,levels));
   flush(label+' · lift signs and reveals');
-  cars[1].move(1,0,0);
+  cars[1]?.move(1,0,0);
   let travel=null;
   const stop=pos=>{
     const [u,v]=local(pos.x,pos.z);
@@ -220,9 +220,9 @@ export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab'){
   return {
     get inside(){return travel!==null&&travel.t>1.413&&travel.t<7.43;},
     prompt(pos){
-      if(travel)return label+'  ·  Level '+(travel.up?'3':'2');
+      if(travel)return label+'  ·  Level '+levels[+travel.up];
       const end=stop(pos);
-      return end?'<kbd>E</kbd> '+(end.up?'Lift to Level 3 · '+upName:'Lift to Level 2 · '+downName):'';
+      return end?'<kbd>E</kbd> '+'Lift to Level '+levels[+end.up]+' · '+(end.up?upName:downName):'';
     },
     start(player,instant){
       if(travel)return true;

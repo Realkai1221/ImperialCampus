@@ -313,8 +313,12 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,royalRoute,wolfsonRoute,crossRoute,flemingRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['royal-walk',royalRoute,6],
+  ['wolfson-walk',wolfsonRoute,5],
+  ['cross-walk',crossRoute,7],
+  ['fleming-walk',flemingRoute,8],
   ['armstrong-walk',armstrongRoute,10],
   ['flowers-walk',flowersRoute,6],
   ['callendar-walk',callendarRoute,14],
@@ -444,7 +448,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['armstrong-walk','flowers-walk','callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    const interval=['royal-walk','wolfson-walk','cross-walk','fleming-walk','armstrong-walk','flowers-walk','callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);

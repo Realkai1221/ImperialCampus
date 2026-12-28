@@ -59,7 +59,7 @@ export function automaticDoor(world,group,{centre,axis,sill,width,height,name,fr
 // A manual double door swings around its two outer stiles. Model the action
 // of pushing the doors when walking up to them. Keep the walking line clear
 // while the visitor reverses, even if they are using a bicycle.
-export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame='#25323a',bothWays=false,views,discs}) {
+export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame='#25323a',bothWays=false,views,discs,timber=false}) {
   const [x,z]=centre,[c,s]=axis;
   const root=new THREE.Group();
   root.name=name;
@@ -78,8 +78,16 @@ export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame
     const box=(colour,u,y,v,w,h,d)=>parts.push(part(BOX,colour,{x:-side*u,y,z:v,sx:w,sy:h,sz:d}));
     for(const u of [0,arm-.037])box(frame,u,height/2,0,.073,height,.071);
     for(const [h,d]of [[.06,.12],[height-.051,.102]])box(frame,arm/2,h,0,arm,d,.075);
-    if(!discs)box(frame,arm/2,.986,0,arm,.113,.075);
-    for(const hand of [-1,1]) {
+    if(timber){
+      box(frame,arm/2,.523,0,arm,1.046,.069);
+      for(const hand of [-1,1])for(const [h,t] of [[.376,.541],[.852,.237]]){
+        box('#835737',arm/2,h,hand*.038,arm-.093,t,.022);
+        box('#cf9961',arm/2,h,hand*.054,arm-.128,t-.041,.017);
+        box('#b8834e',arm/2,h,hand*.066,arm-.178,t-.085,.009);
+      }
+      for(const u of [.054,arm-.074])box('#be8d5b',u,(height+1.021)*.5,0,.032,height-.991,.085);
+    }else if(height>1.37&&!discs)box(frame,arm/2,.986,0,arm,.113,.075);
+    if(height>1.37)for(const hand of [-1,1]) {
       box('#a4a5a0',arm-.11,1.119,hand*.082,.027,.333,.029);
       for(const y of [.966,1.274])box('#8b8c87',arm-.11,y,hand*.059,.029,.031,.055);
     }
@@ -87,11 +95,12 @@ export function swingDoors(world,group,{centre,axis,sill,width,height,name,frame
       if(side===1)for(const [i,col] of discs.entries()){
         parts.push(part(CYL(.141,.141,.012,18),col,{x:-.218,y:.688+i*.303,z:.024,rx:Math.PI/2}));
       }
-    }else for(let i=0;i<5;i++)box('#3c4040',.113+.119*i,1.33,0,.029,.029,.026);
+    }else if(height>1.37&&!timber)for(let i=0;i<5;i++)box('#3c4040',.113+.119*i,1.33,0,.029,.029,.026);
     const frameMesh=new THREE.Mesh(mergeParts(parts),world.propMat);
     frameMesh.name=name+' · '+(side<0?'left':'right');
-    const pane=new THREE.Mesh(new THREE.PlaneGeometry(arm-.042,height-.105),glass);
-    pane.position.set(-side*arm*.5,height/2,0);
+    const bottom=timber?1.014:.046;
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(arm-.042,height-.059-bottom),glass);
+    pane.position.set(-side*arm*.5,(height+bottom-.046)/2,0);
     pivot.add(frameMesh,pane);
     leaves.push({side,pivot});
     root.add(pivot);

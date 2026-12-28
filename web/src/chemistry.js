@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rgb } from './geom.js';
 import { roomPane, sashGlass } from './glazing.js';
+import { elevation, reflectWindows } from './reflections.js';
 import { masonryMaterial } from './queenstower.js';
 
 const CHEM = 'Chemistry Building', SAF = 'Sir Alexander Fleming Building', RCS = 'Chemistry RCS1';
@@ -12,7 +13,7 @@ const local = (x,z) => [C*x-S*(z-58.5),S*x+C*(z-58.5)];
 const doors = [
   // name, door u, front plane, dash approach, map label u,v
   [CHEM,-58.29,-.36,-7.23,-27,7],
-  [SAF,23.9,-1.4,-4,24,9],
+  [SAF,25.2,-1.4,-4,24,9],
   [RCS,84.05,7.6,4.2,75.2,16],
 ];
 
@@ -159,7 +160,10 @@ export function buildChemistry(world,data) {
   // laboratory windows start again four metres behind the parapet.
   function laboratories() {
     const x0=-56, dx=58/36, mid=-27;
-    box('#827f78',mid,5.68,-2.13,58.12,13.18,4.38,cast);
+    // The nine eastern bays open into the first-floor common room.
+    box('#827f78',-34.28,5.68,-2.13,43.56,13.18,4.38,cast);
+    box('#827f78',-5.22,1.065,-2.13,14.56,3.95,4.38,cast);
+    box('#827f78',-5.22,9.477,-2.13,14.56,5.766,4.38,cast);
     box('#595a56',mid,.26,-4.34,58.16,1.56,.13,cast);
     box('#757674',-29.4,19.27,.29,63.3,14.38,.96,cast);
     box('#73736e',-25,27.83,1.55,57.7,3.38,1,cast);
@@ -172,17 +176,18 @@ export function buildChemistry(world,data) {
       box(steel,center,bottom-.03,z-.067,width,.102,.235);
       for(let i=first;i<36;i++) {
         const x=x0+(i+.5)*dx;
-        const louvre=(i===13 || i===26 || i===-2) && !lowStrip;
+        const louvre=i===13 || i===26 || i===-2;
         const opaque=(i===14 || i===21 || i===24) && z<-1;
         const occupied=(i+2*Math.floor(a))%5===1;
         const tint=(i+Math.floor(b))%7===2?'#627681':'#536874';
-        panel('#363b3a',x,y,z-.02,dx-.025,h);
+        const common=b===6.52 && i>=27;
+        if(!common)panel('#363b3a',x,y,z-.02,dx-.025,h);
         if(louvre) {
           for(let j=1;j<(low?11:25);j++) panel(steel,x,bottom+h*j/(low?11:25),z-.06,dx-.25,.048);
         } else {
           const spandrel=b>12 || b===6.52 ? .69 : 0;
           const visible=h-.105-spandrel;
-          panel(opaque?'#96aaab':roomPane(tint,occupied),x,y+spandrel/2,z-.045,dx-.26,visible,opaque?solid:glass);
+          if(!common)panel(opaque?'#96aaab':roomPane(tint,occupied),x,y+spandrel/2,z-.045,dx-.26,visible,opaque?solid:glass);
           if (spandrel) panel(z<-1?'#3d666c':'#687d83',x,bottom+spandrel/2,z-.052,dx-.26,spandrel-.08);
           for (const s of [-1,1]) panel(sill,x+s*(dx/2-.13),y,z-.067,.062,h);
           if (!lowStrip && !opaque) {
@@ -227,7 +232,7 @@ export function buildChemistry(world,data) {
     box('#bb6540',8.92,17.17,.61,3.84,35.6,3.85,red);
     block(8.92,-.66,3.84,1.31);
     box('#898b88',8.92,34.99,.61,4.08,.24,4.01);
-    box('#4b504d',4.94,2,.11,5.78,5.7,.44);
+    box('#4b504d',4.94,3.707,.11,5.78,2.286,.44);
     box('#6d7576',4.94,17.42,.65,5.74,26.99,1.49);
     for(let i=0;i<9;i++) {
       const point=(n,y,r)=>{
@@ -247,33 +252,34 @@ export function buildChemistry(world,data) {
     const y=world.heightAt(...at(5,-3.43))+.113;
     for(let j=0;j<9;j++) tread('#9c9e97',5,-3.25+j*.35,2.79,.353,y-(8-j)*.012);
     for(const s of [-1,1]) {
-      box('#5d605e',5+s*1.84,y+1.42,-.15,1.46,3.48,.045);
-      panel(roomPane('#32424c',false),5+s*.39,y+1.25,-.18,.737,2.45,glass);
-      box(steel,5+s*.79,y+1.24,-.216,.047,2.54,.067);
-      for(let i=1;i<=4;i++) panel(white,5+s*(.179*i-.059),y+1.32,-.208,.051,.051);
+      box('#5d605e',5+s*2.22,y+1.42,-.15,1.28,3.48,.164);
+      block(5+s*2.26,-.146,1.36,.173);
+      turned('#777e83',5+s*1.323,y,-.67,[[0,.149],[3.804,.149]],solid,12);
+      block(5+s*1.323,-.67,.296,.296,-.194,4.037);
     }
     box(black,5,y+2.73,-.245,2.88,.46,.25);
     box(black,5.952,y+1.05,-.21,.107,.17,.087);
     panel('#92c78e',5.952,y+1.093,-.263,.069,.021);
-    block(5,-.05,5.89,.3);
+    block(5,-.05,5.89,.3,y+2.471);
   }
 
   function chemistryLink() {
     // The main entrance is set into the gap between Wolfson (u=-62.7)
     // and the projecting laboratory podium (u=-56).
     const u=-59.36, rise=.15, run=.322, width=5.76;
+    const stairWidth=4.708,mid=u+(width-stairWidth)/2;
     const floor=world.heightAt(...at(u,-5.65));
     const landing=floor+11*rise;
     for(let i=0;i<11;i++) {
       const z=-5.64+run*(i+.5), y=floor+(i+1)*rise;
-      tread('#858783',u,z,width,run+.001,y);
-      box('#b9bab4',u,y-.028,z-run/2,width,.052,.016);
+      tread('#858783',mid,z,stairWidth,run+.001,y);
+      box('#b9bab4',mid,y-.028,z-run/2,stairWidth,.052,.016);
     }
     tread('#b3b3aa',u,-1.182,width,1.842,landing);
     box('#626867',u,landing/2-.14,-1.182,width,landing+.18,1.838);
     for(const [v,y] of [[-5.988,floor+.092],[-1.763,landing]]) {
-      box('#aa9f88',u,y-.034,v,width,.07,.574);
-      if(!low) for(let j=0;j<6;j++) box('#c7bfad',u,y+.005,v+(j-2.5)*.089,width,.009,.045);
+      box('#aa9f88',mid,y-.034,v,stairWidth,.07,.574);
+      if(!low) for(let j=0;j<6;j++) box('#c7bfad',mid,y+.005,v+(j-2.5)*.089,stairWidth,.009,.045);
     }
     function slopingRail(x) {
       const pt=(t,a,b)=>[x+a,floor+1.044+rise*10*t+b,-5.514+run*10*t];
@@ -288,44 +294,38 @@ export function buildChemistry(world,data) {
     }
     slopingRail(u);
     for(const s of [-1,1]) {
-      const x=u+s*2.839;
+      const outer=u+s*2.839,x=s<0?-61.106:outer;
       slopingRail(x);
       for(let i=0;i<11;i++) {
         const h=(i+1)*rise+.146;
         box('#878881',x,floor+h/2-.09,-5.64+run*(i+.5),.252,h+.18,run);
       }
-      box('#797e79',x,floor+.856,-1.169,.25,1.894,1.871);
-      block(x,-1.187,.262,1.84,-2,landing+.16);
-      const lamp=u+s*3.026;
+      const edge=s<0?-62.566:outer;
+      box('#797e79',edge,floor+.856,-1.169,.25,1.894,1.871);
+      block(edge,-1.187,.262,1.84,-2,landing+.16);
+      const lamp=s<0?-62.644:u+s*3.026;
       turned(black,lamp,floor,-5.774,[[-.216,.192],[.186,.183],[.24,.123],[.51,.11],[.678,.061],[2.708,.043],[2.809,.144],[2.932,.098],[3.056,.225]]);
       turned('#ffebbf',lamp,floor+3.023,-5.774,[[0,.139],[.094,.243],[.267,.286],[.478,.223],[.583,.12]],glass);
       turned(black,lamp,floor+3.301,-5.774,[[0,.294],[.031,.294]]);
       turned(black,lamp,floor+3.584,-5.774,[[0,.158],[.074,.105],[.141,.024],[.204,0]]);
       block(lamp,-5.774,.29,.29,-2,3.754);
     }
-    box('#424945',u,5.462,-.131,6.664,12.987,.281);
+    box('#424945',u,8.323,-.131,6.664,7.266,.281);
+    box('#424945',u,.214,-.131,6.664,2.548,.281);
     for(let i=0;i<6;i++) {
       const x=u+(i-2.5)*1.085;
-      for(let j=0;j<3;j++) {
+      for(let j=1;j<3;j++) {
         const y=landing+1.712+j*3.417;
         panel(roomPane('#415563',(i+2*j)%3===2),x,y,-.291,1.078,3.397,glass);
         box('#687676',x,y+1.666,-.354,1.084,.122,.151);
         box(steel,x-.543,y,-.347,.053,3.411,.092);
       }
     }
-    for(const s of [-1,1]) {
-      const x=u+s*1.071;
-      box('#383e40',x,landing+1.2,-.335,1.94,2.405,.07);
-      for(const dx of [-.722,-.242,.242,.722]) {
-        panel(roomPane('#3d505e',false),x+dx,landing+1.16,-.391,.429,2.253,glass);
-        panel(white,x+dx,landing+1.26,-.429,.351,.075);
-        box(steel,x+dx-.24,landing+1.167,-.404,.039,2.322,.056);
-      }
-    }
+    // Two sliding doors share the raised landing and reception hall.
     // One recessed entrance serves Chemistry and Sir Ernst Chain. The
     // projecting glazed link bears on a round post east of the steps.
-    box('#355061',u,landing+2.818,-.418,5.721,.527,.052);
-    sign(0,u,landing+2.818,-.454,5.581,.466);
+    box('#355061',u,landing+2.818,-.491,5.721,.527,.052);
+    sign(0,u,landing+2.818,-.538,5.581,.466);
     const pier=-56.231;
     turned('#b9c0bf',pier,floor,-4.138,[[0,.222],[.16,.222],[.28,.16],[4.93,.16]],solid,16);
     block(pier,-4.138,.352,.352,-2,landing+3.22);
@@ -349,7 +349,7 @@ export function buildChemistry(world,data) {
       box('#5c6b6c',x-.538,8.472,-4.499,.054,7.038,.121);
     }
     box('#b8b6ad',u,12.04,-2.32,6.611,.211,4.45);
-    block(u,-.241,6.66,.312);
+    block(u,-.241,6.66,.312,landing+2.46);
     block(u,-2.323,6.64,4.453,landing+3.11,12.149);
   }
 
@@ -364,14 +364,19 @@ export function buildChemistry(world,data) {
     for(let i=0;i<=20;i++) {
       const x=10.9+i*pier/4;
       if (i%4===0) {
-        box('#bebeb6',x,base+.2,-3.64,.46,.51,.46);
-        box('#e6e4d9',x,base+4.22,-3.64,.56,7.61,.58);
-        for(const y of [2.12,4.04,5.96]) box('#999993',x,y,-3.64,.565,.023,.59);
+        // Square plinth, corner joints and the shadow at each panel break.
+        box('#999a94',x,base+.16,-3.64,.487,.593,.496,ashlar);
+        box('#797972',x,4.221,-3.64,.548,7.591,.581);
+        for(let j=0;j<4;j++) {
+          const y=1.386+j*1.889;
+          box('#e2e1d8',x,y,-3.64,.563,1.868,.577,ashlar);
+          box('#eeebe3',x,y,-3.64,.541,1.868,.592,ashlar);
+        }
         box(sill,x,17.81,-3.939,.375,19.7,.222);
         block(x,-3.64,.56,.58,-2,8.1);
       } else {
         box('#7b8382',x,17.7,-3.89,.047,19.21,.113);
-        box('#a6aba7',x,4,glassPlane-.07,.065,8.04,.136);
+
       }
       box('#777b78',x,soffit-.082,-2.63,.014,.009,2.64);
       if(i===20) continue;
@@ -387,14 +392,9 @@ export function buildChemistry(world,data) {
           panel('#6f756e',tx,y+3.48-blind,-3.88,pier/4-.043,.048);
         }
       }
-      panel(roomPane('#435863',i%4===0),tx,5.92,glassPlane,pier/4-.015,3.89,glass);
+      box('#a6aba7',x,5.41,glassPlane-.07,i%4?.065:.102,5.18,.136);
       panel('#acb4ae',tx,3.39,glassPlane,pier/4-.015,1.07);
       panel('#7b827d',tx,3.03,glassPlane-.012,pier/4-.015,.16);
-      if(i<8 || i>=12) {
-        panel(roomPane(i>11?'#39515d':'#455864',i>11),tx,base+1.36,glassPlane,pier/4-.015,2.72,glass);
-        for(let j=0;j<6;j++) panel(white,tx+(j-2.5)*.2,base+1.36,glassPlane-.015,.052,.052);
-        if(i>12) panel('#9c775a',tx,base+.46,glassPlane-.01,pier/4-.06,.78);
-      }
     }
     for(let floor=0;floor<=5;floor++) {
       const y=8.14+floor*3.81;
@@ -402,18 +402,17 @@ export function buildChemistry(world,data) {
       box('#a7a79f',u,y+.112,-3.98,26.34,.052,.07);
       box(white,u,y-.113,-4.008,26.34,.058,.079);
     }
-    for (const y of [base+.065,2.75,3.15,3.91,7.85]) box('#c5c9c2',u,y,glassPlane-.046,26,.093,.116);
-    // Two sliding pairs, fixed sidelights and a narrow door header.
-    box('#dadbd2',u,base+2.639,-1.467,5.23,.155,.176);
-    for(let i=0;i<8;i++) {
-      const x=u+(i-3.5)*.635;
-      panel(roomPane(i%3===0?'#445667':'#344857',i===4),x,base+1.28,-1.424,.63,2.54,glass);
-      for(let j=0;j<3;j++) panel(white,x+(j-1)*.196,base+1.34,-1.444,.046,.046);
-      if(i===2 || i===5) panel('#cfd3cf',x,base+1.59,-1.45,.199,.105);
-    }
-    for(let i=-4;i<=4;i++) box(i%2?steel:white,u+i*.635,base+1.28,-1.49,i%2?.028:.064,2.56,.113);
-    block(u,-1.333,26,.232,-2,soffit);
+    for (const y of [2.82,3.15,3.91,7.85]) box('#c5c9c2',u,y,glassPlane-.046,26,.093,.116);
+    // The lower screens, doors and mat well are part of the foyer.
+    block(u,-1.333,26,.232,2.82,soffit);
     box('#b2b1a8',u,base-.16,-2.65,26,.31,2.76,ashlar);
+    // The flagstones rise continuously to the sill. They span the whole
+    // width so the edges of the central bay disappear under the columns.
+    for(let i=0;i<34;i++)for(let j=0;j<4;j++) {
+      const x=u-13+i*26/34;
+      const flag=(dx,dz)=>[x+dx*26/34,.019+(j+dz)*.023,-4.13+(j+dz)*.69];
+      ashlar.face((i+j)%3?'#ada99f':'#a7a69e',[flag(0,0),flag(0,.996),flag(.995,.996),flag(.995,0)]);
+    }
     // The stair return steps further into the street than the colonnade.
     // Wrap the clear corner in continuous horizontal rails and stone returns.
     box('#dee0da',45,14.04,-6.29,16.46,29.89,4.33);
@@ -444,15 +443,18 @@ export function buildChemistry(world,data) {
     box(white,35.15,base+1.02,-4.8,1.22,2.24,.13);
     sign(1,35.15,base+1.04,-4.878,1.16,2.07);
     block(35.15,-4.8,1.22,.13,-2,base+2.14);
-    for(const s of [-1,1]) {
-      for(let i=0;i<5;i++) {
-        const offset=s*(.81+.092*i);
-        box('#92775a',18+offset,floor+.478,-6.4,.082,.075,2.46);
-        box('#9d805c',18,floor+.478,-6.4+offset,1.53,.075,.082);
+    for(const x of [12.58,18]){
+      const h=x===18?floor:world.heightAt(...at(x,-6.4));
+      for(const s of [-1,1]) {
+        for(let i=0;i<5;i++) {
+          const offset=s*(.81+.092*i);
+          box(i%3?'#92775a':'#826545',x+offset,h+.478,-6.4,.082,.075,2.46);
+          box(i%2?'#9d805c':'#846b4d',x,h+.478,-6.4+offset,1.53,.075,.082);
+        }
+        for(const t of [-1,1])box('#6d7067',x+s,h+.175,-6.4+t,.135,.53,.092);
       }
-      for(const t of [-1,1]) box('#6d7067',18+s,floor+.175,-6.4+t,.135,.53,.092);
+      block(x,-6.4,2.44,2.44,-2,h+.53);
     }
-    block(18,-6.4,2.44,2.44,-2,floor+.53);
   }
 
   function collegeOfScience() {
@@ -618,11 +620,17 @@ export function buildChemistry(world,data) {
 
     // East of the pavilion, the original Chemistry Side doorway sits at the
     // back of a short, balustraded approach, not in the gap against Fleming.
-    box(brick,door,8.965,8.305,5.96,19.8,1.028,red);
-    box(stone,door,1.323,7.94,5.982,4.16,.538,ashlar);
+    box(brick,door,11.106,8.305,5.96,15.518,1.028,red);
+    box(stone,door,.024,7.94,5.982,1.562,.538,ashlar);
+    for(const s of [-1,1]){
+      box(stone,door+s*1.779,2.105,8.201,2.42,2.611,1.06,ashlar);
+      block(door+s*1.779,8.201,2.42,1.061);
+    }
     stripes(door,7.728,5.96,3.855,6);
     stripes(door,7.728,5.96,10.11,6);
-    for (const y of [3.57,9.282,15.477,17.981]) entablature(door,y,7.695,5.895);
+    for (const y of [9.282,15.477,17.981]) entablature(door,y,7.695,5.895);
+    for(const k of [-1,1])entablature(door+k*2.037,3.57,7.695,1.823);
+    box(lime,door,3.587,7.697,3.077,.229,.913);
     windowBay(door,9.711,7.605,2.42,4.838,4,6);
     windowBay(door,6.055,7.557,3.019,.757,6,1,true);
     for(const s of [-1,1]) {
@@ -637,21 +645,11 @@ export function buildChemistry(world,data) {
     for(let i=0;i<4;i++) windowBay(door+(i-1.5)*.769,3.975,7.594,.54,1.125,1,2);
     for(const s of [-1,1]) {
       windowBay(door+s*1.167,base+1.902,7.582,.493,1.603,1,3);
-      const x=door+s*.376;
-      box('#a56e3e',x,base+2.03,7.63,.737,2.421,.168);
-      panel(roomPane('#2e3e48',false),x,base+2.564,7.532,.535,.992,glass);
-      for (const [dy,h] of [[1.298,.643],[1.817,.247]]) {
-        box('#714a2d',x,base+dy,7.53,.594,h,.049);
-        box('#c9945b',x,base+dy,7.505,.55,h-.058,.042);
-        panel('#ae7746',x,base+dy,7.477,.481,h-.112);
-      }
-      for(const t of [-1,1]) box('#c28b59',x+t*.282,base+2.56,7.499,.038,1.072,.056);
-      box('#3a3024',door+s*.089,base+1.904,7.467,.025,.322,.092);
     }
-    windowBay(door,base+3.258,7.54,1.435,.339,3,1);
+    windowBay(door,base+3.324,7.54,1.435,.328,3,1);
     box(white,door+2.143,base+2.609,7.612,1.017,1.125,.15);
     sign(2,door+2.143,base+2.609,7.516,1.003,1.114);
-    block(door,7.819,6.023,.593);
+    block(door,7.819,6.023,.593,base+3.024);
     for(let i=0;i<6;i++) tread('#6e6d62',door,5.629+i*.3,3.02,.301,base+.15*(i+1));
     tread('#858479',door,7.435,3.02,.319,base+.9);
 
@@ -671,10 +669,14 @@ export function buildChemistry(world,data) {
       block(x,z,side?.475:b-a,side?b-a:.475,-2,base+1.68);
     }
     rail(55.1,82.38,-.81);
-    rail(85.72,114.28,-.81);
+    rail(88.418,114.28,-.81);
+    rail(85.823,88.418,3.871);
+    rail(-.81,3.871,88.418,true);
     for (const s of [-1,1]) {
-      rail(-.81,7.514,door+s*1.754,true);
-      const x=centre+s*6.698;
+      rail(s<0?-.81:3.871,7.514,door+s*1.754,true);
+      // The obelisks flank the carriage opening. The door is set
+      // towards the west side, beside the stone pavilion.
+      const x=s<0?81.898:88.418;
       for(const [dy,w,h,col] of [[.816,1.32,2.193,stone],[1.897,1.5,.211,shadow],[2.066,1.268,.184,grey],
         [2.559,.925,.887,stone],[3.067,1.112,.279,shadow],[3.252,.966,.161,grey]]) {
         box(col,x,base+dy,-.81,w,h,w,ashlar);
@@ -699,7 +701,14 @@ export function buildChemistry(world,data) {
   chemistryLink();
   fleming();
   collegeOfScience();
-  const panes=sashGlass(new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffce8d',emissiveIntensity:0}),low);
+  const faces=world.quality==='high'?[
+    [36.85,10.91,-3.855,8,27.57], [44,36.9,-8.48,.1,28.41],
+    [-56.09,-62.65,-4.46,4.8,12.07],[2,-56,-4.32,1.22,10.81],[2,-61,-.19,12.5,25.96],
+    [81.22,69.19,1.92,.58,16.96],[118.4,87.1,8.02,.6,7.89],
+  ].map(([r,l,v,b,t])=>elevation(at(r,v),at(l,v),b,t,29)):[];
+  const panes=sashGlass(new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffce8d',emissiveIntensity:0}),low,
+    faces.length?'light=throughWindowOn(vPane,N,light,vec2(0.));':'');
+  if(faces.length)reflectWindows(panes,faces);
   world.nightHooks.push(n=>{panes.emissiveIntensity=.48*n;});
   solid.add(group,'Sashes, portico, seats and lantern fittings',world.propMat,!low);
   red.add(group,'Red brick and stair tower',masonryMaterial(true,'chemistry-brick-v1'),true);
