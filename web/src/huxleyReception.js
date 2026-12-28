@@ -7,7 +7,7 @@ import {RIGHT,localWall,monitor,fixedDoor,notices,bins} from './huxleyFit.js';
 
 const PI=Math.PI, WHITE='#f4f2ed', METAL='#a8aead';
 const positions=[-14.313,-17.328];
-const X=-.624,CAR=X-.816;
+const X=-.624;
 function curved(f,x,y,z,r,depth,h,start,end,col,kind) {
   const curve=new THREE.Shape();
   const p=(a,rad)=>[rad*Math.sin(a),-rad*Math.cos(a)];
@@ -106,11 +106,11 @@ function reception(f) {
 // Centre-opening landing doors and a shared lift car per shaft. The
 // mirrored panel, navy floor, rail heights and 1.20 m opening follow the
 // public access survey. A transfer is interruptible by a map or guide jump.
-function liftCar(f,z,index) {
+function liftCar(f,z,index,X,label,finish) {
   const {box,block,sign,hall,flush,put,lobby,Y,shade}=f;
   const upper=Y+UPPER,doors=[],car=new THREE.Group();
-  car.name='Huxley · lift '+(index+1);
-  car.position.set(CAR,lobby,z);
+  car.name=label+' · lift '+(index+1);
+  car.position.set(X-.816,lobby,z);
   hall.add(car);
   // A separate batch moves with the floor, lighting, walls and controls.
   box('#253349',0,-.044,0,1.436,.088,2.106,'carpet');
@@ -148,7 +148,7 @@ function liftCar(f,z,index) {
     for(const d of [-1,1]) {
       const leaf=new THREE.Group();
       leaf.position.set(X-.093,y,z+d*.311);
-      box('#b2b2ab',0,1.103,0,.067,2.191,.614,'steel');
+      box(finish,0,1.103,0,.067,2.191,.614,'steel');
       box('#85847d',.031,1.101,d*.302,.014,2.196,.014,'steel');
       flush(car.name+' · door '+(level+2),leaf);
       hall.add(leaf);leaves.push({leaf,d});
@@ -190,8 +190,16 @@ export function welcome(f){
     }
   }
   flush('Huxley · entrance hall, stair and reception');
-  const cars=positions.map((v,i)=>liftCar(f,v,i));
-  flush('Huxley · lift signs and reveals');
+  world.huxleyLift=liftBank(f,X,positions,'Huxley','Walkway','Queen’s Gate');
+}
+
+// A pair of passenger lifts. Both buildings have a shared landing on
+// Levels 2 and 3. Heights, shafts and exit directions belong to each hall.
+export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab'){
+  const {lobby,Y,local,at,flush}=f;
+  const upper=Y+UPPER,CAR=X-.816,landing=X+1.355;
+  const cars=positions.map((v,i)=>liftCar(f,v,i,X,label,finish));
+  flush(label+' · lift signs and reveals');
   cars[1].move(1,0,0);
   let travel=null;
   const stop=pos=>{
@@ -209,12 +217,12 @@ export function welcome(f){
     if(travel)travel.last.copy(player.pos);
   };
   const s=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b);
-  world.huxleyLift={
+  return {
     get inside(){return travel!==null&&travel.t>1.413&&travel.t<7.43;},
     prompt(pos){
-      if(travel)return travel.up?'Huxley  ·  Level 3':'Huxley  ·  Level 2';
+      if(travel)return label+'  ·  Level '+(travel.up?'3':'2');
       const end=stop(pos);
-      return end?'<kbd>E</kbd> '+(end.up?'Lift to Level 3 · Walkway':'Lift to Level 2 · Queen’s Gate'):'';
+      return end?'<kbd>E</kbd> '+(end.up?'Lift to Level 3 · '+upName:'Lift to Level 2 · '+downName):'';
     },
     start(player,instant){
       if(travel)return true;
@@ -224,7 +232,7 @@ export function welcome(f){
       const {up,car}=info;
       if(instant){
         car.move(+up,0,0);
-        locate(player,.731,car.z,+up);
+        locate(player,landing,car.z,+up);
       } else {
         travel={...info,t:0,last:player.pos.clone(),from:(car.car.position.y-lobby)/(upper-lobby)};
       }
@@ -247,7 +255,7 @@ export function welcome(f){
       const passenger=start+(up?slide:-slide);
       const floor=passenger+(from-start)*(1-call);
       car.move(floor,up?arrive:leave,up?leave:arrive);
-      locate(player,u+(CAR-u)*enter+(.731-CAR)*exit,v+(car.z-v)*align,passenger);
+      locate(player,u+(CAR-u)*enter+(landing-CAR)*exit,v+(car.z-v)*align,passenger);
       if(t>=7.99)travel=null;
       return true;
     },

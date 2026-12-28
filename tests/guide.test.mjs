@@ -30,6 +30,8 @@ const {levelConsortRoad}=await import('../web/src/consortRoad.js');
 levelConsortRoad(world.terrain);
 const {levelQueensGateRoad}=await import('../web/src/queensGateRoad.js');
 levelQueensGateRoad(world.terrain);
+const {levelWells}=await import('../web/src/callendar.js');
+levelWells(world.terrain);
 const {levelBeitCourt}=await import('../web/src/beit.js');
 levelBeitCourt(world.terrain);
 const {levelPrincesEast}=await import('../web/src/princesEast.js');
@@ -311,8 +313,11 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['callendar-walk',callendarRoute,14],
+  ['blackett-walk',blackettRoute,15],
+  ['engineering-walk',engineeringRoute,12],
   ['huxley-walk',huxleyRoute,10], ['concourse-walk',concourseRoute,10], ['computing-walk',computingRoute,10],
   ['faculty-walk',facultyRoute,7],
   ['eastside-walk',eastsideRoute,10],
@@ -437,7 +442,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    const interval=['callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);
@@ -494,27 +499,193 @@ test('the three stone steps have walkable tops and sheltered sections keep the r
 });
 
 
-test('Roderic Hill’s five steps rise from the public pavement to the glazed doors',()=>{
-  const a=.104-Math.PI,base=world.heightAt(-84,-152.5);
-  const frame=v=>new THREE.Vector3(-85.25-.3*Math.cos(a)+v*Math.sin(a),
-    base+1.35,-147.4+.3*Math.sin(a)+v*Math.cos(a));
-  const front=campus.getObjectByName('Prince Consort Road · west elevations');
-  let height=base;
-  for(let i=0;i<5;i++){
-    const origin=frame(2.925-i*.323);
-    height=world.groundAt(origin.x,origin.z,height);
-    assert.ok(Math.abs(height-base-.149*(i+1))<.001);
-    const hit=new THREE.Raycaster(origin,down).intersectObject(front,true)[0];
-    assert.ok(Math.abs(hit.point.y-height)<.001);
-    player.place(origin.x,origin.z,height);
+test('Roderic Hill has four stone steps and a continuous return ramp on the left',()=>{
+  const a=Math.atan2(-18.95,-165.55),c=Math.cos(a),s=Math.sin(a);
+  const frame=(u,v)=>new THREE.Vector3(43.5+c*u+s*v,4.19,-57.7-s*u+c*v);
+  const north=campus.getObjectByName('Chemical Engineering');
+  const ray=new THREE.Raycaster();
+  function tread(u,v,target) {
+    const o=frame(u,v);
+    const y=world.groundAt(o.x,o.z,target-.05);
+    assert.ok(Math.abs(y-target)<.001);
+    assert.ok(Math.abs(world.surfaceAt(o.x,o.z)-target)<.001);
+    ray.set(o,down);
+    const hit=ray.intersectObject(north,true).find(h=>h.object.material.depthWrite);
+    assert.ok(hit && Math.abs(hit.point.y-y)<.004,'mesh and floor at '+[u,v]);
+    player.place(o.x,o.z,y);
     player.update(1/60,stand,0);
-    assert.ok(player.onGround && Math.abs(player.pos.z-origin.z)<.001);
+    assert.ok(player.onGround && Math.hypot(player.pos.x-o.x,player.pos.z-o.z)<.001);
   }
-  const door=frame(.7);
-  assert.ok(world.solidAt(door.x,door.z,height+1));
-  for(const mesh of front.children){
-    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+  for(let i=0;i<4;i++)tread(114.55,107.07-(i+.5)*.349,2.925+.162*(i+1));
+  for(let i=0;i<10;i++)tread(108.44+i*.419,104.936,3.103+.047*i);
+  const path=[[107.762,108.72],[107.762,104.984],[114.549,104.984],[114.549,101.1]].map(p=>frame(...p));
+  for(const pts of [path,[...path].reverse()]) {
+    const p=pts[0];
+    player.place(p.x,p.z,world.surfaceAt(p.x,p.z));
+    for(const {x,z}of pts.slice(1)) {
+      for(let i=0;Math.hypot(x-player.pos.x,z-player.pos.z)>.071;i++) {
+        assert.ok(i<180);
+        const y=player.pos.y;
+        player.update(1/60,{...stand,moveY:1},Math.atan2(player.pos.x-x,player.pos.z-z));
+        assert.ok(player.onGround && Math.abs(player.pos.y-y)<.05);
+      }
+    }
+  }
+  const door=frame(114.55,104.27);
+  assert.ok(!world.solidAt(door.x,door.z,4.71));
+  const jamb=frame(115.636,104.27);
+  assert.ok(world.solidAt(jamb.x,jamb.z,4.71));
+  for(const obj of [north,campus.getObjectByName('Prince Consort Road · west elevations')])obj.traverse(mesh=>{
+    if(mesh.geometry)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
     if(mesh.isInstancedMesh)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+  });
+});
+
+test('the Bone link cuts every overlapping mesh and opens only its occupied level',()=>{
+  const saved=data.buildings;
+  const groups=world.group.children.length;
+  data.buildings=saved.filter(b=>b.openings||b.walkwayShell?.some(s=>s.openings));
+  try {
+    const previous=world.buildingMat.side;
+    world.buildingMat.side=THREE.DoubleSide;
+    world.buildBuildings();
+    const shells=world.group.children.slice(groups);
+    const walk=new CampusWalk(world,'engineering-walk');
+    const ray=new THREE.Raycaster();
+    ray.far=1.718;
+    let stairs=0;
+    let last=walk.seek(0);
+    for(let d=0;d<walk.length;d+=.15) {
+      const p=walk.seek(d);
+      if(Math.abs(p.y-last.y)>.08)stairs++;
+      ray.set(new THREE.Vector3(p.x,p.y+1.754,p.z),down);
+      assert.equal(ray.intersectObjects(shells).length,0,'wall at '+d);
+      last=p;
+    }
+    assert.equal(stairs,26);
+    const p=at('bone');
+    assert.equal(world.placeAt(p.x,p.z,p.y),'Bone Building');
+    assert.ok(world.sheltered({x:p.x,y:p.y+1.72,z:p.z}));
+    assert.ok(world.solidAt(p.x,p.z,p.y-1.05));
+    assert.ok(world.solidAt(p.x,p.z,p.y+4.6));
+    world.buildingMat.side=previous;
+  } finally {
+    world.group.children.splice(groups);
+    data.buildings=saved;
+  }
+});
+
+const blackettPoint=(u,v)=>{
+  const w=Math.hypot(61.9,8);
+  return [-159.05-(61.9*u+8*v)/w,-140+(8*u-61.9*v)/w];
+};
+
+test('Blackett shares its lift landing with the level route from Callendar Road',()=>{
+  const lift=world.blackettLift;
+  const ramp=[[-28.7,-24.442],[-24,-24.442],[-11,-24.442],[.215,-24.442],[.215,-19.2]];
+  for(const points of [ramp,[...ramp].reverse()]){
+    const start=blackettPoint(...points[0]);
+    player.place(...start,world.groundAt(...start,1.196));
+    for(const target of points.slice(1)){
+      const [tx,tz]=blackettPoint(...target);
+      let i=0;
+      for(;i<410;i++){
+        const {x,z,y}=player.pos;
+        if(Math.hypot(x-tx,z-tz)<.074)break;
+        player.update(1/60,{...stand,moveY:1},Math.atan2(x-tx,z-tz));
+        assert.ok(player.onGround&&Math.abs(player.pos.y-y)<.088);
+      }
+      assert.ok(i<410,'blocked near '+target);
+    }
+  }
+  for(const z of [-19.205,-21.977])for(const instant of [false,true]){
+    player.place(...blackettPoint(.21,z),at('blackett-lifts').y);
+    for(const y of [4.294,1.196]){
+      assert.ok(lift.prompt(player.pos));
+      assert.ok(lift.start(player,instant));
+      let n=0;
+      while(lift.update(player,1/60)&&n++<530)assert.ok(!world.huxleyLift.inside);
+      assert.equal(lift.inside,false);
+      assert.equal(n===0,instant);
+      assert.ok(Math.abs(player.pos.y-y)<.001);
+      player.update(1/60,stand,0);
+      assert.ok(player.onGround&&Math.abs(player.pos.y-y)<.001);
+      assert.equal(world.placeAt(player.pos.x,player.pos.z,player.pos.y),'Blackett · Lifts');
+    }
+  }
+});
+
+test('23 height changes from Prince Consort Road through Blackett and a level doorway into Huxley',()=>{
+  const route=new CampusWalk(world,'blackett-walk');
+  const hall=campus.getObjectByName('Blackett Laboratory · rooms');
+  const ray=new THREE.Raycaster();
+  ray.far=1.804;
+  let before=route.seek(10),changes=0;
+  for(let d=10.07;d<route.length;d+=.128) {
+    const p=route.seek(d);
+    if(Math.abs(p.y-before.y)>.08)changes++;
+    if(d>12.4&&d<106.2){
+      ray.set(new THREE.Vector3(p.x,p.y+1.726,p.z),down);
+      const hit=ray.intersectObject(hall,true)[0];
+      assert.ok(hit&&Math.abs(hit.point.y-p.y)<.053,'contact at '+d);
+    }
+    before=p;
+  }
+  assert.equal(changes,23);
+  const entry=data.entrances.find(e=>e.n==='Huxley Building');
+  for(const d of [-.769,.769,-.802,.802]){
+    const {x,z,a}=entry,u=-30.034,v=-38.724+d;
+    const p=[x+Math.cos(a)*u+Math.sin(a)*v,z-Math.sin(a)*u+Math.cos(a)*v];
+    assert.equal(world.solidAt(...p,5.733),Math.abs(d)>.785);
+  }
+  assert.equal(at('blackett-foyer').y,1.196);
+  assert.equal(at('blackett-upper').y,4.294);
+  assert.ok(Math.abs(at('blackett-link').y-at('huxley-308-door').y)<1e-6);
+});
+
+const callendarPoint=(u,v)=>[
+  -118.64-Math.cos(.115)*u-Math.sin(.115)*v,-143.2+Math.sin(.115)*u-Math.cos(.115)*v,
+];
+
+test('the split gate, ground lane under Huxley and upper Walkway stay separate',()=>{
+  const group=campus.getObjectByName('Callendar Road and Wells Way');
+  group.traverse(o=>{
+    if(o.geometry)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));
+  });
+  for(const [u,v,solid]of [[-6,0,false],[-4,0,true],[2.65,0,false],[7,0,true],
+    [10.77,-31.441,true],[-5.76,-81.5,true],[16,-98.414,false],[19,-99.91,false],
+    [19.773,-108.451,false],[20.863,-133.815,true],[22.69,-130,true]]){
+    const p=callendarPoint(u,v);
+    assert.equal(world.solidAt(...p,world.heightAt(...p)+1.1),solid,[u,v].join(','));
+  }
+  const p=callendarPoint(20.792,-101.42),g=world.heightAt(...p);
+  assert.ok(world.surfaceAt(...p)>g+4.8);
+  assert.ok(Math.abs(world.groundAt(...p,g)-g)<.01);
+  for(const v of [-125.096,-127.064,-133.812,-143.331,-148.913]){
+    const [x,z]=callendarPoint(19.05,v),[tx,tz]=callendarPoint(25.05,v);
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,4.789,z),new THREE.Vector3(tx-x,0,tz-z).normalize(),0,5.8);
+    const section=group.getObjectByName('Wells Way');
+    assert.equal(ray.intersectObject(section,true).length>0,v===-127.064,'solid pier or open arch at '+v);
+    const h=u=>world.heightAt(...callendarPoint(u,v));
+    assert.ok(Math.abs(h(20.15)-h(21.65))<.055,'crossfall at '+v);
+  }
+});
+
+test('four delivery steps and a separate smooth west ramp lead to the library landings',()=>{
+  for(const [from,to,steps] of [[[17.158,-162.571],[17.158,-176.65],0],[[16.22,-131.89],[13.377,-131.865],4]]){
+    const a=callendarPoint(...from),b=callendarPoint(...to);
+    for(const [start,[x,z]] of [[a,b],[b,a]]){
+      player.place(...start,world.surfaceAt(...start));
+      let count=0;
+      for(let i=0;Math.hypot(x-player.pos.x,z-player.pos.z)>.071;i++){
+        assert.ok(i<350,'obstructed approach');
+        const y=player.pos.y;
+        player.update(1/60,{...stand,moveY:1},Math.atan2(player.pos.x-x,player.pos.z-z));
+        assert.ok(player.onGround);
+        if(Math.abs(player.pos.y-y)>.065)count++;
+      }
+      assert.equal(count,steps);
+    }
   }
 });
 

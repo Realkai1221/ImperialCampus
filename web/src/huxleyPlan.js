@@ -107,7 +107,7 @@ export function installFloors(f) {
       }
       if(y<Y)return false;
       if(v< -45.519 && f.eastFloor(u,v)!=null)return y>=f.eastFloor(u,v);
-      if(y<Y+UPPER+2.89&&inRange(u,-29.94,-6.338)&&inRange(v,-37.836,-35.362))return true;
+      if(y<Y+UPPER+2.89&&inRange(u,-23.58,-6.338)&&inRange(v,-37.836,-35.362))return true;
       if(y<Y+UPPER+2.89&&inRange(u,18.35,24.945)&&inRange(v,-27.332,-13.94))return true;
       if(y>=Y+UPPER+4.066 || !inRange(u,6.235,18.114)||!inRange(v,-27.33,-16.395))return false;
       return y>=upper(u,v);

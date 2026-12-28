@@ -8,7 +8,7 @@ export function roomPane(tint, occupied) {
 }
 
 export function sashGlass(material, low = false, reflection = '') {
-  material.customProgramCacheKey = () => 'sash-glass-2-' + low + reflection;
+  material.customProgramCacheKey = () => 'sash-glass-3-' + low + reflection;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, buildingUniforms);
     shader.vertexShader = shader.vertexShader
@@ -60,7 +60,8 @@ export function sashGlass(material, low = false, reflection = '') {
             ${reflection}
             // Faint horizontal louvres on some of the high, brighter panes.
             float vis = 1.-smoothstep(.023,.092,fwidth(pos.y));
-            screen = (.65+.35*vis*sin(pos.y*110.)) * smoothstep(.115,.185,diffuseColor.g);
+            screen = (.65+.35*vis*sin(pos.y*110.)) * smoothstep(.115,.185,diffuseColor.g)
+                   * (1.-smoothstep(.36,.44,diffuseColor.g));
             opacity += .07 * paneHash(floor(pos*vec2(1.8,2.2)));
           #endif
           float glint = pow(max(dot(R,uSunDir),0.),360.)*uSunAmt;

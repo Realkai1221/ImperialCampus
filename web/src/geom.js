@@ -210,7 +210,7 @@ export function makeBuildingMaterial(low = false) {
     if (low) shader.fragmentShader = '#define FACADE_LOW\n' + shader.fragmentShader;
     else shader.uniforms.uFacadeGrain = { value: grainTexture() };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aWin;\nattribute float aTop;\nattribute vec4 aFac;\nattribute vec4 aFac2;\nattribute vec3 aCol2;\nattribute float aGnd;\nattribute vec3 aCol3;\nvarying vec3 vCol3;\nvarying vec4 vWin;\nvarying float vTop;\nvarying vec4 vFac;\nvarying vec4 vFac2;\nvarying vec3 vCol2;\nvarying float vGnd;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aWin;\nattribute float aTop;\nattribute vec4 aFac;\nattribute vec4 aFac2;\nattribute vec3 aCol2;\nattribute float aGnd;\nattribute vec3 aCol3;\nvarying vec3 vCol3;\nvarying vec4 vWin;\nflat varying float vTop;\nvarying vec4 vFac;\nvarying vec4 vFac2;\nvarying vec3 vCol2;\nvarying float vGnd;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWin = aWin;\n  vTop = aTop;\n  vFac = aFac;\n  vFac2 = aFac2;\n  vCol2 = aCol2;\n  vGnd = aGnd;\n  vCol3 = aCol3;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -223,7 +223,7 @@ uniform vec3 uSunDir;
 uniform vec3 uSunCol;
 uniform float uSunAmt;
 varying vec4 vWin;
-varying float vTop;
+flat varying float vTop;
 varying vec4 vFac;
 varying vec4 vFac2;
 varying vec3 vCol2;
@@ -493,7 +493,7 @@ ${FACADE_DETAIL}`)
       float shadow = mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.18, ribbon ? edge.y : min(edge.x, edge.y)), near);
       diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * (0.76 + 0.24 * shadow), m * bars);
       float pane = m * (1.0 - bars);
-      float seed = winHash(vec3(level + 7.1, col + 3.3, floor(vTop * 7.0)));
+      // vTop is constant over a wall. Flat interpolation keeps a value on an\n      // integer boundary from producing two random rooms in a single pane.\n      float seed = winHash(vec3(level + 7.1, col + 3.3, floor(vTop * 7.0)));
       float occupied = mix(1.0 - step(0.34, winHash(vec3(level, col, floor(vTop * 4.0) + 11.0))), 0.34, far);
       float shade = fract(seed * 13.7);
       float blindLine = opening.y * (0.13 + shade * 1.95);
@@ -527,7 +527,7 @@ ${FACADE_DETAIL}`)
     }
   }`);
   };
-  m.customProgramCacheKey = () => `imperial-buildings-v5-${low ? 'low' : 'full'}`;
+  m.customProgramCacheKey = () => `imperial-buildings-v6-${low ? 'low' : 'full'}`;
   return m;
 }
 

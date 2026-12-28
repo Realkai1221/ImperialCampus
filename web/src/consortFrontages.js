@@ -148,56 +148,14 @@ function roderic(ctx) {
     box('#695f50',E+side*2.374,2.128,2.378,.427,4.2,.54);
     block(E+side*2.374,2.378,.427,.54);
   }
-  // Brushed metal rails follow the stairs, including the flat return.
-  for(const u of [E-4.72,E-.08,E+5.17]){
-    for(const k of [0,2,4]){
-      const v=2.925-.323*k;
-      box('#a7a69d',u,.149*(k+1)+.442,v,.053,.89,.053);
-      box('#6f6859',u,.149*(k+1)+.02,v,.092,.041,.092);
-    }
-    for(let j=0;j<14;j++){
-      box('#c0bdb3',u,1.031+.149*j/3,2.925-.323*j/3,.063,.076,.139);
-    }
-    box('#bcb9ac',u,1.637,1.423,.067,.071,.471);
-  }
-  // A deep canopy, 5 risers, notices and two sets of folding glass doors.
-  wall('#b7ad96',E,2.015,.31,14.43,4.6,1.17);
+  // The two door sets, landing and return ramp continue into the
+  // building. See engineering.js for their shared surface heights.
   box('#514f46',E,4.006,1.89,15.01,.179,3.44);
   box('#817768',E,4.187,1.89,15.09,.178,3.5);
   box('#beb4a3',E,4.326,1.88,15.16,.124,3.54);
-  for(let i=0;i<5;i++) {
-    const v=2.925-.323*i, y=.149*(i+1);
-    wall('#a99f8e',E,y-.145,v,13.74,.29,.336);
-    box('#776f61',E,y-.053,v+.172,13.731,.058,.03);
-    floor(E,y,v,13.74,.34);
-  }
-  wall('#ada491',E,.395,1.08,13.754,.7,.854);
-  floor(E,.745,1.08,13.76,.86);
-  for(let i=-1;i<=1;i++) {
-    const u=E-3.38+1.47*i;
-    box('#383934',u,2.41,1.043,1.084,1.292,.071);
-    box('#c4c3b8',u,2.406,1.094,.91,1.113,.044);
-    for(let k=0;k<4;k++) box('#aaa092',u,2.754-.109*k,1.118,.61,.026,.016);
-  }
-  // Recessed door bank, offset to the west of the centre line.
-  box(iron,E+2.78,2.30,1.123,4.4,3.10,.123);
-  for(let i=0;i<4;i++) {
-    const x=E+1.176+1.061*i;
-    pane(roomPane('#243641',true),x,2.291,1.22,.997,2.87,.103);
-    box('#d5d5c4',x,1.798,1.297,.989,.053,.033);
-    box('#bac3c1',x+.411,1.966,1.30,.043,.63,.062);
-  }
-  box(iron,E+2.78,3.237,1.272,4.3,.107,.084);
-  block(E,.43,14.52,1.13,3.86);
+  for(let i=-71;i<=71;i++)box('#353333',E+i*.104,4.061,3.628,.027,.26,.05);
   notice(ctx,f,E+8.12,base+2.16,1.48,1.069,.75,['Imperial','Roderic Hill','Building']);
-  // An iron screen and brick pier mark the service drive towards Blackett.
-  const gate=frame(ctx,-118.64,-143.2,.115-Math.PI,ctx.world.heightAt(-118.64,-144));
-  for(const [u,w] of [[-5,4.85],[5.97,3.14]]){
-    for(let x=u-w*.5;x<u+w*.5;x+=.153)gate.box(iron,x,1.62,0,.029,3.51,.037);
-    for(const y of [.17,2.67,3.12])gate.box(iron,u,y,0,w,.055,.072);
-    for(const j of sides)gate.box(iron,u+w*.5*j,1.64,0,.12,3.56,.118);
-    gate.block(u,0,w,.097,3.31);
-  }
+  // The gate and the two traffic lanes share the Callendar Road frame.
 }
 
 // Holy Trinity. The street elevation consists of a stepped side chapel,

@@ -208,7 +208,7 @@ test('both sides of the central ACEX handrail have 13 marked, walkable treads at
   const player=new Player(world,DEFAULT_LOOK);
   for(const side of [-1,1]){
     const u=82.87+side*.889;
-    for(let step=0;step<13;step++)testFloor(u,4.66+.291*(step+.5),Y+(step+1)*.151);
+    for(let step=0;step<13;step++)testFloor(u,4.66+.291*(step+.5),Y+(step+1)*.12);
     const points=[[82.87,0],[82.87,3.25],[u,4.214],[u,8.94],[82.87,9.496],[82.87,11.64]];
     for(const path of [points,[...points].reverse()]){
       const [x,z]=at(...path[0]);
@@ -223,7 +223,7 @@ test('both sides of the central ACEX handrail have 13 marked, walkable treads at
           player.update(1/60,{moveX:dx/d,moveY:-dz/d,consume:()=>false},0);
           assert.ok(player.onGround);
           if(Math.abs(player.pos.y-y)>.001) {
-            assert.ok(Math.abs(Math.abs(player.pos.y-y)-.151)<.001);
+            assert.ok(Math.abs(Math.abs(player.pos.y-y)-.12)<.001);
             count++;
           }
         }
@@ -232,12 +232,12 @@ test('both sides of the central ACEX handrail have 13 marked, walkable treads at
     }
   }
   assert.equal(world.solidAt(...at(82.87,6.001),Y+.871),true);
-  assert.equal(world.placeAt(...at(82.87,11.6),Y+1.963),'ACE Extension');
+  assert.equal(world.placeAt(...at(82.87,11.6),Y+1.56),'ACE Extension');
 });
 
 test('the two SCR openings and automatic lab doors retract clear of their measured jambs',()=>{
   for(const [u,v,width,h]of [[82.87,-2.749,1.45,0],[89.55,-2.749,1.45,0],
-      [46.66,2.986,1.19,.143],[82.87,2.685,1.18,0],[82.87,10.04,1.24,1.963]]) {
+      [46.66,2.986,1.19,.143],[82.87,2.685,1.18,0],[82.87,10.04,1.24,1.56]]) {
     const [x,z]=at(u,v);
     const ray=(offset)=>{
       const [a,b]=at(u+offset,v-.879),[c,d]=at(u+offset,v+.879);

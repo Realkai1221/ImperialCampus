@@ -14,6 +14,7 @@ const THREE = await import('three');
 const { World } = await import('../web/src/world.js');
 const { places } = await import('../web/src/guide.js');
 const { buildBlackett } = await import('../web/src/blackett.js');
+const { prepareBlackett, buildBlackettLink } = await import('../web/src/blackettLink.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json', page)));
 const heights = readFileSync(new URL('data/terrain.bin', page));
 const world = Object.assign(Object.create(World.prototype), {
@@ -22,6 +23,7 @@ const world = Object.assign(Object.create(World.prototype), {
   terrain: { ...data.terrain, h: Float32Array.from(
     new Int16Array(heights.buffer, heights.byteOffset, heights.byteLength / 2), h => h / 10) },
 });
+prepareBlackett(data);
 world.buildColliders();
 const noop = () => {};
 globalThis.document = { createElement: () => ({ getContext: () => ({
@@ -31,9 +33,11 @@ const model = buildBlackett(world, data);
 const low = Object.assign(Object.create(World.prototype), {...world, quality: 'low', nightHooks: []});
 low.buildColliders();
 const reduced = buildBlackett(low, data);
+globalThis.document.createElement=()=>({getContext:()=>new Proxy({measureText:t=>({width:46*t.length})},{get:(obj,k)=>obj[k]??noop})});
+const interior = buildBlackettLink(world, data);
 delete globalThis.document;
 
-const ground = world.surfaceAt(-159,-140.8);
+const ground = world.heightAt(-159,-140.8);
 const angle = Math.atan2(-8,-61.9), c = Math.cos(angle), s = Math.sin(angle);
 const pos = (u,y,v) => new THREE.Vector3(-159.05+c*u+s*v,ground+y,-140-s*u+c*v);
 function blocked(u,y,v) {
@@ -52,6 +56,11 @@ test('the street wing fills the original collider right out to both ends', () =>
 });
 test('the Blackett doorway, canopy, guide viewpoint and dash landing agree with collisions', () => {
   assert.equal(blocked(4.1,1.5,0.25),true);
+  assert.equal(blocked(5.492,1.5,.296),false);
+  assert.equal(blocked(5.492,1.5,-3.307),false);
+  assert.equal(blocked(2.702,1.5,-1.859),true);
+  assert.equal(blocked(3.316,1.5,-1.859),false);
+  assert.ok(interior.getObjectByName('Blackett Laboratory · revolving door'));
   assert.equal(blocked(4.1,1.5,1.25),false);
   assert.equal(blocked(4.1,2.9,1.25),true);
   const dash = data.dash.find(d=>d.n==='Blackett Laboratory');

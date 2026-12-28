@@ -9,7 +9,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drapeSurfaces, terrainSurfaces, wetUniforms } from './surfaces.js';
 import { buildStreets, RoadIndex, offRoadRuns, paveExhibitionRoad } from './streets.js';
 import { levelQueensGateRoad } from './queensGateRoad.js';
+import { levelWells } from './callendar.js';
 import { levelPrincesStreets } from './princesStreets.js';
+import { trimWalls, trimSolid } from './openings.js';
 import { cutLightwells } from './terrainCuts.js';
 import { levelPrincesEast } from './princesEast.js';
 import { levelBeitCourt } from './beit.js';
@@ -724,6 +726,7 @@ export class World {
       this.terrain = { ...terrain.meta, h };
       levelConsortRoad(this.terrain);
       levelQueensGateRoad(this.terrain);
+      levelWells(this.terrain);
       levelBeitCourt(this.terrain);
       levelPrincesEast(this.terrain);
       levelPrincesStreets(this.terrain);
@@ -1060,7 +1063,11 @@ export class World {
       const k = ckey(Math.floor(b.r[0][0] / 200), Math.floor(b.r[0][1] / 200));
       let bb = chunks.get(k);
       if (!bb) chunks.set(k, (bb = new BuildingBuilder(this.terrain ? (x, z) => this.heightAt(x, z) : null)));
-      for (const volume of b.walkwayShell || [b]) bb.addBuilding(volume, this.data.facades);
+      for (const volume of b.walkwayShell || [b]) {
+        const start=bb.vertexCount;
+        bb.addBuilding(volume, this.data.facades);
+        if(volume.openings)trimWalls(bb,start,volume.openings);
+      }
     }
     for (const bb of chunks.values()) this.addBuilt(bb);
   }
@@ -1489,7 +1496,8 @@ export class World {
       let top = c.h;
       const [cx, cz] = centroidOf(ring);
       if (qt && Math.hypot(cx - qt.x, cz - qt.z) < 4) top = 60; // you can stand on the tower's gallery
-      this.col.add(ring, b, b + top, { cx, cz });
+      if(c.openings)trimSolid(c,(outline,lo,hi)=>this.col.add(outline,lo,hi,{cx,cz}));
+      else this.col.add(ring, b, b + top, { cx, cz });
     }
   }
 
@@ -1524,6 +1532,7 @@ export class World {
 
   // Weather is centred on the camera, including while replaying a walk.
   sheltered({x,y,z}) {
+    if(this.buildingRoom?.(x,z,y-1.72))return true;
     if (y>4 && y<6.8 && this.inFacultyLobby?.(x,z)) return true;
     if (y>4 && y<9.66 && this.inBessemer?.(x,z)) return true;
     if (this.eastsideShelter?.(x,y,z)) return true;
@@ -1547,7 +1556,7 @@ export class World {
 
   /** The surface something placed at (x, z) stands on: the top of a raised deck there, otherwise the ground. */
   surfaceAt(x, z, feet) {
-    const foyer = this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z,feet) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z) ?? this.granthamHeight?.(x,z) ?? this.bessemerHeight?.(x,z);
+    const foyer = this.roomSurface?.(x,z,feet) ?? this.foyerHeight?.(x,z) ?? this.huxleyHeight?.(x,z,feet) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z) ?? this.granthamHeight?.(x,z) ?? this.bessemerHeight?.(x,z);
     if (foyer != null) return foyer;
     const g = this.heightAt(x, z);
     const ramp=this.rampHeight(x,z);
@@ -1596,7 +1605,7 @@ export class World {
     const huxley=this.huxleyHeight?.(x,z,y);
     if(huxley!=null && huxley<=y+STEP_UP)return huxley;
     let g = this.heightAt(x, z);
-    const foyer = this.foyerHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
+    const foyer = this.roomSurface?.(x,z,y) ?? this.foyerHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {
       if (y < p.minY || p.y > y + STEP_UP) continue;
@@ -1667,6 +1676,8 @@ export class World {
   }
 
   placeAt(x, z, y=this.surfaceAt(x,z)) {
+    const room=this.buildingRoom?.(x,z,y);
+    if(room)return room;
     const eastside=this.princesEastPlace?.(x,z);
     if (eastside && Math.abs(y-this.princesEastHeight(x,z))<2.5) return eastside;
     const garden=this.data.princesSquare;

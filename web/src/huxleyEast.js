@@ -186,10 +186,20 @@ function lastTurn(f) {
   ceiling(-34.068,north,z,-43.661,hi);
   wall(-34.126,-44.584,.153,1.934,y,hi);
   wall(-32.012,-43.588,4.134,.148,y,hi);
-  wall(-30.044,-39.505,.166,8.29,y,hi);
+  for(const [a,b]of [[-43.65,-39.509],[-37.939,-35.36]])wall(-30.044,(a+b)/2,.166,b-a,y,hi);
+  wall(-30.044,-38.724,.166,1.57,y+2.347,hi);
+  // The two timber leaves are held against the jambs on the Blackett
+  // side. Keep 1.57 m free through both frames.
+  for(const s of [-1,1]){
+    const end=-38.724+s*.818;
+    box('#693b2b',-30.036,y+1.146,end,.212,2.292,.066,'timber');
+    box('#985d43',-30.516,y+1.126,end,.778,2.252,.065,'timber');
+    box('#b4ad9f',-30.823,y+1.054,end-s*.043,.084,.378,.04,'steel');
+    box('#476069',-30.616,y+1.49,end-s*.035,.176,.894,.013,'gloss');
+    f.block(-30.516,end,.778,.066,y,y+2.258);
+  }
+  box('#9c9b92',-30.044,y+.008,-38.724,.28,.016,1.57,'steel');
   wall(south+.081,-42.107,.162,6.832,y,hi);
-  // A short return around the back of the concave partition.
-  fixedDoor(f,NORTH+.014,y,-38.724,RIGHT,'', '#855b3f',1.445);
   sign('Blackett Laboratory',NORTH+.121,y+2.462,-38.724,2.19,.259,RIGHT);
   sign('Huxley   308   →',NORTH+.054,y+1.659,-36.431,1.802,.268,RIGHT);
   sign('308   →',-34.016,y+1.542,-44.571,1.354,.252,RIGHT);

@@ -3,6 +3,7 @@
 // +u is south along the façade, +v is west towards the street.
 import * as THREE from 'three';
 import {BuildingBuilder,ringOf} from './geom.js';
+import {trimSolid,openingFrame} from './openings.js';
 import {automaticDoor} from './doors.js';
 import {TURN,FOOT,TOP,RUN,SPLIT,SOUTH,RISE,STREET_DOOR,UPPER,UPPER_TURN,installFloors} from './huxleyPlan.js';
 import {streetFront} from './huxleyFront.js';
@@ -85,6 +86,8 @@ function shell(world,group,at,local,lobby,Y) {
     [4.74,10.22,-35.06,-28.32,Y-.16,Y+3.06],
     [5.35,18.43,-20.99,-11.16,base.b-.2,Y+4.489],
     [-5.948,-4.912,-31.897,-18.344,Y+.19,Y+3.121],
+    [-44.32,-29.942,-40.283,-37.165,Y+.11,Y+3.128],
+    [3.18,11.1,-60.18,-47.96,base.b-.5,3.301],
   ]),world.buildingMat || world.propMat);
   mesh.name='Huxley · open base';
   mesh.castShadow=mesh.receiveShadow=true;
@@ -96,12 +99,18 @@ function shell(world,group,at,local,lobby,Y) {
     world.col.remove(old);
     // Register each level separately. In particular the room over the
     // auditorium has a different outline from the raked theatre below it.
-    world.addCollider([...outline.slice(0,23),at(1.82,.041),at(1.82,-3.28),
+    const lower=[...outline.slice(0,23),at(1.82,.041),at(1.82,-3.28),
       at(5.98,-3.28),at(5.98,-7.271),at(24.22,-7.271),at(24.22,-20.315),
       at(17.748,-20.315),at(17.748,-26.821),at(5.957,-26.821),
       at(5.957,TOP-.07),at(2.41,TOP-.07),at(2.41,FOOT-.04),
       at(-.75,FOOT-.04),at(-.75,-13),at(-8.43,-13),at(-8.43,-3.28),
-      at(-3.39,-3.28),at(-3.39,-1.79),at(-10.51,-1.79),at(-10.51,.041),outline[23]],b.b-.4,Y-.279);
+      at(-3.39,-3.28),at(-3.39,-1.79),at(-10.51,-1.79),at(-10.51,.041),outline[23]];
+    // The low wing bridges the bend from Ayrton Road into Wells Way.
+    // A solid outline here used to meet Sherfield across the whole lane.
+    const e=data.entrances.find(e=>e.n==='Huxley Building');
+    const passage=openingFrame(e.x,e.z,e.a,[[3.18,-60.18,11.1,-47.96,b.b-.4,3.301]]);
+    trimSolid({p:lower.flat(),b:b.b-.4,h:Y-.279-(b.b-.4),openings:passage.cuts},
+      (poly,b,t)=>world.addCollider(poly,b,t));
     const rim=[...outline.slice(0,14),at(7.54,-35.041),at(5.861,-35.041),
       at(5.861,-47.789),at(-3.321,-47.789),at(-3.321,-56.114),at(-34.23,-56.114),
       at(-34.23,-43.556),at(-30.13,-43.556),at(-30.13,-34.986),at(-5.25,-34.986),
@@ -109,7 +118,11 @@ function shell(world,group,at,local,lobby,Y) {
       at(-3.26,-7.627),at(5.3,-7.627),at(5.3,-11.721),at(18.326,-11.721),
       at(18.326,-13.84),at(25.05,-13.84),at(25.05,-27.436),at(5.967,-27.436),
       at(5.967,-28.476),at(7.39,-28.476),...outline.slice(14)];
-    world.addCollider(rim,Y-.279,Y+3.086);
+    // The northern doorway leads out under the old spine of Huxley.
+    // Preserve the floor above and the shared wall next to Room 308.
+    const link=openingFrame(e.x,e.z,e.a,[[-44.32,-40.283,-29.94,-37.165,Y-.279,Y+3.086]]);
+    trimSolid({p:rim.flat(),b:Y-.279,h:3.365,openings:link.cuts},
+      (poly,b,t)=>world.addCollider(poly,b,t));
     // Keep headroom over the tiered rooms and cap the occupied top floor
     // with the actual soffits for the follow camera.
     world.addCollider(outline,b.b+b.h-.19,b.b+b.h);

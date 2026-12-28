@@ -125,14 +125,20 @@ export function buildBlackett(world, data) {
   const half = width/2, bay = width/19, low = world.quality === 'low';
   // The survey follows a slight kink at the entrance. Match the straight
   // plane of the new wall along its length, including the projecting piers.
-  block(0,-0.5,0.02,width,top+0.5,0.48);
+  const lintel=6.18,entranceWidth=bay*5-.42,fin=entranceWidth/23;
+  // The cross-wing spans a double-height entry. Keep the rear passage
+  // open down to Level 2, including the recess behind the stone podium.
+  for(const d of [-1,1])block(d*(half+8.035)*.5,-.5,.02,half-8.035,top+.5,.48);
+  block(0,lintel,.02,16.07,top-lintel,.48);
   for (const [left,right,d] of [[-half,-9,14.82],[-9,9,16.5],[9,half,18.63]]) {
-    box('#c7c3b8',(left+right)/2,(top-1)/2,-d/2,right-left,top+1,d);
+    const base=left===-9?lintel:-1;
+    box('#c7c3b8',(left+right)/2,(top+base)/2,-d/2,right-left,top-base,d);
     box('#928e87',(left+right)/2,top-0.05,-d/2,right-left,0.15,d);
-    box('#887f74',(left+right)/2,0.6,-d/2,right-left+0.02,2.1,d+0.05);
+    if(left!==-9)box('#887f74',(left+right)/2,0.6,-d/2,right-left+0.02,2.1,d+0.05);
+    else for(const k of [-1,1])box('#887f74',k*8.507,2.575,-d/2,.986,7.19,d+.05);
     for(let i=0;i<6;i++) {
       const x = left + (right-left)*(i+0.5)/6;
-      for(let j=0;j<5;j++) box('#45535a',x,4.03+j*4.18,-d-0.04,(right-left)/6-0.44,1.97,0.08);
+      for(let j=left===-9?1:0;j<5;j++) box('#45535a',x,4.03+j*4.18,-d-0.04,(right-left)/6-0.44,1.97,0.08);
     }
   }
   box('#817e75',0,top,-0.12,width+1.25,0.23,1.56);
@@ -143,7 +149,6 @@ export function buildBlackett(world, data) {
 
   // Recessed, paired casements with contrasting tall tiled aprons at the west end.
   const first = 8.4, pitch = (top-first-0.69)/3.52, winH = pitch*0.52;
-  const entranceWidth = bay*5-0.42, lintel = 6.18;
   for (let i=-9; i<=9; i++) {
     const x = i*bay, w = bay-0.4;
     const portal = Math.abs(i)<=2, blind = i>=5;
@@ -187,22 +192,17 @@ export function buildBlackett(world, data) {
     glass(x,y,-2.765,1.33,2.06,1);
   }
 
-  // Inscribed frieze, fluted lobby glazing and offset automatic sliding doors.
+  // Inscribed frieze and vertical fins over the push doors and revolving drum.
   box('#907f6d',0,(first+lintel)/2,0.15,entranceWidth,first-lintel,0.31);
   panel(0,(first+lintel)/2,0.316,entranceWidth,first-lintel,0,0,2048,384);
-  box(DARK,0,lintel/2,0.057,entranceWidth,lintel,0.12);
-  glass(0,lintel/2,0.137,entranceWidth,lintel-0.09,23,'#547170');
-  const fin = entranceWidth/23, door = fin*6, span = fin*9;
+  const door = fin*6, span = fin*9;
   for(let i=0;i<=23;i++) {
     const bot = i>13 && i<22 ? 2.82 : 0;
     box(ALLOY,(i-11.5)*fin,(lintel+bot)/2,0.227,0.076,lintel-bot,0.197);
   }
-  block(0,-0.5,0.21,entranceWidth,lintel+0.5,0.42);
-  box(FRAME,door,1.4,0.211,span,2.81,0.164);
-  glass(door,1.38,0.307,span-0.13,2.52,4,'#263637');
-  for(let i=-2;i<=2;i++) box(ALLOY,door+i*span/4,1.37,0.35,0.091,2.73,0.083);
-  box(ALLOY,door,1.21,0.366,span,0.155,0.058);
-  box(ALLOY,door,0.075,0.351,span,0.15,0.13);
+  block(-fin*5,-.5,.065,fin*13,lintel+.5,.464);
+  block(fin*11,-.5,.122,fin,lintel+.5,.379);
+  block(door,2.75,.182,span,.117,.41);
   box('#797b7b',door,2.91,0.86,span+0.21,0.275,1.58);
   box('#e5dcc9',door,3.054,0.86,span+0.26,0.05,1.63);
   panel(door,2.926,1.657,span+.167,.244,896,384,1152,80);
@@ -211,11 +211,6 @@ export function buildBlackett(world, data) {
     const x=door+i*2.28;
     box(DARK,x,2.743,1.31,0.48,0.08,0.28);
     lights.push(part(BOX,'#ffeece',{...at(x,2.696,1.31),ry:a,sx:0.39,sy:0.033,sz:0.212}));
-  }
-  for (const side of [-1,1]) {
-    const x=door+side*span/8;
-    box('#e2dfd6',x,1.67,0.349,0.203,0.331,0.03);
-    box('#e5b440',x,1.64,0.373,0.134,0.107,0.015);
   }
   box(FRAME,9.12,2.37,0.165,1.13,1.13,0.22);
   panel(9.12,2.37,0.289,1.09,1.09,512,384,384,384);

@@ -39,6 +39,17 @@ test('both façade shaders use the scene sky and night cycle, with a shared grai
   assert.ok(grain.image.data.byteLength <= 64 * 1024);
 });
 
+test('a wall shares a single height seed across each pane, even at exact multiples of a metre', () => {
+  for(const low of [true,false]){
+    const {vertexShader,fragmentShader}=patchLambert(low);
+    for(const code of [vertexShader,fragmentShader])assert.match(code,/flat varying float vTop;/);
+  }
+  const bb=new BuildingBuilder();
+  bb.walls([[1,1],[1.7,15],[-10,4]],-1,5,[1,1,1],7,2,-1);
+  const {aTop}=bb.geometry().attributes;
+  assert.ok(aTop.count>0 && aTop.array.every(y=>y===6));
+});
+
 test('the reflection tangent follows increasing metres on angled outer and courtyard walls', () => {
   const bb = new BuildingBuilder();
   const ring = [[-3, 2], [5, 6], [2, 12], [-6, 8]];

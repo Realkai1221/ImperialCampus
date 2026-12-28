@@ -32,36 +32,42 @@ function tiles(low) {
   return mat;
 }
 
+export function revolvingDoor(f,glazing,u,z0,lobby,name,radius=.862,edge=EDGE,colour=BLUE) {
+  const {world,local,hall,block}=f;
+  const rotor=new THREE.Group(),struts=[],glass=[];
+  rotor.name=name+' · revolving door';
+  rotor.position.set(u,lobby,z0);
+  rotor.scale.set(radius/.862,1,radius/.862);
+  struts.push(part(CYL(.048,.048,2.28,12),METAL,{y:1.14}));
+  for(const d of sides) {
+    for(const y of [.052,2.24])struts.push(part(BOX,edge,{x:d*.432,y,sx:.859,sy:.083,sz:.067}));
+    struts.push(part(BOX,colour,{x:d*.838,y:1.144,sx:.05,sy:2.28,sz:.061}));
+    struts.push(part(BOX,METAL,{x:d*.438,y:1.044,sx:.788,sy:.035,sz:.044}));
+    glass.push(part(new THREE.PlaneGeometry(.805,2.199),'#799aa4',{x:d*.438,y:1.133}));
+    for(let k=1;k<=5;k++)struts.push(part(BOX,'#e5e5da',{x:d*k*.141,y:1.414,sx:.028,sy:.028,sz:.008}));
+  }
+  rotor.add(new THREE.Mesh(mergeParts(struts),world.propMat),new THREE.Mesh(mergeParts(glass),glazing));
+  hall.add(rotor);
+  block(u,z0,.094,.094,lobby-.5,lobby+2.29);
+  rotor.rotation.y=.48;
+  (world.nearbyDoors??=[]).push(({x,y,z},dt)=>{
+    const [px,pz]=local(x,z),du=px-u,dv=pz-z0;
+    const d=Math.hypot(du,dv);
+    if(d>2.9 || Math.abs(y-lobby-1)>2.18)return;
+    const to=Math.atan2(du,dv);
+    const diff=to-rotor.rotation.y;
+    const amount=Math.atan2(Math.sin(2*diff),Math.cos(2*diff))*.5;
+    rotor.rotation.y+=amount*(1-Math.exp(-dt*(d<.94?46:6.7)));
+  });
+}
+
 // Both glass leaves turn around the centre spindle. The tangent at the
 // visitor's position keeps the same side of the blade clear on both passes.
 // The accessible outer leaf has its own hinge and swings out, towards QG.
 function movingDoors(f,glazing) {
   const {world,local,lobby,hall,block}=f;
   for(const u of DRUMS) {
-    const rotor=new THREE.Group(),struts=[],glass=[];
-    rotor.name='Huxley · revolving door';
-    rotor.position.set(u,lobby,Z);
-    struts.push(part(CYL(.048,.048,2.28,12),METAL,{y:1.14}));
-    for(const d of sides) {
-      for(const y of [.052,2.24])struts.push(part(BOX,EDGE,{x:d*.432,y,sx:.859,sy:.083,sz:.067}));
-      struts.push(part(BOX,BLUE,{x:d*.838,y:1.144,sx:.05,sy:2.28,sz:.061}));
-      struts.push(part(BOX,METAL,{x:d*.438,y:1.044,sx:.788,sy:.035,sz:.044}));
-      glass.push(part(new THREE.PlaneGeometry(.805,2.199),'#799aa4',{x:d*.438,y:1.133}));
-      for(let k=1;k<=5;k++)struts.push(part(BOX,'#e5e5da',{x:d*k*.141,y:1.414,sx:.028,sy:.028,sz:.008}));
-    }
-    rotor.add(new THREE.Mesh(mergeParts(struts),world.propMat),new THREE.Mesh(mergeParts(glass),glazing));
-    hall.add(rotor);
-    block(u,Z,.094,.094,lobby-.5,lobby+2.29);
-    rotor.rotation.y=.48;
-    (world.nearbyDoors??=[]).push(({x,y,z},dt)=>{
-      const [px,pz]=local(x,z),du=px-u,dv=pz-Z;
-      const d=Math.hypot(du,dv);
-      if(d>2.9 || Math.abs(y-lobby-1)>2.18)return;
-      const to=Math.atan2(du,dv);
-      const diff=to-rotor.rotation.y;
-      const amount=Math.atan2(Math.sin(2*diff),Math.cos(2*diff))*.5;
-      rotor.rotation.y+=amount*(1-Math.exp(-dt*(d<.94?46:6.7)));
-    });
+    revolvingDoor(f,glazing,u,Z,lobby,'Huxley');
   }
   const pivot=new THREE.Group(),sections=[];
   pivot.name='Huxley · side door';

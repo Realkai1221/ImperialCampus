@@ -12,6 +12,8 @@ import { preparePrincesSquare, buildPrincesSquare } from './princesSquare.js';
 import { buildPrincesWest } from './princesWest.js';
 import { buildQueensTower } from './queenstower.js';
 import { buildMines } from './mines.js';
+import { prepareCallendar, buildCallendar } from './callendar.js';
+import { prepareBlackett, buildBlackettLink } from './blackettLink.js';
 import { buildBeit } from './beit.js';
 import { prepareDyson } from './dyson.js';
 import { preparePlaza, buildPlaza } from './plaza.js';
@@ -32,6 +34,7 @@ import { prepareImperialRoad, buildImperialRoad } from './imperialRoad.js';
 import { prepareChemistry, buildChemistry } from './chemistry.js';
 import { prepareSkempton, buildSkempton } from './skempton.js';
 import { prepareHuxley } from './huxleyPlan.js';
+import { prepareEngineering, buildEngineering } from './engineering.js';
 import { prepareDalby, buildDecks } from './dalby.js';
 import { buildAlbert, prepareAlbert } from './albert.js';
 
@@ -107,6 +110,7 @@ export function prepareCampus(data) {
   prepareRoyalMusic(data);
   prepareConsortRoad(data);
   prepareConsortFrontages(data);
+  prepareEngineering(data);
   prepareJamaica(data);
   prepareQueensGateRoad(data);
   prepareQueensGateNorth(data);
@@ -117,6 +121,8 @@ export function prepareCampus(data) {
   preparePrincesFurniture(data);
   preparePrincesStreets(data);
   preparePrincesSquare(data);
+  prepareBlackett(data);
+  prepareCallendar(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
     'City & Guilds Building': [121.9, -84.1],
@@ -153,6 +159,9 @@ export function buildLandmarks(world, data) {
   group.add(buildChemistry(world, data));
   group.add(buildSkempton(world, data));
   group.add(buildDecks(world, data));
+  group.add(buildEngineering(world,data));
+  group.add(buildBlackettLink(world,data));
+  group.add(buildCallendar(world));
   group.add(buildPrincesNorth(world, data));
   group.add(buildPrincesSouth(world, data));
   group.add(buildPrincesEast(world, data));

@@ -32,7 +32,7 @@ export function panelDoor(f,{x,z,y,a=0,w=1.62,h=2.206,colour=NAVY,title='',round
   const pivotGroup=new THREE.Group();
   pivotGroup.position.set(x,y,z);
   pivotGroup.rotation.y=a;
-  pivotGroup.name='Huxley · '+title;
+  pivotGroup.name=(f.label||'Huxley')+' · '+title;
   hall.add(pivotGroup);
   box('#323c48',0,y+h+.042,0,w+.177,.084,.211);
   for(const d of [-1,1]){

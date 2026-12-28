@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Cross the north campus](north.md). Follow Sherfield through Chemical Engineering to Roderic Hill, enter Blackett and cross the indoor link into Huxley, or walk at street level below the bridge to Wells Way.
+
 [Explore Huxley on two levels](huxleyLink.md). Compare the entrance, reception, main lifts and stairs at the same positions, then follow the floor plans to rooms 212, 213, 308, 311, 340, 341 and 386.
 
 [Walk through Sherfield and the two common rooms](sherfield.md). Compare the entrance ramp, Penney vestibule, ACEX stairs, shopfronts and the open bridge to Huxley with the photographic surveys and Union plans.

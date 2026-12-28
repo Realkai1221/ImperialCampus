@@ -7,7 +7,7 @@ import { contacts } from './contact.js';
 
 export const roomBounds=[61.4,93.99,15.07];
 const DUSK='#28343d', ALLY='#b2b6ad', DARK='#292c31', BLUE='#1e395f', WHITE='#e5e3dd';
-const ACE=82.87, START=4.66, GO=.291, RISE=.151, TOP=START+13*GO, UPPER=13*RISE;
+const ACE=82.87, START=4.66, GO=.291, RISE=.12, TOP=START+13*GO, UPPER=13*RISE;
 const PENNEY=46.66, SILL=.143, FLAT=2.847;
 const approach=1.893-.35+.0001;
 
@@ -142,22 +142,13 @@ export function aceSteps(f){
   box('#ced1ce',ACE,3.036,3.751,4.043,.194,2.4);
   box(white,ACE,4.763,8.922,4.164,.192,8.517);
   box('#ecebe4',ACE,3.855,4.883,4.092,1.812,.087);
-  box('#d5d4ca',ACE,UPPER+2.487,10.04,width*2,.327,.118);
-  box('#f2f2e9',ACE,UPPER+1.34,finish,width*2,2.694,.111);
-  block(f,ACE,finish,4.14,.143,0,4.959);
+  box('#d5d4ca',ACE,(UPPER+2.323+4.689)/2,10.04,width*2,4.689-UPPER-2.323,.118);
+  // The landing continues into Chemical Engineering (engineering.js).
   for(const v of [3.847,6.56,9.16,11.617]){
     const h=v<4?2.931:4.656;
     box('#fff9e6',ACE,h,v,1.179,.042,.279,glow);
     for(const s of [-1,1]) box('#a5a5a0',ACE+s*.626,h+.006,v,.032,.051,.287);
   }
-  box('#4b5657',ACE,UPPER+1.28,finish-.091,3.914,2.56,.082);
-  for(let i=0;i<4;i++) {
-    const u=ACE+(.5+i-2)*.96;
-    box('#9badb1',u,UPPER+1.288,finish-.138,.931,2.51,.017,glass);
-    box('#748584',u,UPPER+1.288,finish-.136,.923,2.484,.038);
-    for(let j=0;j<6;j++)box('#99a8a6',u,UPPER+2.166+j*.061,finish-.17,.93,.033,.027);
-  }
-  sign('ACE Extension',ACE,UPPER+1.558,finish-.189,2.214,.337,BLUE);
 }
 
 export function penney(f) {

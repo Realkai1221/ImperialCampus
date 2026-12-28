@@ -36,6 +36,7 @@ const upper=[
   [35.361,-29.961,37.851,-4.899,'huxley-return',''],
   [37.851,-17.717,45.971,-15.221,'huxley-311-door',''],
   [45.971,-18.218,55.982,-3.51,'huxley-311','311',''],
+  [37.596,-32.143,39.852,-29.961,'blackett-link',''],
   [37.851,-29.961,45.524,-27.011,'huxley-308-door',''],
   [43.661,-34.055,45.524,-29.961,'huxley-308-door',''],
   [45.524,-34.055,56.007,-18.441,'huxley-308','308',''],
@@ -50,7 +51,7 @@ const zones=l=>[
 const doors={
   2:[[3.29,-.77,4.94,1],[9.46,5.99,1.12],[13.74,5.99,1.72],[18.042,5.99,1.18],[19.963,5.99,1.071],[20.33,7.01,1.83,1]],
   3:[[-TURN,7.08,1.51],[18.34,1.1,1.73,1],[15.94,5.079,1.607,1],[15.94,16.52,1.607,1],
-     [14.982,18.21,1.592],[45.971,-16.418,1.585,1],[45.524,-32.388,1.585,1]],
+     [38.724,-29.961,1.57],[14.982,18.21,1.592],[45.971,-16.418,1.585,1],[45.524,-32.388,1.585,1]],
 };
 
 export function huxleyMap(world){
@@ -136,6 +137,7 @@ export function huxleyMap(world){
       text('To L2',24.191,4.129,.72);
       text('Walkway →',38.552,9.502,.777,TEAL);
       text('East wing',36.521,-1.97,.689);
+      text('↑ Blackett',36.492,-34.124,.725,TEAL);
     }
   }
   return {floor,loc,angle,levels,paint,destination};
@@ -197,6 +199,7 @@ export function openPlan(canvas,plan,level,player){
     const a=x+(tx*W-margin)/k,b=y+(tz*H-head)/k;
     if(b>=-5.86&&b< -2.08&&a>11.74&&a<19.461)return plan.destination(level,16,-1);
     if(level===2&&a<3.162&&b>=1.76&&b<6.892)return places.find(p=>p.id==='huxley-doors');
+    if(level===3&&a>=30.542&&a<43.522&&b< -30.18)return places.find(p=>p.id==='blackett-link');
     if(level===3&&a>34&&a<44&&b>7.07&&b<11.21)return places.find(p=>p.id==='huxley-walkway');
     return plan.destination(level,a,b);
   };

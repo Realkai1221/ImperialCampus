@@ -8,9 +8,9 @@ The campus data contains the tall laboratory spine and rooftop plant. The 62.4 m
 
 * [Imperial College London, Physics alumni news](https://www.imperial.ac.uk/news/247653/physics-alumnus-creates-martin-richardson-phd/) shows the long elevation, plain end wall, roof overhang, paired pivoting windows, tall green aprons at the west end and set-back brick storeys.
 * [Imperial College London Video Archive, Dr Harold R Allen](https://blogs.imperial.ac.uk/videoarchive/dr-harold-r-allen-1983/) provides another view of the whole building from the road.
-* [Gautam Agarwal, My Physics interview at Imperial College London](https://medium.com/unisition/my-physics-interview-at-imperial-college-london-2e3c8b39a3f7) provides the close view of the fins, frieze, low canopy, offset automatic doors and small right-hand plaque.
+* [Gautam Agarwal, My Physics interview at Imperial College London](https://medium.com/unisition/my-physics-interview-at-imperial-college-london-2e3c8b39a3f7) provides the close view of the fins, frieze, low canopy, offset entrance and small right-hand plaque.
 
-The photographs are references only. The tile pattern, plaque and diagrams are drawn procedurally. The frieze uses simplified scientific motifs. Bay spacing, rear elevations, brickwork, window opening angles and fixtures are visual estimates. There is no interior.
+The photographs are references only. The tile pattern, plaque and diagrams are drawn procedurally. The frieze uses simplified scientific motifs. Bay spacing, rear elevations, brickwork, window opening angles and fixtures are visual estimates. [The interior walk](north.md) continues through the two-storey entrance to the lift lobby on Level 2, the staircase and the passage to Huxley on Level 3.
 
 ## Verification
 

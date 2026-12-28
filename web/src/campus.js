@@ -16,7 +16,7 @@ const SKIP = new Set(["Queen's Tower", "Imperial College Main Entrance", "Imperi
   'City & Guilds Building', 'Imperial College Business School',
   'ACE Extension', 'Sherfield Building', 'William Penney Laboratory',
   'Sir Ernst Chain Building - Wolfson Laboratories', 'Roderic Hill Building',
-  'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library',
+  'Bone Building', 'Blackett Laboratory', 'Dyson School of Design Engineering', 'Huxley Building', 'Abdus Salam Library',
   'Chemistry Building', 'Chemistry RCS1', 'Sir Alexander Fleming Building', 'Skempton Building',
   'Bessemer Building', 'Electrical & Electronic Engineering Building', 'Faculty Building']);
 // entrance canopies in their real colours (from photos); the rest are pale grey

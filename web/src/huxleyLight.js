@@ -13,7 +13,7 @@ export function interiorMaterial(f) {
   const night={value:0};
   world.nightHooks.push(n=>{night.value=n;});
   const mat=new THREE.MeshBasicMaterial({vertexColors:true});
-  mat.customProgramCacheKey=()=>'huxley-interior-'+low;
+  mat.customProgramCacheKey=()=>'campus-interior-'+low+'-'+(f.profile||'huxley');
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uHallGrain:groundTexture,uHallNight:night,uHallLevels:{value:new THREE.Vector2(lobby,Y+UPPER)}});
     s.vertexShader='attribute float finishKind; varying float vKind; varying vec3 vQ,vN,vEye;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -148,6 +148,7 @@ export function interiorMaterial(f) {
         light*=.736+.21*pool+.154*smoothstep(2.6,5.,h);
         light+=vec3(.077,.114,.156)*side*(1.-lum);
       }
+      ${f.lighting||''}
       diffuseColor.rgb=(diffuseColor.rgb*light+spec)*ao;
       `);
   };
@@ -156,7 +157,7 @@ export function interiorMaterial(f) {
 
 // Keep the signs crisp even on mobile. Each distinct strip gets one cell,
 // with lettering fitted by actual advance width rather than stretched.
-function lettering(f,items) {
+export function lettering(f,items) {
   if(!items.length)return;
   const {hall,low}=f, ids=new Map();
   for(const entry of items){
@@ -195,7 +196,7 @@ function lettering(f,items) {
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map}));
-  mesh.name='Huxley · room signs and directions';hall.add(mesh);
+  mesh.name=(f.label||'Huxley')+' · room signs and directions';hall.add(mesh);
 }
 
 export function interiorKit(f) {
@@ -253,12 +254,12 @@ export function interiorKit(f) {
     root.add(mesh);parts.length=0;
   };
   const finish=()=>{
-    flush('Huxley · interior fittings');
+    flush((f.label||'Huxley')+' · interior fittings');
     lettering(f,signs);
     // The panes are thin boxes. Shade only the near face, so a run of
     // cases or a double window does not wash out the view behind it.
     const glass=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.206});
-    glass.customProgramCacheKey=()=>'huxley-cases';
+    glass.customProgramCacheKey=()=>'campus-cases-'+(f.profile||'huxley');
     glass.onBeforeCompile=s=>{
       s.vertexShader='varying vec3 vHallEye,vCase,nCase;\n'+s.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
@@ -269,7 +270,7 @@ export function interiorKit(f) {
         #include <color_fragment>
         vec3 dir=reflect(-normalize(vHallEye),nCase);
         float edge=1.-clamp(abs(dot(normalize(vHallEye),nCase)),0.,1.);
-        float ceiling=vCase.y>4.12?7.184:3.842;
+        float ceiling=${f.glassSoffit||'vCase.y>4.12?7.184:3.842'};
         vec2 spot=vCase.xz+(ceiling-vCase.y)*dir.xz/max(.053,dir.y);
         vec2 cell=vec2(2.755,2.626);
         spot=mod(spot-vec2(1.059,-5.016)+cell*.5,cell)-cell*.5;
@@ -281,7 +282,7 @@ export function interiorKit(f) {
     };
     if(panes.length)hall.add(new THREE.Mesh(mergeParts(panes),glass));
     if(lights.length)hall.add(new THREE.Mesh(mergeParts(lights),new THREE.MeshBasicMaterial({vertexColors:true})));
-    hall.add(shadow.mesh('Huxley · furniture and stair shadows'));
+    hall.add(shadow.mesh((f.label||'Huxley')+' · furniture and stair shadows'));
   };
   Object.assign(f,{put,box,round,beam,wall,block,floor,ceiling,lamp,sign,shade,flush,finish,kit,lo:lobby+2.852,hi:Y+UPPER+2.89});
   return f;
