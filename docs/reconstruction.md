@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[Follow the link between Bessemer and Mines](mines-link.md). Walk beneath the central clock or take the four flights above it for the first-floor corridor.
+
 [Walk into the Business School](forum.md). Follow the ramp beside the curtain wall and turn right at the desk. Compare the atrium, bridge and route down to LG100.
 
 [Go inside four Imperial College Road entrances](science.md). Visit RCS1, Fleming, Chemistry Café and the shared steps with Sir Ernst Chain.

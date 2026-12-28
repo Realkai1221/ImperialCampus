@@ -148,7 +148,8 @@ function liftCar(f,z,index,X,label,finish,levels) {
     for(const d of [-1,1]) {
       const leaf=new THREE.Group();
       leaf.position.set(X-.093,y,z+d*.311);
-      box(finish,0,1.103,0,.067,2.191,.614,'steel');
+      // Meet exactly at the centre line without a see-through seam.
+      box(finish,0,1.103,0,.067,2.191,.622,'steel');
       box('#85847d',.031,1.101,d*.302,.014,2.196,.014,'steel');
       flush(car.name+' · door '+levels[level],leaf);
       hall.add(leaf);leaves.push({leaf,d});

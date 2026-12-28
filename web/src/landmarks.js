@@ -11,6 +11,7 @@ import { preparePrincesStreets, buildPrincesStreets } from './princesStreets.js'
 import { preparePrincesSquare, buildPrincesSquare } from './princesSquare.js';
 import { buildPrincesWest } from './princesWest.js';
 import { buildQueensTower } from './queenstower.js';
+import {prepareMinesHall,buildMinesHall} from './minesHall.js';
 import { buildMines } from './mines.js';
 import { prepareCallendar, buildCallendar } from './callendar.js';
 import { prepareBlackett, buildBlackettLink } from './blackettLink.js';
@@ -129,6 +130,7 @@ export function prepareCampus(data) {
   prepareArmstrong(data);
   prepareScience(data);
   prepareForum(data);
+  prepareMinesHall(data);
   // Centre the race beacons in front of the doors, with enough room for bikes.
   const targets = {
     'City & Guilds Building': [121.9, -84.1],
@@ -165,6 +167,7 @@ export function buildLandmarks(world, data) {
   group.add(buildChemistry(world, data));
   group.add(buildSkempton(world, data));
   group.add(buildDecks(world, data));
+  group.add(buildMinesHall(world,data));
   group.add(buildEngineering(world,data));
   group.add(buildBlackettLink(world,data));
   group.add(buildCallendar(world));

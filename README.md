@@ -27,6 +27,8 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | [Sherfield to Imperial College Road via the library](https://imperial-simulator.pages.dev/#library-walk) | 115 m | Library Café, the north doors, welcome desk, garden path and south wing |
 | [Prince’s Gardens](https://imperial-simulator.pages.dev/#gardens-walk) | 488 m | Weeks Hall, Ethos, the north gate, the steps at Gabor Hall, the garden paths and Southside |
 | [Eastside](https://imperial-simulator.pages.dev/#eastside-walk) | 172 m | The corner by Essentials, Wilkinson Hall, Gabor’s stairs and ramp, the café terrace and the shared landing at Linstead |
+| [Dalby Court through Bessemer to Mines](https://imperial-simulator.pages.dev/#mines-walk) | 92 m | Canopy, lift lobby, pink and green corridor, sloping link, glass bridge and the Prince Consort Road doors |
+| [The Royal School of Mines staircase](https://imperial-simulator.pages.dev/#grand-walk) | 62 m | The split flight, tiled hall, clock, half landing and Level 1 corridor to Lecture Theatre 1.31 |
 | [Prince Consort Road](https://imperial-simulator.pages.dev/#consort-walk) | 387 m | The Royal School of Mines, the crossing by the music college, Beit Hall, Holy Trinity and Blackett |
 | [Queen’s Gate](https://imperial-simulator.pages.dev/#gate-walk) | 224 m | Blackett’s cycle court, Huxley at No. 180, Alexandra Court and the turn into Imperial College Road |
 | [Chemistry Side at RCS1](https://imperial-simulator.pages.dev/#royal-walk) | 49 m | Lamp piers, stone steps, timber doors, a short ramp and the stair hall |
@@ -38,6 +40,8 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | [Imperial College Road](https://imperial-simulator.pages.dev/#road-walk) | 388 m | The gatehouse, Skempton, Chemistry, Wolfson, Falmouth Gate and the two corner buildings on Queen’s Gate |
 
 Pause or drag to look around, move the slider to revisit a section, or choose **Walk here** to carry on yourself. Switch routes with **Guided walks**. If your device reduces motion, press **Play walk** to begin.
+
+[Compare the two entrances to the Royal School of Mines](docs/mines-link.md). Cross the illuminated bridge from Dalby Court or follow the stairs above it from Prince Consort Road.
 
 [Compare the view from reception into the Forum](docs/forum.md). Turn right at the desk for the bridge. At [the three lifts](https://imperial-simulator.pages.dev/#forum-lifts), choose **Walk here** and press **E** to go down one level.
 
@@ -65,11 +69,11 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare the Prince Consort Road walk with Street View](docs/prince-consort.md) or see the [Sir Ernst Chain Building and shared Chemistry steps](docs/wolfson.md).
 
-[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 125 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
+[Compare Sherfield and Imperial College Road with the source views](docs/west-walks.md), [follow the entrance walk](docs/walk.md) or [browse the original survey](docs/survey.md). The guide links to 126 distinct Google Street View positions. Inside the library, Sherfield and Huxley it links to photographs and access guides where the panoramas jump to another floor.
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 303 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 328 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -205,7 +209,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Sloping ground, roads, trees, chimneys, furniture, collisions, place names | `web/src/world.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and 26 continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and 28 continuous walks | `web/src/guide.js`, `walk.js` |
 | Business School atrium, bridge, Forum, staircases, lifts and café | `web/src/forum.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
@@ -213,6 +217,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Abdus Salam Library entrances, glass screen, study windows, paving and road elevation | `web/src/libraryEntrance.js`, `libraryScreen.js`, `libraryWings.js`, `libraryPaths.js`, `westRoad.js` |
 | Prince’s Gardens, residences, steps, gates and paths | `web/src/princesNorth.js`, `princesWest.js`, `princesEast.js`, `princesSouth.js`, `princesStreets.js`, `princesSquare.js`, `princesFurniture.js` |
 | Dalby Court, Faculty, the boardwalk and glazing | `web/src/dalby.js`, `dalbyDetail.js`, `faculty.js`, `facultyGlass.js`, `grating.js` |
+| Royal School of Mines hall, grand staircase, Bessemer lift lobby and the link between them | `web/src/minesHall.js` |
 | Bessemer lift and steps, Electrical Engineering and Grantham | `web/src/bessemer.js`, `electrical.js`, `doors.js` |
 | Flowers, Armstrong Road, Frankland Road and the Science Museum stair towers | `web/src/armstrong.js`, `frankland.js` |
 | Chemistry, Fleming and RCS1 | `web/src/chemistry.js`, `science.js`, `chemistryHall.js`, `platformRide.js` |

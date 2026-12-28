@@ -1,8 +1,9 @@
 // Prince Consort Road. u runs west along the front, v points out into the street.
-// The original mapped block stays behind this skin, including its roof plant and collider.
+// The recess and external steps meet the glazed vestibule in minesHall.js.
 import * as THREE from 'three';
 import { roomPane, sashGlass } from './glazing.js';
 import { BOX, part, mergeParts } from './geom.js';
+import { surfaces } from './rooms.js';
 import { masonryMaterial } from './queenstower.js';
 
 const STONE = '#d8d6d0', LIGHT = '#e9e7df', EDGE = '#bdbab2', SHADE = '#938f88';
@@ -315,11 +316,15 @@ export function buildMines(L, world) {
     const a=-i*segment, co=Math.cos(a), si=Math.sin(a);
     const panel=(col,u,y,out,w,h,d,list=trim) =>
       box(col,u*co+si*(out-3.32),y,centre-u*si+co*(out-3.32),w,h,d,0,a,0,list);
-    panel(EDGE,0,7.36,-.12,1.59,12.95,.28,stone);
-    for(const [y,h] of [[3.04,2.71],[8.42,3.57],[11.93,1.67]]) {
-      panel(i===0 && y<4 ? '#242b31' : dark[(i+3)%dark.length],0,y,.045,1.16,h,.085,glazing);
+    if(i)panel(EDGE,0,7.36,-.12,1.59,12.95,.28,stone);
+    else panel(EDGE,0,9.192,-.12,1.59,9.282,.28,stone);
+    for(const [y,h] of [[3.534,1.807],[8.42,3.57],[11.93,1.67]]) {
+      if(i===0&&y<4)continue;
+      if(y<4)panel(LIGHT,0,2.583,.147,1.38,.092,.228);
+      panel(dark[(i+3)%dark.length],0,y,.045,1.16,h,.085,glazing);
       for(const offset of [-.575,0,.575]) panel(FRAME,offset,y,.12,.062,h,.08);
-      for(let k=0;k<=4;k++) panel(FRAME,0,y+h*(k/4-.5),.13,1.21,.047,.07);
+      for(let k=0;k<=4;k++)if(y>4||k===0||k===3||k===4)
+        panel(FRAME,0,y+h*(k/4-.5),.13,1.21,.047,.07);
     }
     const archY=12.765;
     glazing.push(part(fan,dark[(i+3)%dark.length],{
@@ -335,16 +340,17 @@ export function buildMines(L, world) {
       for(const y of [4.33,4.8,5.66,6.1,10.2,10.69,13.47])
         panel(y<5?EDGE:STONE,0,y,.125,1.55,.066,.199);
       for (let j=0;j<7;j++) panel('#999589',0,9.55+j*.084,.138,1.14,.038,.073);
-      panel(SHADE,.63,7.66,.02,.048,12.37,.086);
+      if(i===0)panel(SHADE,.63,9.152,.02,.048,9.386,.086);
+      else panel(SHADE,.63,7.66,.02,.048,12.37,.086);
     }
-    panel(LIGHT,.747,7.66,.11,.122,12.37,.25);
+    if(!i||i===-1)panel(LIGHT,.747,9.13,.11,.122,9.43,.25);
+    else panel(LIGHT,.747,7.66,.11,.122,12.37,.25);
   }
   for (const a of [-1,1]) {
-    box(EDGE,a*1.08,3.15,.98,.19,3.19,.38);
-    box('#594737',a*.49,3,.96,.966,2.76,.12);
-    lite(a*.49,3.33,1.042,.74,1.64,2);
-    box('#c1a573',a*.13,2.83,1.12,.047,.48,.07);
-    for (const y of [2.07,2.31]) box('#8b7150',a*.49,y,1.03,.74,.08,.07);
+    for(const [dx,w,d] of [[.927,.189,.389],[1.064,.135,.306],[1.163,.072,.426]]){
+      block(a*dx,3.061,.934,w,3.123,d,STONE);
+      box(LIGHT,a*dx,4.431,.944,w+.048,.112,d+.141);
+    }
     box(METAL,a*2.49,4.47,2.13,.08,1.24,.1);
     box(METAL,a*2.49,4.73,2.31,.31,.62,.32);
     box('#efd290',a*2.49,4.73,2.33,.23,.49,.34,0,0,0,glazing);
@@ -361,7 +367,7 @@ export function buildMines(L, world) {
     box(METAL,side*2.49,5.11,2.33,.44,.098,.46);
     ornament(ball,METAL,side*2.49,5.22,2.34,.092,.134,.095);
   }
-  rect(-1.18,1.18,0,1.12);
+  // The door and its jambs are part of the playable hall.
   for (const a of [-1,1]) {
     rect(...(a>0?[1.18,2.47]:[-2.47,-1.18]),0,1.64);
     rect(...(a>0?[2.47,3.4]:[-3.4,-2.47]),0,2.54);
@@ -447,21 +453,43 @@ export function buildMines(L, world) {
   const inscription=new THREE.Mesh(lettering,new THREE.MeshLambertMaterial({map:tex}));
   inscription.receiveShadow=true;group.add(inscription);
 
-  // One physical tread per step, with the same transform as the walking surface.
-  function step(z,depth,y) {
-    box('#978d82',0,y-1.56,z,7.02,3.12,depth);
-    world.addPlatform({x:toWorld(0,z)[0],z:toWorld(0,z)[1],a:-L.a,hu:3.51,hv:depth/2+.002,y:base+y});
+  // Four risers from the pavement, a broad landing, then five more.
+  // Expose these levels to the map and guide as well as the walking model.
+  const outside=surfaces(world,{at:toWorld,local:(x,z)=>[c*(x-L.x)-s*(z-L.z),s*(x-L.x)+c*(z-L.z)]},null);
+  const start=7.715,run=.356,rise=1.5/9;
+  let edge=start;
+  for(let j=1;j<=9;j++) {
+    const inner=j===9?.915:edge-(j===4?1.382:run);
+    const depth=edge-inner,z=(edge+inner)*.5,y=rise*j;
+    block(0,y-1.551,z,7.02,3.102,depth,j===4?'#afa698':'#a59d92');
+    // Jointing, the pale worn edge, and a shadow under each nosing.
+    if(!low)for(let k=-1;k<=1;k++){
+      const u=k*1.897+(j%2?.448:-.474);
+      if(j!==9)box('#746c60',u,y+.001,z,.013,.003,depth-.007);
+      box('#675e56',u,y-.078,edge+.002,.012,.142,.004);
+    }
+    box('#766f64',0,y-.041,edge,6.972,.031,.013);
+    box('#b6ac9d',0,y-.009,edge,6.981,.021,.034);
+    outside.surface(-3.51,3.51,inner-.0002,edge+.0002,base+y);
+    world.addPlatform({x:toWorld(0,z)[0],z:toWorld(0,z)[1],a:-L.a,hu:3.51,hv:depth/2+.0002,y:base+y});
+    edge=inner;
   }
-  for(let j=0;j<10;j++) {
-    const z=7.56-j*.31;
-    step(z,.31,(j+1)*.16);
-    if(!low) for(let k=-1;k<=1;k++) box('#716c63',k*1.8+(j%2?.34:-.34),(j+1)*.16,z,.018,.006,.284);
-    box('#beb4a5',0,(j+1)*.16-.03,z+.15,6.95,.06,.065);
-  }
-  step(2.36,4.49,1.6);
+  outside.install();
+  world.minesGround=base+1.5;
+  const rails=[[7.659,1],[6.594,4],[5.531,4],[3.76,9],[3.393,9]];
   for(const a of [-1,1]) {
-    for(let j=0;j<=3;j++)box(METAL,a*3.1,.63+j*.48,7.54-j*.93,.055,1.07,.055);
-    box(METAL,a*3.1,1.85,6.145,.077,.077,3.32,0,0,.476);
+    const x=a*3.067;
+    for(const [j,[v,n]]of rails.entries()) {
+      const y=rise*n;
+      if(j!==2) {
+        box('#563e2b',x,y+.455,v,.047,.91,.046);
+        box('#75634e',x,y+.054,v,.093,.108,.091);
+      }
+      if(!j)continue;
+      const [prev,b]=rails[j-1],d=prev-v,h=rise*(n-b);
+      box('#745335',x,y+.92-h*.5,v+d/2,.056,.064,Math.hypot(h,d)+.048,0,0,Math.atan2(h,d));
+    }
+    rect(x-.034,x+.034,3.37,7.673);
   }
   const lit = new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffd6a3',emissiveIntensity:0});
   // This north-facing facade reflects Albert Court even without a shadow map.

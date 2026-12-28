@@ -133,7 +133,7 @@ async function main() {
   env.weatherMode = settings.weather;
   let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
   const player = new Player(world, look);
-  const lifts=[world.huxleyLift,world.blackettLift,world.bessemerLift,world.flemingLift,world.chemistryLift,world.businessLift].filter(Boolean);
+  const lifts=[world.huxleyLift,world.blackettLift,world.bessemerLift,world.bessemerPassengerLift,world.flemingLift,world.chemistryLift,world.businessLift].filter(Boolean);
   const liftPrompt=()=>{
     for(const car of lifts) {
       const message=car.prompt(player.pos);

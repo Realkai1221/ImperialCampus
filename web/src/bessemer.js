@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {BOX,CYL,part,mergeParts} from './geom.js';
 import {platformRide} from './platformRide.js';
 import {automaticDoor} from './doors.js';
+import {elevation} from './reflections.js';
 
 export const origin=[89.84,-105.68],angle=-.1232;
 const c=Math.cos(angle),s=Math.sin(angle);
@@ -200,22 +201,16 @@ function entrance(ctx,face,screen) {
   const {Y,group,world}=ctx,{at,put,solid}=face;
   const frame='#979994', dark='#262a30', blue='#345577';
   const base=Y+rise;
-  put('#20282a',0,base+1.6,1.292,6.501,3.265,.12);
-  put('#89766b',0,base+1.431,1.384,2.89,2.827,.045);
-  for(let j=-3;j<=3;j++)put('#665656',j*.458,base+1.433,1.412,.017,2.716,.035);
-  put('#373b3d',0,base+1.08,1.465,1.81,2.17,.095);
+  put('#6c3141',0,base+2.89,1.292,6.501,.701,.12);
   put('#323338',0,base+.014,2.622,2.91,.027,1.842);
   for(const s of [-1,1]) {
-    put('#516167',s*.433,base+1.07,1.54,.792,2.096,.083);
-    put('#c4c3bc',s*.084,base+1.042,1.591,.031,.723,.07);
-    const u=s*1.911;
-    put('#63494d',u,base+1.403,1.503,2.07,2.798,.043);
-    for(let j=0;j<7;j++)put(j%2?'#364957':'#405160',s*(1.292+j*.261),base+1.151,1.527,.243,2.294,.053);
+    put('#63494d',s*2.332,base+1.403,1.503,1.692,2.798,.043);
+    for(let j=0;j<6;j++)put(j%2?'#364957':'#405160',s*(1.614+j*.261),base+1.151,1.527,.243,2.294,.053);
     put(frame,s*.692,base+1.135,2.492,.065,2.267,.085);
     put(frame,s*1.482,base+1.329,2.522,.092,2.657,.117);
     put(dark,s*2.874,base+1.372,2.461,.069,2.782,.062);
     screen(s*1.536,1.395,base,2.612,2.49,base,2.612);
-    solid(s*1.926,2.463,2.492,.123,base-.27,base+2.827);
+    solid(s*1.926,2.499,2.492,.226,base-.27,base+2.827);
     put(blue,s*2.043,base+1.346,2.542,.43,.208,.053);
     for(let j=0;j<3;j++)put('#deded8',s*2.043,base+1.39-j*.046,2.573,.339,.012,.008);
   }
@@ -226,27 +221,37 @@ function entrance(ctx,face,screen) {
   put('#faf3dd',0,base+2.704,2.323,2.433,.031,.108,ctx.glow);
   put('#373231',.904,base+1.013,2.553,.123,.167,.063);
   put('#5fbbbb',.904,base+1.071,2.587,.076,.01,.023);
-  automaticDoor(world,group,{centre:at(0,2.57),sill:base,width:1.36,height:2.261,name:'Bessemer · entrance',axis:[c,s],frame});
-  // The interior ends at the first inner door.
-  solid(0,1.519,2.967,.153,base-.071,base+2.635);
+  const views=world.quality==='high'?[elevation(at(-2.82,2.57),at(2.82,2.57),base,base+2.5,19)]:null;
+  automaticDoor(world,group,{centre:at(0,2.57),sill:base,width:1.36,height:2.261,name:'Bessemer · entrance',axis:[c,s],frame,views});
 }
 
 function curtain(ctx,face) {
   const {put,solid,at}=face,{Y,glass}=ctx;
   const w=1.5,top=Y+17.5;
-  put('#3c4645',-7.5,Y+8.754,.921,78,17.61,.47);
-  solid(-7.5,.695,78,.97,Y-.1,top);
+  // Cut the two centre lights through to the third-floor lift lobby.
+  const sides=[[-24,45],[16.5,30]];
+  for(const [u,width] of sides) {
+    put('#3c4645',u,Y+8.754,.921,width,17.61,.47);
+    solid(u,.695,width,.97,Y-.1,top);
+  }
+  for(const [h,t] of [[1.117,2.234],[11.217,12.57]]) {
+    put('#3c4645',0,Y+h,.921,3,t,.47);
+    solid(0,.695,3,.97,Y+h-t/2,Y+h+t/2);
+  }
   for(let i=0;i<52;i++) {
     const u=-46.5+(i+.5)*w;
-    put('#435051',u-.751,Y+8.758,1.246,.023,17.525,.029);
+    if(i!==31)put('#435051',u-.751,Y+8.758,1.246,.023,17.525,.029);
+    else put('#435051',0,Y+11.31,1.246,.023,12.39,.029);
     for(let j=0;j<5;j++) {
       const y=Y+3.5*j, tone=['#849993','#5c7171','#718688','#7c938c'][(i*3+Math.floor(i/4)+j)%4];
-      put(tone,u,y+1.746,1.18,w-.01,3.483,.095,glass);
+      if(Math.abs(u)<1&&j<2){
+        put(tone,u,Y+(j?6.025:1.093),1.18,w-.01,j?1.94:2.172,.095,glass);
+      }else put(tone,u,y+1.746,1.18,w-.01,3.483,.095,glass);
       glass.at(-1).userData.treatment=7;
     }
   }
   for(let j=0;j<5;j++)for(const h of [.013,1.295])
-    put('#374443',-7.5,Y+j*3.5+h,1.252,78,.023,.028);
+    for(const [u,w]of j===1?sides:[[-7.5,78]])put('#374443',u,Y+j*3.5+h,1.252,w,.023,.028);
   put('#acb2ab',-7.5,top,1.118,78,.104,.35);
   put('#838886',-7.5,top+.353,.891,78,.046,.068);
   for(let i=0;i<=26;i++)put('#696e6b',-46.5+i*3,top+.184,.918,.053,.374,.086);

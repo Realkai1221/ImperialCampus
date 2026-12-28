@@ -94,19 +94,121 @@ const mines=campus.getObjectByName('Royal School of Mines · Prince Consort Road
 const local=(x,y,z)=>mines.localToWorld(new THREE.Vector3(x,y,z));
 const down=new THREE.Vector3(0,-1,0);
 
-test('the ten Royal School of Mines steps match the model and rise to the recessed doors',()=>{
+test('nine steps and the level landing at Mines reach the open arch and match the visible stones',()=>{
   let previous=mines.position.y;
-  for (let i=0; i<10; i++) {
-    const p=local(0,3,7.56-i*.31);
+  for(const v of [7.537,7.181,6.825,5.965,5.087,4.731,4.375,4.019,3.463]){
+    const p=local(0,3,v);
     const floor=world.groundAt(p.x,p.z,previous);
-    assert.ok(Math.abs(floor-previous-.16)<.001);
+    assert.ok(Math.abs(floor-previous-1.5/9)<.001);
     const hit=new THREE.Raycaster(p,down).intersectObject(mines)[0];
     assert.ok(Math.abs(hit.point.y-floor)<.001);
     assert.ok(!world.solidAt(p.x,p.z,floor+1.5));
     previous=floor;
   }
-  const wall=local(0,2.6,.9);
+  for(const v of [5.42,5.89,6.21,6.48]){
+    const p=local(-.15,2,v);
+    assert.ok(Math.abs(world.surfaceAt(p.x,p.z)-mines.position.y-4*1.5/9)<.0001);
+  }
+  const door=local(0,2.6,1.015);
+  assert.ok(!world.solidAt(door.x,door.z,door.y));
+  const marker=data.entrances.find(e=>e.n==='Royal School of Mines');
+  assert.ok(Math.hypot(marker.x-door.x,marker.z-door.z)<.001);
+  const wall=local(1.07,2.6,.915);
   assert.ok(world.solidAt(wall.x,wall.z,wall.y));
+});
+
+test('Mines and Bessemer use four different opening widths on a continuous indoor route',()=>{
+  const {G,B3}=world.minesLevels;
+  for(const [u,v,y,w]of [[0,1.015,G,1.56],[0,-2.563,G,1.5],[0,-11.478,G,1.06],[1.647,-59.052,B3,1.36]]){
+    for(const d of [-1,1])for(const margin of [-.014,.014]){
+      const {x,z}=local(u+d*(w/2+margin),0,v);
+      assert.equal(world.solidAt(x,z,y+1.528),margin>0,'jamb near '+[u,v,d,margin]);
+    }
+  }
+  for(const [v,t]of [[-15,0],[-21.4245,.5],[-27.65,1]]){
+    const p=local(0,0,v);
+    const y=G+t*(B3-G);
+    assert.ok(Math.abs(world.groundAt(p.x,p.z,y)-y)<.001);
+    assert.ok(!world.solidAt(p.x,p.z,y+1.76));
+  }
+});
+
+test('Mines separates the glass link and the half landing, including on the stairs in reverse',()=>{
+  const {G,M1}=world.minesLevels;
+  for(const v of [-9.71,-10.38,-10.88]){
+    const {x,z}=local(0,0,v);
+    for(const y of [G,(G+M1)*.5]){
+      assert.ok(Math.abs(world.groundAt(x,z,y)-y)<.001);
+      assert.ok(world.sheltered({x,z,y:y+1.72}));
+      assert.ok(!world.solidAt(x,z,y+1.72));
+    }
+  }
+  const hall=campus.getObjectByName('Royal School of Mines');
+  world.updateEntrance({x:0,y:0,z:0},1,true);
+  hall.updateMatrixWorld(true);
+  for(const [id,n]of [['grand-walk',41],['mines-walk',23]]){
+    const w=new CampusWalk(world,id);
+    let changes=0,previous=w.seek(w.length).y;
+    for(let t=w.length;t>0;t-=.1263){
+      const p=w.seek(t);
+      if(Math.abs(p.y-previous)>.133)changes++;
+      previous=p.y;
+      const v=mines.worldToLocal(new THREE.Vector3(p.x,p.y,p.z)).z;
+      if(v>1.01||v< -58.06)continue;
+      const ray=new THREE.Raycaster(new THREE.Vector3(p.x,p.y+1.764,p.z),down,0,1.842);
+      const hit=ray.intersectObject(hall,true)[0];
+      assert.ok(hit && Math.abs(hit.distance-1.764)<.046,'floor or headroom at '+[id,t,hit?.distance]);
+    }
+    assert.equal(changes,n,id);
+  }
+});
+
+test('both Bessemer cars and the twenty internal steps reach the same meeting room level',()=>{
+  const {B3,B4}=world.minesLevels,bank=world.bessemerPassengerLift;
+  const pos=(u,v,y)=>local(u,y-mines.position.y,v);
+  const hall=campus.getObjectByName('Royal School of Mines');
+  const up=new THREE.Vector3(0,1,0);
+  for(const u of [-3.484,-.897])for(const instant of [false,true]){
+    const p=pos(u,-49.114,B3);
+    player.place(p.x,p.z,B3);
+    for(const y of [B4,B3]){
+      assert.ok(bank.prompt(player.pos).includes(y===B4?'Meeting rooms':'Dalby Court'));
+      assert.ok(bank.start(player,instant));
+      let k=0;
+      while(bank.update(player,1/60)){
+        assert.ok(++k<500);
+        if(!bank.inside||k%17)continue;
+        hall.updateMatrixWorld(true);
+        const ray=new THREE.Raycaster(player.pos.clone().addScaledVector(up,.058),up,0,1.67);
+        assert.deepEqual(ray.intersectObject(hall,true).map(h=>h.object.name),[]);
+      }
+      assert.equal(k===0,instant);
+      assert.equal(player.pos.y,y);
+      assert.equal(world.groundAt(player.pos.x,player.pos.z,y),y);
+    }
+  }
+  const path=[[1.625,-52.112],[4.393,-51.294],[4.393,-45.926],[6.09,-45.927],[6.09,-51.084],
+    [3.56,-51.079],[2,-49.27],[-13.423,-49.31]];
+  for(const reverse of [false,true]){
+    const points=reverse?[...path].reverse():path;
+    const y=reverse?B4:B3;
+    const start=pos(...points[0],y);
+    player.place(start.x,start.z,y);
+    let n=0;
+    for(const point of points.slice(1)){
+      const {x,z}=pos(...point,y);
+      for(let k=0;;k++){
+        const dx=x-player.pos.x,dz=z-player.pos.z,r=Math.hypot(dx,dz),feet=player.pos.y;
+        if(r<.066)break;
+        assert.ok(k<370,'blocked near '+point);
+        player.update(1/60,{...stand,moveX:dx/r,moveY:-dz/r},0);
+        assert.ok(player.onGround);
+        if(Math.abs(feet-player.pos.y)>.085)n++;
+      }
+    }
+    assert.equal(n,20);
+    assert.equal(player.pos.y,reverse?B3:B4);
+  }
 });
 
 test('the arched recess curves inwards and its lights respond at night',()=>{
@@ -313,8 +415,10 @@ test('standing on Imperial College Road opposite Skempton identifies the street'
   }
 });
 
-const {CampusWalk,walkRoute,forumRoute,royalRoute,wolfsonRoute,crossRoute,flemingRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
+const {CampusWalk,walkRoute,grandRoute,minesRoute,forumRoute,royalRoute,wolfsonRoute,crossRoute,flemingRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,sherfieldRoute,roadRoute,consortRoute,gateRoute,beitRoute,sherfieldEntranceRoute,libraryRoute,gardensRoute,eastsideRoute,facultyRoute,juniorRoute,commonRoomRoute,huxleyRoute,concourseRoute,computingRoute}=await import('../web/src/walk.js');
 const walks=[
+  ['grand-walk',grandRoute,10],
+  ['mines-walk',minesRoute,10],
   ['forum-walk',forumRoute,12],
   ['royal-walk',royalRoute,6],
   ['wolfson-walk',wolfsonRoute,5],
@@ -449,7 +553,7 @@ for(const [id,route,count] of walks) {
     assert.equal(seen.size,count);
     const [x,z]=route.at(-1);
     assert.ok(Math.hypot(last.x-x,last.z-z)<.01);
-    const interval=['forum-walk','royal-walk','wolfson-walk','cross-walk','fleming-walk','armstrong-walk','flowers-walk','callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
+    const interval=['grand-walk','mines-walk','forum-walk','royal-walk','wolfson-walk','cross-walk','fleming-walk','armstrong-walk','flowers-walk','callendar-walk','blackett-walk','engineering-walk','concourse-walk','huxley-walk','computing-walk','junior-walk','common-room-walk','sherfield-walk','library-walk','gardens-walk','eastside-walk','faculty-walk'].includes(id) ? .05 : .25;
     for(let distance=walk.length;distance>=0;distance-=interval) {
       const {x,y,z}=walk.seek(distance);
       player.place(x,z,y);
