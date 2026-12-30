@@ -29,7 +29,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="data-version" content="world=53fe60c0cc;terrain=c6dcc8070d">
-<link rel="stylesheet" href="style.css?v=54f183fec9">
+<link rel="stylesheet" href="style.css?v=70fec644f7">
 <script type="importmap">
 {
   "imports": {
@@ -134,7 +134,7 @@
     "./src/mines.js": "./src/mines.js?v=703a5b0bcd",
     "./src/minesHall.js": "./src/minesHall.js?v=c40a57c1ce",
     "./src/net.js": "./src/net.js?v=59c7fe0362",
-    "./src/northWalks.js": "./src/northWalks.js?v=07c9728d00",
+    "./src/northWalks.js": "./src/northWalks.js?v=2911307164",
     "./src/openings.js": "./src/openings.js?v=5f0b38c527",
     "./src/parking.js": "./src/parking.js?v=141ffc237f",
     "./src/photography.js": "./src/photography.js?v=b2f55ee9bc",
@@ -199,7 +199,8 @@
     </div>
     <button id="title-time" class="time-link" type="button"><span id="title-time-kind">Live London time</span> · <b id="title-time-val">--:--</b> · <u>Change</u></button>
     <div id="title-online" class="title-online"></div>
-    <p id="title-note" class="title-note"></p>
+    <p id="title-note" class="title-note" role="status"></p>
+    <button type="button" class="pill" id="retry-load" hidden>Try again</button>
   </div>
   <div class="fact" id="fact"></div>
   <div class="corner-credit"><span>Student project</span> · <span>© OpenStreetMap contributors</span> · <span>LiDAR © Environment Agency</span></div>
@@ -400,5 +401,32 @@
 </div>
 
 <script type="module" src="src/main.js?v=700d16f429"></script>
+<script id="module-recovery">
+// A Pages edge can return the previous homepage for a new module just
+// after a release. The error handler in main.js cannot run in that case.
+{
+  const entry = document.querySelector('script[type="module"][src]');
+  const key = 'imperial-sim:module-retries';
+  entry.addEventListener('load', () => {
+    try { sessionStorage.removeItem(key); } catch {}
+  });
+  entry.addEventListener('error', () => {
+    const retry = document.getElementById('retry-load');
+    const note = document.getElementById('title-note');
+    retry.hidden = false;
+    retry.onclick = () => location.reload();
+    note.textContent = 'The simulator could not load. Check your connection and try again.';
+    // Only retry automatically when this tab can remember the limit.
+    try {
+      const attempt = Number(sessionStorage.getItem(key));
+      const delay = [8, 24][attempt];
+      if (!delay) return;
+      sessionStorage.setItem(key, String(attempt + 1));
+      note.textContent = 'Some files could not load. Trying again in ' + delay + ' seconds.';
+      setTimeout(() => location.reload(), delay * 1000);
+    } catch {}
+  });
+}
+</script>
 </body>
 </html>

@@ -190,6 +190,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border: 1p
 .title .time-link { position:fixed; top:calc(30px + var(--st)); right:calc(32px + var(--sr)); margin:0; padding:11px 18px; background:#091e37aa; border:1px solid #ffffff4d; border-radius:28px; color:white; }
 .title-online { margin:12px 0 0; }
 .title-note:empty { display:none; }
+.title.loading .title-note { margin:14px 0 0; color:#f2f7ff; line-height:1.45; }
+#retry-load { margin-top:14px; color:#102339; background:#a9f2df; font-weight:600; }
+#retry-load:hover { background:#ccfff2; }
 .title .fact { left:7vw; max-width:53vw; font-size:12px; line-height:1.45; letter-spacing:.02em; text-transform:none; }
 .title .corner-credit { bottom:16px; right:26px; }
 #hud-guide { position:absolute; right:calc(65px + var(--sr)); top:calc(14px + var(--st)); min-height:42px; font-size:14px; padding:0 18px; }

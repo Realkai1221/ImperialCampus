@@ -164,7 +164,7 @@ Run `node --test tests/*.test.mjs` with Node 22.15 or later. The tests use the T
 
 The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev) is a Cloudflare Pages project (`imperial-simulator`) connected to this repository. Every push to `main` publishes the `web` folder within about a minute. There is no build step.
 
-- **Before every push that changes the site,** run `python3 tools/stamp_versions.py`. It puts a fingerprint of each script, the stylesheet and the map data into their addresses in `web/index.html`, so visitors never get a mix of old and new files while Cloudflare updates its copies (that takes a few minutes and would stop the game starting).
+- **Before every push that changes the site,** run `python3 tools/stamp_versions.py`. This versions each script, the stylesheet and the map data in `web/index.html`. If a new module is temporarily unavailable during a Cloudflare rollout, the title screen offers **Try again**. Where session storage is available, it also retries after 8 seconds and once more after 24 seconds, keeping the original guide link.
 - **Pages settings:** these live in `wrangler.jsonc`. Keep its `compatibility_date` at a 2025 date. Newer dates currently make Cloudflare's final publish step fail with "Unknown internal error occurred".
 - **Sharing address:** the sharing tags in `web/index.html` hold the site's address. If the site moves (for example to your own domain), update them and push:
   ```bash

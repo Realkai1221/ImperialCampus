@@ -54,7 +54,7 @@ export const frontStairs=turns([
   b(-2.116,-8.074,6.636,-8.294,.089,1.013,'blackett-flight','Return flight',
     'The flight turns back above the café tables. Look across the gallery towards the curved timber wall.',undefined,'Blackett · Half landing'),
   b(.616,-8.066,9.18,-7.62,.018,.959),
-  b(2.929,-8.095,9.47,-8.832,-.021,.919,'blackett-upper','Upper foyer 366',
+  b(2.929,-8.095,8.422,-7.54,.009,.919,'blackett-upper','Upper foyer 366',
     'Two entrances flank the curved wall of LT1. Keep the theatre on your right and head for the lifts.',3),
   b(3.154,-10.088,4.969,-14.32,-.031,1.049),
   b(2.482,-11.954,-.674,-14.34,-.064,1.045),
@@ -125,7 +125,7 @@ export const studyRoute=turns([
   b(.01,-14.56,-.867,-10.042,-.039,1.403,'blackett-lower-lifts','Level 1 lifts',
     'Room 120 opens on the right. Continue through the double doors and take the right aisle beside the study tables.',1),
   b(.01,-11.73,-.138,-3.621,-.083,1.015),
-  b(.01,-9.314,-.835,-2.623,-.07,.914,'blackett-study','Foyer 168',
+  b(.01,-9.314,-2.553,-4.321,-.157,.914,'blackett-study','Foyer 168',
     'The tables and acoustic screens occupy the middle of the room. From the entrance, LT2 is on the right and LT3 is on the left.',1),
   b(-2.613,-9.118,-2.913,-6.776,-.037,1.14),
   b(-2.713,-6.689,-5.774,-6.68,-.059,.933,'blackett-113','Room 113',
@@ -201,7 +201,7 @@ export const roomsRoute=turns([
   b(-11.418,-11.653,-14.512,-10.005,-.043,1.156),
   b(-13.175,-11.632,-13.59,-8.343,.032,.951,'blackett-tutorial','Tutorial entrance',
     'Look for the two narrow panes at eye level in the timber doors. The poster displays continue along the corridor.',3),
-  b(-13.179,-8.243,-14.87,-.81,-.071,1.084,'blackett-311','Physics tutorials',
+  b(-13.179,-8.243,-15.95,-.81,-.153,1.084,'blackett-311','Physics tutorials',
     'Room 311 has two pairs of windows, small work tables and writing boards on the side walls. Its position along Prince Consort Road is estimated.',3)
 ]);
 
@@ -248,12 +248,12 @@ export const labsRoute=turns([
   p(267,435,319,453,-.057,1.164,'computing-meet','Rooms 219A–C',
     'Three small meeting rooms open off this aisle. Look back across the monitors for the circular desk.',2),
   p(315,435,370,406,-.083,1.276),
-  p(356,435,361,352,-.101,1.075,'computing-aisle','Between the crescents',
+  p(356,435,339,346,-.149,1.075,'computing-aisle','Between the crescents',
     'Turn left into the opening between the curved desks. Follow the aisle towards the central column.',2),
   p(356,381,357,317,-.108,1.132),
-  p(356,348,364,321,-.154,.983,'computing-ring','The centre of 219',
+  p(356,348,373,321,-.255,.983,'computing-ring','The centre of 219',
     'Twelve screens form a ring around the column. The large arcs of workstations share its centre.',2),
-  p(366,348,380,313,-.146,.94)
+  p(366,348,390,313,-.231,.94)
 ]);
 export const teachingRoute=turns([
   p(173,435,146.4,349,-.054,1.162,'labs-teaching-walk','Around the Computing labs',

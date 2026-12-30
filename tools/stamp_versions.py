@@ -6,8 +6,8 @@ Run before committing a change to the site:
     python3 tools/stamp_versions.py
 
 Cloudflare can take a few minutes to update every copy of the site after a push. Without fingerprints a visitor could
-get a new file next to an old one, and the game would fail to start. With them, a new page only asks for new
-addresses, so it always gets a matching set. Files that didn't change keep their address, so browsers keep their copy.
+get a new file next to an old one, and the game would fail to start. New addresses keep old browser cache entries
+out of a new release. The title page also handles missing modules while a release propagates across the network.
 """
 import hashlib
 import json
