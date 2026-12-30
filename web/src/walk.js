@@ -1,3 +1,5 @@
+import {frontStairs,northSections,northRoutes,northLevel} from './northWalks.js';
+
 // A continuous walk in metres east and south of Queen's Tower. The second
 // pair is a sightline, followed by elevation (radians) and optional chapter
 // and pace (metres per second).
@@ -330,24 +332,7 @@ export const blackettRoute = [
   [-165.58,-152.8036,-160.2488,-138.8368,0.283,'blackett-walk',1.794],
   [-165.2622,-145.1875,-162.8162,-137.4966,0.133,'blackett-front',1.418],
   [-164.7256,-141.0673,-162.7156,-135.3216,-0.078,null,1.224],
-  [-164.3552,-138.2012,-161.6376,-136.5146,-0.02,'blackett-drum',1.035],
-  [-163.9553,-135.1069,-161.4431,-131.3509,-0.076,null,1.46],
-  [-162.2116,-132.9355,-156.356,-125.2406,-0.175,'blackett-steps',1.323],
-  [-161.1015,-131.4929,-159.9673,-127.8502,-0.289,null,1.153],
-  [-160.863,-129.7329,-159.1766,-127.0066,-0.127,null,1.259],
-  [-160.3852,-128.626,-154.2825,-126.1347,-0.017,'blackett-foyer',1.251],
-  [-157.0916,-128.6776,-154.1992,-126.8634,0.007,null,1.168],
-  [-155.0691,-128.9209,-154.3644,-124.0147,0.149,'blackett-stair',1.082],
-  [-154.6794,-125.8747,-153.9912,-122.7884,0.136,null,1.15],
-  [-154.4153,-123.8307,-152.673,-123.0354,0.021,null,0.87],
-  [-152.1017,-124.1388,-151.3052,-126.464,0.128,null,0.835],
-  [-152.3539,-126.2075,-153.247,-130.0205,0.115,'blackett-flight',1.013],
-  [-152.7357,-129.2396,-155.4813,-129.9334,0.021,null,1.095],
-  [-155.8118,-128.8319,-159.1189,-127.4335,-0.057,null,1.368],
-  [-157.8217,-128.5147,-158.7641,-123.6589,-0.057,null,1.243],
-  [-157.4206,-124.498,-155.7244,-117.4825,-0.031,'blackett-upper',1.725],
-  [-157.316,-121.7074,-154.8402,-119.8312,-0.031,null,1.371],
-  [-156.8493,-118.4312,-154.3119,-115.4629,-0.071,'blackett-lift-hall',1.298],
+  ...frontStairs,
   [-156.1088,-116.119,-154.8084,-105.9014,-0.029,null,1.615],
   [-155.4985,-111.5294,-154.4412,-107.5854,-0.046,'blackett-corridor',1.943],
   [-154.7029,-106.1379,-154.1244,-97.16,0.01,null,2.206],
@@ -1140,15 +1125,9 @@ const sections={
   'roderic-lifts':['Main lift lobby','Turn right before the lifts, pass the turnstiles and leave through the paired doors.'],
   'roderic-inside':['Entrance vestibule','Look out towards Prince Consort Road. The Beit Hall arch is across the road.'],
   'roderic-exit':['Prince Consort Road','The ramp runs under the canopy to the east. Walk west on this side of the road for Blackett.'],
-  'blackett-walk':['Blackett to Huxley','Enter Physics, follow the stairs to Level 3 and cross into Huxley beside the lecture theatre.'],
+  'blackett-walk':['Blackett to Huxley','Enter Physics, take the red stair on the left to Level 3 and cross into Huxley beside the lecture theatre.'],
   'blackett-front':['Physics entrance','Climb the step below the scientific relief. Go through the doors on the right.'],
-  'blackett-drum':['Blackett vestibule','The revolving door is on the left. The two sets of push doors lead straight through.'],
-  'blackett-steps':['Foyer steps','The dark floor of the Level 2 foyer is a short flight below the lobby.'],
-  'blackett-foyer':['Physics foyer','Bear left at the foot of the steps. The lifts are straight ahead and the stairs are on the left.'],
-  'blackett-stair':['Blackett staircase','Climb the first flight, then turn left on the half landing.'],
-  'blackett-flight':['Return flight','Follow the black handrail up the second flight. Turn right at the directory.'],
-  'blackett-upper':['Upper landing','Turn right again and follow the corridor past the lifts.'],
-  'blackett-lift-hall':['Level 3 lifts','The lift doors open towards the timber panels. Stay on this level for Huxley.'],
+  ...northSections,
   'blackett-corridor':['Laboratory corridor','Continue south through the plum-coloured double doors.'],
   'blackett-turn':['Turn for Huxley','Turn left at the end, then follow the short return to the right.'],
   'blackett-south':['Southern passage','Look through the timber doors towards the darker blue Huxley carpet.'],
@@ -1330,6 +1309,7 @@ function compile(title,points,pace){
   return {title,length,route};
 }
 const walks=new Map([
+  ...northRoutes.map(([id,title,points])=>[id,compile(title,points,1.2)]),
   ['faculty-walk',compile('Faculty Building to Sherfield',facultyRoute,1.947)],
   ['eastside-walk',compile('Eastside',eastsideRoute,2.36)],
   ['gabor-walk',compile('Gabor Hall and reception',gaborRoute,1.13)],
@@ -1391,7 +1371,8 @@ export class CampusWalk {
     this.world=world;
     this.distance=0;
     this.floors=[];
-    let y=world.surfaceAt(this.route[0].x,this.route[0].z);
+    const first=this.route[0];
+    let y=world.surfaceAt(first.x,first.z,northLevel(world,first.section));
     for(let i=0;i<=Math.ceil(this.length*10);i++) {
       const p=sample(this.route,i/10);
       y=world.groundAt(p.x,p.z,y);

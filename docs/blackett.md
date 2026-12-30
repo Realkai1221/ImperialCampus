@@ -1,5 +1,7 @@
 # Blackett Laboratory, Prince Consort Road
 
+[See the three indoor levels](interiors.md) for the split entrance, galleries, study rooms, theatre seating, courtyard glazing and the four windows of Room 311.
+
 The campus data contains the tall laboratory spine and rooftop plant. The 62.4 m cross-wing survives in the collision outline but was absent from the rendered buildings. The new model uses the two surveyed front corners and the collider roof elevation for its alignment and height. It retains the spine, roof plant and original collision survey. A narrow collision strip follows the new straight curtain wall where the survey bends.
 
 ## Photographic references
@@ -14,4 +16,4 @@ The photographs are references only. The tile pattern, plaque and diagrams are d
 
 ## Verification
 
-Run `node --test tests/blackett.test.mjs` from the repository root. The tests probe the visible wing against the original site coordinates, confirm the pavement and lecture dash target remain open, and check the four mesh batches and lighting hook. In the simulator, visit Blackett Laboratory on the guide and walk west along Prince Consort Road to inspect the transition from paired windows to tall tiled panels.
+Run `node --test tests/blackett*.test.mjs tests/northInteriors.test.mjs` from the repository root. The tests check the pavement, lecture dash target, visibility through each casement, four exterior mesh batches, lifts, interior map and stairs. In the simulator, visit Blackett Laboratory on the guide and walk west along Prince Consort Road to inspect the transition from paired windows to tall tiled panels.

@@ -1,6 +1,8 @@
 // Prince Consort Road. U follows the eastings of the mapped road centre,
 // V is the signed offset in metres, positive towards the School of Mines.
 import * as THREE from 'three';
+import {fitApproach} from './entrancePaving.js';
+import {physicsFrame} from './blackettPlan.js';
 import { FlatBuilder, SURF, part, mergeParts, BOX, CYL, rgb } from './geom.js';
 
 const roadZ=u=>u<-.9 ? -167.6-(u+.9)*24.5/202.7
@@ -266,6 +268,9 @@ function roadLayer(world){
     const [x,z]=at(pos.getX(i),pos.getZ(i));
     pos.setXYZ(i,x,pos.getY(i),z);
   }
+  if(world.data?.blackett)fitApproach(world,m.geometry,physicsFrame,{
+    left:.85,right:7.49,edge:1.216,offset:.138,extent:7.31,lip:()=>.012
+  });
   m.geometry.computeVertexNormals();
   m.geometry.computeBoundingSphere();
   m.name='Prince Consort Road · paving, crossings and bays';

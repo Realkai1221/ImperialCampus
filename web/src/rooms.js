@@ -55,7 +55,7 @@ export function hallKit(world,frame,options) {
     const axis=[Math.cos(a+ang),-Math.sin(a+ang)];
     (swing?swingDoors:automaticDoor)(world,group,{axis,centre:at(u,v),sill:y,width:w,height:h,frame:colour,name:title,bothWays,discs,views:f.views});
   }
-  function divider(u,v,y,ang,width,w,title,col='#203b7c',h=2.78) {
+  function divider(u,v,y,ang,width,w,title,col='#203b7c',h=2.78,vision) {
     const g=localWall(f,u,v,ang);
     const side=(width-w)*.5;
     for(const s of [-1,1]) {
@@ -65,7 +65,7 @@ export function hallKit(world,frame,options) {
       g.box('#4a4951',t,y+.055,0,side,.11,.139,'paint');
     }
     g.box('#efefeb',0,y+(h+2.196)*.5,0,w,h-2.196,.119,'paint');
-    panelDoor(f,{x:u,z:v,a:ang,y,w,h:2.117,title,colour:col});
+    panelDoor(f,{x:u,z:v,a:ang,y,w,h:2.117,title,colour:col,vision});
   }
   function directory(u,v,y,a,lines,width=1.45) {
     const g=localWall(f,u,v,a);
@@ -74,7 +74,7 @@ export function hallKit(world,frame,options) {
       i?'#ebeae3':'#153c69',i?'#182c45':'#ffffff'));
   }
   function install() {
-    register();
+    f.floorAt=register();
     f.finish();
     return group;
   }
@@ -95,7 +95,7 @@ export function surfaces(world,{local,at},label) {
     const corners=slabs.flatMap(d=>[at(d.u0,d.v0),at(d.u1,d.v0),at(d.u1,d.v1),at(d.u0,d.v1)]);
     const xs=corners.map(p=>p[0]),zs=corners.map(p=>p[1]);
     const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
-    const find=(x,z,feet,label=false)=>{
+    const find=(x,z,feet,label=false,reach=1.84)=>{
       if(x<x0||x>x1||z<z0||z>z1)return null;
       const [u,v]=local(x,z);
       for(let j=slabs.length-1;j>=0;j--) {
@@ -104,12 +104,15 @@ export function surfaces(world,{local,at},label) {
         const height=s.height(u,v);
         if(label){
           if(Math.abs(feet-height)<2)return s.name;
-        } else if(feet==null || height<=feet+1.84)return height;
+        } else if(feet==null || height<=feet+reach)return height;
       }
       return null;
     };
     world.roomSurface=(x,z,y)=>find(x,z,y)??prev?.(x,z,y);
     world.buildingRoom=(x,z,y)=>find(x,z,y,true)??other?.(x,z,y);
+    // Camera occlusion probes below the terrain must pick the slab directly
+    // under the probe, even when a higher terrace is within jumping range.
+    return (x,z,y,reach=.33)=>find(x,z,y,false,reach);
   }
   return {surface,install};
 }

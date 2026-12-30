@@ -1,6 +1,7 @@
 // Camera survey. The first pair marks the visitor's feet, the next pair is the
 // subject of the photograph. Pitch is upward from eye level, in radians.
 import * as THREE from 'three';
+import {physicsPlaces,labPlaces} from './northWalks.js';
 import { CampusWalk } from './walk.js';
 
 export const places = [
@@ -326,6 +327,7 @@ export const places = [
     'Keep going along the corridor past the front entrance to 340. The blue door faces the teaching room opposite.',3],
   ['huxley-341','Room 341','Huxley · Level 3',-162.8185,-23.8238,-153.9801,-23.4233,-0.091,
     'Walk into the centre of the horseshoe of tables and look back towards the teaching wall.',3],
+  ...labPlaces,
   ['computing-walk','The east wing','Huxley · Level 3',-141.0036,-37.7527,-147.9648,-37.9348,0.041,
     'Follow the bridge into Huxley. Turn right inside the doors, then left to reach Rooms 311 and 308.',3],
   ['huxley-turn','The carpeted lobby','Huxley · Level 3',-149.978,-42.2026,-147.0267,-44.8834,0.011,
@@ -491,23 +493,10 @@ export const places = [
   ['library-ramp','Library west ramp','Wells Way',-116.69,23.298,-115.418,34.29,0.016,
     'Walk up between the brick walls to the side landing. The main public entrance is on Queen’s Lawn.'],
   ['blackett-walk','Blackett to Huxley','Prince Consort Road → Room 308',-165.58,-152.8036,-160.2488,-138.8368,0.283,
-    'Enter Physics, follow the stairs to Level 3 and cross into Huxley beside the lecture theatre.'],
+    'Enter Physics, take the red stair on the left to Level 3 and cross into Huxley beside the lecture theatre.'],
   ['blackett-front','Physics entrance','Prince Consort Road',-165.2622,-145.1875,-162.8162,-137.4966,0.133,
     'Climb the step below the scientific relief. Go through the doors on the right.'],
-  ['blackett-drum','Blackett vestibule','Physics entrance',-164.3552,-138.2012,-161.6376,-136.5146,-0.02,
-    'The revolving door is on the left. The two sets of push doors lead straight through.'],
-  ['blackett-steps','Foyer steps','Blackett entrance',-162.2116,-132.9355,-156.356,-125.2406,-0.175,
-    'The dark floor of the Level 2 foyer is a short flight below the lobby.'],
-  ['blackett-foyer','Physics foyer','Blackett · Level 2',-160.3852,-128.626,-154.2825,-126.1347,-0.017,
-    'Bear left at the foot of the steps. The lifts are straight ahead and the stairs are on the left.',2],
-  ['blackett-stair','Blackett staircase','Blackett · Level 2',-155.0691,-128.9209,-154.3644,-124.0147,0.149,
-    'Climb the first flight, then turn left on the half landing.',2],
-  ['blackett-flight','Return flight','Blackett · Main stair',-152.3539,-126.2075,-153.247,-130.0205,0.115,
-    'Follow the black handrail up the second flight. Turn right at the directory.'],
-  ['blackett-upper','Upper landing','Blackett · Level 3',-157.4206,-124.498,-155.7244,-117.4825,-0.031,
-    'Turn right again and follow the corridor past the lifts.',3],
-  ['blackett-lift-hall','Level 3 lifts','Blackett · Level 3',-156.8493,-118.4312,-154.3119,-115.4629,-0.071,
-    'The lift doors open towards the timber panels. Stay on this level for Huxley.',3],
+  ...physicsPlaces,
   ['blackett-corridor','Laboratory corridor','Blackett · Level 3',-155.4985,-111.5294,-154.4412,-107.5854,-0.046,
     'Continue south through the plum-coloured double doors.',3],
   ['blackett-turn','Turn for Huxley','Blackett · Level 3',-152.8073,-91.5566,-147.976,-90.8823,-0.029,
@@ -520,12 +509,10 @@ export const places = [
     'Turn left at the end of the short passage and right through the lecture room doors.',3],
   ['blackett-308','Room 308','Huxley · Level 3',-135.4398,-80.7021,-131.6488,-73.2385,0.095,
     'The seating curves around the teaching desk. Head back along the gallery for Room 311 and Sherfield.',3],
-  ['blackett-lifts','Physics lifts','Blackett · Level 2',-156.8166,-120.9874,-155.1001,-120.9925,-0.026,
-    'Stand in front of either dark lift door and press E to ride to the Huxley corridor.',2],
   ['blackett-ramp','Blackett ramp','Callendar Road',-133.9985,-118.5924,-145.4226,-117.1169,-0.041,
-    'The handrails lead up the side of the loading court to a pair of timber doors.'],
+    'The handrails lead along the side of the loading court to a pair of timber doors.'],
   ['blackett-side','Side entrance','Blackett · Level 2',-143.6861,-117.3424,-147.051,-116.8672,0.056,
-    'Follow the passage from the side ramp and turn left to reach the lifts.',2],
+    'Follow the passage from the side ramp and turn right at the end to reach the lifts.',2],
   ['blackett-east', 'Blackett approach', 'Prince Consort Road', -106,-159,-138,-145,.208,
     'Look across the service drive towards Blackett. The church stands on the opposite pavement.'],
   ['holy-trinity', 'Holy Trinity', 'Prince Consort Road', -136,-149,-132,-165,.45,
@@ -840,7 +827,26 @@ const references=new Map([
   ['roderic-exit',['Google Street View',streetViewURL('beit-arch',355,11)]],
   ['blackett-walk',['Google Street View',streetViewURL('blackett',170,8,72)]],
   ['blackett-front',['Google Street View',streetViewURL('blackett',170,2,48)]],
-  ...hxRefs('blackett-drum blackett-steps blackett-foyer blackett-stair blackett-flight blackett-upper blackett-lift-hall blackett-corridor blackett-turn blackett-south blackett-lifts blackett-ramp blackett-side',hxPhoto('blackett')),
+  ['blackett-study-walk',['Google Street View',streetViewURL('blackett',170,1,72)]],
+  ...hxRefs('blackett-drum blackett-lift-hall blackett-corridor blackett-turn blackett-south blackett-lifts blackett-ramp blackett-side blackett-rear blackett-down blackett-lower blackett-lower-lifts blackett-up blackett-rear-upper blackett-lift-down',hxPhoto('blackett')),
+  ...hxRefs('blackett-steps blackett-foyer blackett-flight blackett-upper blackett-cafe blackett-return blackett-glass blackett-gallery blackett-patio blackett-tables blackett-west',
+    ['Foyer photos','https://www.imperialvenues.co.uk/events/central-london/blackett/foyer-and-concourse/']),
+  ['blackett-stair',['Stair photo','https://commons.wikimedia.org/wiki/File:Blackett_Laboratory_Entrance_Hall_from_stairs.jpg']],
+  ...hxRefs('blackett-lecture-walk blackett-327 blackett-north-door',['Upper foyer plan','https://www.doc.ic.ac.uk/~phjk/NANDA24/Slides/nanda24-welcome.pdf#page=5']),
+  ...hxRefs('blackett-lt1 blackett-bench blackett-lt1-front',['Theatre photos','https://www.imperialvenues.co.uk/events/central-london/blackett/lecture-theatres/']),
+  ...hxRefs('blackett-229 blackett-passage',hxPhoto('lecture-theatre-1-lt1-327')),
+  ...hxRefs('blackett-113 blackett-lt2-front',hxPhoto('lecture-theatre-2-lt2-113')),
+  ...hxRefs('blackett-lt2 blackett-booths blackett-theatres-walk',['LT2 refit','https://www.russellcawberry.com/projects/icl-blackett']),
+  ...hxRefs('blackett-112 blackett-lt3 blackett-lt3-front blackett-lt3-back',hxPhoto('lecture-theatre-3-lt3-112')),
+  ...hxRefs('blackett-quiet-door blackett-120',['Level 1 plan','https://www.imperial.ac.uk/media/imperial-college/staff/education-development-unit/public/Space-to-collaborate---Exploring-student-engagement-with-transitional-space.pdf#page=4']),
+  ['blackett-study',['Foyer 168 photo','https://www.imperial.ac.uk/media/imperial-college/staff/education-development-unit/public/Space-to-collaborate---Exploring-student-engagement-with-transitional-space.pdf#page=10']],
+  ...hxRefs('blackett-rooms-walk blackett-common blackett-cases blackett-315',['Physics guide','https://www.imperial.ac.uk/physics/students/current-students/undergraduates/frequently-asked-questions/undergraduate-office-faqs/']),
+  ...hxRefs('blackett-311 blackett-tutorial',hxPhoto('teaching-seminar-room-s-311')),
+  ...hxRefs('labs-walk computing-entrance computing-glass',bridgeGuide),
+  ...hxRefs('computing-lab computing-aisle computing-ring computing-north labs-teaching-walk',['Computing photos','https://www.imperial.ac.uk/computing/csg/facilities/lab/']),
+  ...hxRefs('computing-meet computing-219a computing-219b computing-219c computing-221-door computing-social computing-inner computing-project-door labs-west-walk computing-west computing-west-door computing-corner computing-windows',['Lab guide','https://www.imperial.ac.uk/computing/current-students/course-admin/noticeboards/msc-computing-noticeboard/']),
+  ['computing-print',['Lab printing','https://www.imperial.ac.uk/computing/people/csg/services/printing/']],
+  ...hxRefs('computing-east computing-rear computing-projects computing-projects-end computing-225',['Lab facilities','https://www.imperial.ac.uk/computing/csg/facilities/lab/workstations/']),
   ...hxRefs('blackett-link blackett-huxley',bridgeGuide),
   ['blackett-308',hxPhoto('lecture-theatre-s-308')],
   ['ayrton-turn',['Google Street View',streetViewURL('callendar-sherfield',250,5,75)]],
@@ -1123,7 +1129,7 @@ export class CampusGuide {
     this.pitch=aerial ? .69:-p.pitch;
     this.distance=index===0?188:143;
     const gallery = p.id === 'tower-gallery';
-    get('guide-ground').textContent=gallery?'Gallery':p.level?'Level '+p.level:'Street';
+    get('guide-ground').textContent=gallery?'Gallery':p.level?'Level '+p.level:p.area?.startsWith('Blackett · Entrance')?'Entrance':p.id==='blackett-flight'?'Stairs':'Street';
     if(aerial && gallery) this.focus.set(x,y,z);
     else if(aerial) this.focus.set(p.tx,12,p.tz);
     else this.focus.set(x,y+1.72,z);

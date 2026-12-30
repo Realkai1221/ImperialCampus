@@ -5,14 +5,17 @@ import * as THREE from 'three';
 import {BuildingBuilder,ringOf} from './geom.js';
 import {trimSolid,openingFrame} from './openings.js';
 import {automaticDoor} from './doors.js';
-import {TURN,FOOT,TOP,RUN,SPLIT,SOUTH,RISE,STREET_DOOR,UPPER,UPPER_TURN,installFloors} from './huxleyPlan.js';
+import {TURN,FOOT,TOP,RUN,SPLIT,SOUTH,RISE,STREET_DOOR,UPPER,UPPER_TURN,installFloors,labU,labOpenings,labVoids} from './huxleyPlan.js';
 import {streetFront} from './huxleyFront.js';
 import {interiorKit} from './huxleyLight.js';
+import {polishedFloors} from './reflections.js';
 import {computingWing} from './huxleyEast.js';
 import {southRooms} from './huxleySouth.js';
 import {concourse} from './huxleyConcourse.js';
 import {teachingLobby} from './huxleyTheatre.js';
 import {welcome} from './huxleyReception.js';
+import {computingLabs} from './huxleyLabs.js';
+import {finishScreens} from './huxleyScreens.js';
 
 const ALLOY='#b5b9ba', DARK='#263d4d', WHITE='#edeae2', BLUE='#19497a';
 const RIGHT=Math.PI/2;
@@ -83,8 +86,12 @@ function shell(world,group,at,local,lobby,Y) {
   bb.addBuilding({...base,r:[outline.flat(),...base.r.slice(1)]},data.facades);
   const mesh=new THREE.Mesh(portals(bb.geometry(),local,[
     [-10.77,1.81,-3.75,.46,lobby-1.03,lobby+3.799],
+    [-42.85,-30.36,-1.31,.46,lobby-.03,lobby+2.836],
     [4.74,10.22,-35.06,-28.32,Y-.16,Y+3.06],
     [5.35,18.43,-20.99,-11.16,base.b-.2,Y+4.489],
+    // The rear court begins on the roof of Computing. Only its four
+    // inner walls need trimming, the outer precast bays stay continuous.
+    [-31,-5.27,-33.05,-16.68,lobby-.1,Y+.04],
     [-5.948,-4.912,-31.897,-18.344,Y+.19,Y+3.121],
     [-44.32,-29.942,-40.283,-37.165,Y+.11,Y+3.128],
     [3.18,11.1,-60.18,-47.96,base.b-.5,3.301],
@@ -108,7 +115,10 @@ function shell(world,group,at,local,lobby,Y) {
     // The low wing bridges the bend from Ayrton Road into Wells Way.
     // A solid outline here used to meet Sherfield across the whole lane.
     const e=data.entrances.find(e=>e.n==='Huxley Building');
-    const passage=openingFrame(e.x,e.z,e.a,[[3.18,-60.18,11.1,-47.96,b.b-.4,3.301]]);
+    const passage=openingFrame(e.x,e.z,e.a,[
+      [3.18,-60.18,11.1,-47.96,b.b-.4,3.301],
+      ...labVoids(b.b-.4,Y-.279),
+    ]);
     trimSolid({p:lower.flat(),b:b.b-.4,h:Y-.279-(b.b-.4),openings:passage.cuts},
       (poly,b,t)=>world.addCollider(poly,b,t));
     const rim=[...outline.slice(0,14),at(7.54,-35.041),at(5.861,-35.041),
@@ -215,14 +225,13 @@ function stair(f) {
 function stairsHall(f){
   const {Y,lobby,lo,hi,floor,ceiling,wall,box,block,sign}=f;
   // Level 2. Reception and the lower lift bank are in a wider bay.
-  floor(-8.36,SOUTH,-12.96,STREET_DOOR,lobby);
+  floor(labU(449),SOUTH,-12.96,STREET_DOOR,lobby);
   floor(-.74,SOUTH,FOOT,-12.96,lobby);
   ceiling(-8.36,SOUTH,-12.96,STREET_DOOR,lo);
   ceiling(-.74,SOUTH,FOOT,-12.96,lo);
   block(-1.213,-8.12,14.28,9.647,lo,lo+.131);
   block(2.602,-16.86,6.642,7.804,lo,lo+.13);
-  wall(-8.437,-8.066,.168,9.71,lobby,lo);
-  wall(-4.598,-13.042,7.747,.166,lobby,lo);
+  wall(-3.2625,-13.042,5.075,.166,lobby,lo);
   wall(-5.861,-3.207,5.024,.168,lobby,lo);
   wall(3.861,-3.21,4.179,.162,lobby,lo);
   wall(5.978,-5.315,.18,4.14,lobby,lo);
@@ -230,7 +239,7 @@ function stairsHall(f){
   const w=5.127;
   box('#393f42',-.79,lobby+.006,-4.209,w,.012,1.837,'carpet');
   for(let i=0;i<36;i++)box('#586162',-.79,lobby+.014,-3.322-i*.05,w,.006,.012);
-  for (const [u,v,width,depth] of [[-8.33,-8.124,.058,9.58],[-4.567,-12.919,7.65,.082],
+  for (const [u,v,width,depth] of [[-3.2625,-12.919,5.075,.082],
     [-5.869,-3.33,5.024,.063],[3.845,-3.33,4.082,.063],[5.856,-5.342,.071,4.06],[.884,-20.715,3.154,.054]]) {
     box('#5a5c5a',u,lobby+.068,v,width,.131,depth,'steel');
   }
@@ -271,7 +280,20 @@ export function buildHuxleyLink(world,Y) {
   southRooms(f);
   computingWing(f);
   teachingLobby(f);
+  f.flush('Huxley · teaching rooms and reception');
+  computingLabs(f);
+  finishScreens(f);
+  f.inLabs=(u,v)=>(u>=-8.36&&u<=labU(449)&&v< -9.35&&v>=-12.96)||
+    labOpenings.some(([a,b,c,d])=>u>=a&&u<=b&&v>=c&&v<=d);
   f.finish();
+  // Restrict the reflection pass to the interior so it never renders
+  // the campus again. The angled return and the lecture halls are carpet.
+  polishedFloors(f,[
+    {y:lobby,bounds:[labU(449),SOUTH,FOOT,STREET_DOOR],
+      includes:(u,v,y)=>y<lobby+2.937&&(u>=-.74||v>=-12.96)},
+    {y:Y+UPPER,bounds:[-5.146,5.3,TOP,-7.717],
+      includes:(u,v,y)=>y>Y&&y<Y+3.28&&(u<=2.46||v> -20.76)}
+  ],f.hall);
   installFloors(f);
   return group;
 }

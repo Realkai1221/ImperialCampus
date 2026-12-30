@@ -2,6 +2,39 @@
 // individual parts in world metres before submitting them to the GPU.
 import * as THREE from 'three';
 
+// The Level 3 link has no exterior opening, but the view through the
+// held-open doors crosses from one interior model into the next.
+export function prepareInteriors(rooms,camera){
+  const p=camera.position;
+  const link=rooms.some(room=>room.inLink?.(p));
+  const active=link?null:rooms.find(room=>room.enclosed(p,camera));
+  for(const room of rooms){
+    room.group.visible=link?!!room.inLink:!active||active===room;
+    if(room.group.visible)room.prepare?.(p);
+  }
+  return !link&&!active;
+}
+
+// Conservative bounds around the windows and exterior doors of one hall.
+// Never drop the exterior just because the *player* is past the doorway:
+// the third-person camera can still be on the street looking through it.
+export function exteriorInView(at,openings){
+  const boxes=openings.map(([u0,v0,u1,v1,bottom,top,reachable])=>{
+    const [x,z]=at(u0,v0),[a,b]=at(u1,v1);
+    const box=new THREE.Box3().setFromPoints([
+      new THREE.Vector3(x,bottom,z),new THREE.Vector3(a,top,b)
+    ]).expandByScalar(.36);
+    return {box,reachable};
+  });
+  const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4();
+  return (camera,u,v)=>{
+    if(!camera)return true;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    return boxes.some(b=>(!b.reachable||b.reachable(u,v,camera.position.y))&&frustum.intersectsBox(b.box));
+  };
+}
+
 function upload(attribute, start, end) {
   if (start >= end) return;
   attribute.clearUpdateRanges();

@@ -82,7 +82,54 @@ export function entranceGlass(material,faces) {
   return reflectWindows(material,faces);
 }
 
-// Reflect a perspective camera across a vertical plane. Replace its near
+// Use the same camera budget for polished interior surfaces. The mirror
+// sees just the rooms in this group. Soft sky through the entrance can be
+// approximated by the clear colour without drawing the campus twice.
+export function polishedFloors(f,levels,rooms=f.group) {
+  if(f.low)return;
+  const faces=levels.map(({y,bounds:[a,b,c,d],includes})=>{
+    const box=new THREE.Box3();
+    for(const u of [a,b])for(const v of [c,d]){
+      const [x,z]=f.at(u,v);
+      box.expandByPoint(new THREE.Vector3(x,y,z));
+    }
+    return {
+      box,range:5.75,plane:new THREE.Plane(new THREE.Vector3(0,1,0),-y),rooms,
+      includes(p){
+        if(!f.group.visible)return false;
+        const [u,v]=f.local(p.x,p.z);
+        return u>=a-.21&&u<=b+.21&&v>=c-.21&&v<=d+.21&&includes(u,v,p.y);
+      }
+    };
+  });
+  const mat=f.kit,before=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'-polished';
+  mat.onBeforeCompile=function(s,renderer){
+    before.call(this,s,renderer);
+    s.vertexShader='varying vec3 vWalkFloor;\n'+s.vertexShader.replace('#include <project_vertex>',`
+      vWalkFloor=(modelMatrix*vec4(transformed,1.)).xyz;
+      #include <project_vertex>`);
+    s.fragmentShader='varying vec3 vWalkFloor;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      if(uViewBlend>0. && vKind<1.5 && vN.y>.98 && abs(vWalkFloor.y+uViewPlane.w)<.019) {
+        vec4 clipFloor=uViewMatrix*vec4(vWalkFloor,1.);
+        vec2 reflectionUV=.5+.5*clipFloor.xy/max(.001,clipFloor.w);
+        vec2 edgeFloor=min(reflectionUV,1.-reflectionUV);
+        float fade=smoothstep(.001,.061,min(edgeFloor.x,edgeFloor.y));
+        vec2 grainFloor=texture2D(uHallGrain,vWalkFloor.xz*.461).rb-.5;
+        vec2 jitterUV=reflectionUV+grainFloor*vec2(.004,.009);
+        vec3 mirrorColour=textureLod(uViewPhoto,jitterUV,.584).rgb;
+        mirrorColour+=textureLod(uViewPhoto,jitterUV+vec2(.001,.009),1.36).rgb;
+        mirrorColour+=textureLod(uViewPhoto,jitterUV-vec2(.001,.009),1.36).rgb;
+        float cosine=clamp(normalize(vEye).y,.0,1.);
+        float specular=(.064+.331*pow(1.-cosine,2.8))*(vKind<.5?1.:.775);
+        outgoingLight=mix(outgoingLight,mirrorColour/3.,fade*uViewBlend*specular);
+      }
+      #include <opaque_fragment>`);
+  };
+  reflectWindows(mat,faces);
+}
+
+// Reflect a perspective camera across a plane. Replace its near
 // plane with the glass itself, so the interior of the building cannot
 // obscure the sky, tree canopy or the buildings across the court.
 export function mirrorCamera(camera,mirror,surface,offset=.075) {
@@ -113,12 +160,13 @@ export function mirrorCamera(camera,mirror,surface,offset=.075) {
   return true;
 }
 
-export function windowPass(renderer,scene,camera) {
+export function windowPass(renderer,scene,camera,roomsOnly=false) {
   const views=new Map();
   scene.traverse(mesh=>{
     const entry=reflectors.get(mesh.material);
     if(!entry)return;
     for(const face of entry.elevations) {
+      if(roomsOnly&&!face.rooms)continue;
       if(!views.has(face))views.set(face,new Set());
       views.get(face).add(entry.link);
     }
@@ -150,10 +198,11 @@ export function windowPass(renderer,scene,camera) {
     for(const face of views.keys()) {
       const side=face.plane.distanceToPoint(camera.position);
       if(side<.34||side>face.range || !frustum.intersectsBox(face.box))continue;
+      if(face.includes&&!face.includes(camera.position))continue;
       const distance=face.box.distanceToPoint(camera.position);
       const facing=Math.min(1,-direction.dot(face.plane.normal)+.13);
-      const score=facing*(1-distance/face.range)*(face===current?1.15:1);
-      if(distance<face.range && facing>0 && score>best){best=score;active=face;}
+      const score=face.rooms?1.36:facing*(1-distance/face.range)*(face===current?1.15:1);
+      if(distance<face.range && (face.rooms||facing>0) && score>best){best=score;active=face;}
     }
     if(!active) {
       clear();
@@ -162,25 +211,30 @@ export function windowPass(renderer,scene,camera) {
     }
     // A small overscan lets the same projective image follow head turns.
     // Refresh on translation, a large turn or a time/lighting change.
-    const k=Math.min(.64,704/Math.max(size.x,size.y));
+    const k=active.rooms?Math.min(.48,416/Math.max(size.x,size.y)):Math.min(.64,704/Math.max(size.x,size.y));
     const w=Math.max(4,Math.round(size.x*k)),h=Math.max(4,Math.round(size.y*k));
     const moved=lastPos.distanceToSquared(camera.position)>.038 || direction.dot(lastLook)<.991;
     if(active!==current || moved || frames++>12 || target?.width!==w || target?.height!==h) {
       clear();
       current=null;
       if(!mirrorCamera(camera,mirror,active.plane))return;
-      if(!target)target=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType});
+      if(target&&target.texture.generateMipmaps!==!!active.rooms){target.dispose();target=null;}
+      if(!target)target=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,
+        generateMipmaps:!!active.rooms,minFilter:active.rooms?THREE.LinearMipmapLinearFilter:THREE.LinearFilter});
       target.setSize(w,h);
       project.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
       const previous=renderer.getRenderTarget();
       const shadows=renderer.shadowMap;
       const {autoUpdate,needsUpdate}=shadows;
+      const sky=active.rooms&&renderer.getClearColor(new THREE.Color()),alpha=sky&&renderer.getClearAlpha();
       // Avoid feedback and an extra three cascade renders per reflection.
       shadows.autoUpdate=shadows.needsUpdate=false;
       try {
         renderer.setRenderTarget(target);
-        renderer.render(scene,mirror);
+        if(sky)renderer.setClearColor(0xb7c5ce,1);
+        renderer.render(active.rooms||scene,mirror);
       } finally {
+        if(sky)renderer.setClearColor(sky,alpha);
         shadows.autoUpdate=autoUpdate;
         shadows.needsUpdate=needsUpdate;
         renderer.setRenderTarget(previous);

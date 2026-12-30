@@ -26,7 +26,7 @@ export function localWall(f,x,z,a=0) {
 
 // Blue door sets on both levels. A cut-out circular vision panel is used
 // at 213, a long slot elsewhere. Opening width is shared with the jambs.
-export function panelDoor(f,{x,z,y,a=0,w=1.62,h=2.206,colour=NAVY,title='',round=false,pair=true,active=true}) {
+export function panelDoor(f,{x,z,y,a=0,w=1.62,h=2.206,colour=NAVY,title='',round=false,pair=true,active=true,vision='slot'}) {
   const {world,hall,low,local}=f;
   const {box,block,sign}=localWall(f,x,z,a);
   const pivotGroup=new THREE.Group();
@@ -52,7 +52,28 @@ export function panelDoor(f,{x,z,y,a=0,w=1.62,h=2.206,colour=NAVY,title='',round
     const u=-d*(width*.5+.024);
     const wood=(col,du,dy,dv,sx,sy,sz)=>pieces.push(part(BOX,col,{x:u+du,y:dy,z:dv,sx,sy,sz}));
     const middle=1.486;
-    if(round){
+    if(vision==='solid'){
+      wood(colour,0,h/2,0,width+.044,h,.064);
+      for(const side of [-1,1]){
+        wood('#b9ad93',0,.144,.035*side,width+.04,.284,.013);
+        wood('#a28261',0,h-.19,.034*side,.104,.041,.007);
+      }
+    }else if(vision==='diamond'){
+      const shape=new THREE.Shape(),b=width*.5+.02;
+      shape.moveTo(-b,0);shape.lineTo(b,0);shape.lineTo(b,h);shape.lineTo(-b,h);shape.closePath();
+      for(const cy of [1.021,1.513]){
+        const offset=-d*.113,r=.155;
+        const hole=new THREE.Path();
+        hole.moveTo(offset,cy+r);hole.lineTo(offset+r,cy);hole.lineTo(offset,cy-r);
+        hole.lineTo(offset-r,cy);hole.closePath();shape.holes.push(hole);
+        const centre=u+offset;
+        glass.push(part(new THREE.PlaneGeometry(.222,.222),signs.glass,{x:centre,y:cy,rz:PI/4}));
+        for(const i of [-1,1])for(const j of [-1,1]){
+          pieces.push(part(BOX,'#a5773e',{x:centre+i*.083,y:cy+j*.083,rz:-i*j*PI/4,sx:.251,sy:.022,sz:.086}));
+        }
+      }
+      pieces.push(part(new THREE.ExtrudeGeometry(shape,{depth:.063,bevelEnabled:false}),colour,{x:u,z:-.0315}));
+    }else if(round){
       const shape=new THREE.Shape(),r=.179,b=width*.5+.02;
       shape.moveTo(-b,0);shape.lineTo(b,0);shape.lineTo(b,h);shape.lineTo(-b,h);shape.closePath();
       const hole=new THREE.Path();hole.absarc(0,middle,r,0,2*PI,true);shape.holes.push(hole);
@@ -61,9 +82,11 @@ export function panelDoor(f,{x,z,y,a=0,w=1.62,h=2.206,colour=NAVY,title='',round
       for(const sd of [-1,1])pieces.push(part(rim,STEEL,{x:u,y:middle,z:sd*.036}));
       glass.push(part(new THREE.CircleGeometry(r,24),signs.glass,{x:u,y:middle}));
     } else {
-      const widthGlass=Math.min(.186,width*.27),hw=width/2+.021;
+      const clear=vision==='glass',slot=vision==='horizontal';
+      const widthGlass=clear?width-.035:slot?width*.613:Math.min(.186,width*.27),hw=width/2+.021;
       const win=widthGlass*.5;
-      const bottom=.364,top=h-.172;
+      const bottom=clear?.085:slot?1.365:.364,top=slot?1.558:h-(clear?.064:.172);
+      if(clear)for(const height of [.952,1.421])wood('#bbc8c9',0,height,0,widthGlass,.034,.012);
       wood(colour,0,bottom/2,0,width+.044,bottom,.066);
       wood(colour,0,(h+top)/2,0,width+.044,h-top,.066);
       for(const j of [-1,1]){
@@ -72,17 +95,23 @@ export function panelDoor(f,{x,z,y,a=0,w=1.62,h=2.206,colour=NAVY,title='',round
       }
       for(const dy of [bottom,top])wood('#17252e',0,dy,0,widthGlass,.022,.08);
       glass.push(part(new THREE.PlaneGeometry(widthGlass,top-bottom),signs.glass,{x:u,y:(top+bottom)/2}));
+      if(slot&&!low)for(const sd of [-1,1])for(let j=-6;j<=6;j++){
+        const t=j*width/14+.014*Math.sin(j*13);
+        wood(j%2?'#986538':'#925e31',t,bottom/2,sd*.033,.005,bottom-.02,.002);
+        wood('#925f34',t,(h+top)/2,sd*.033,.005,h-top-.02,.002);
+      }
     }
     for(const sd of [-1,1]){
       wood('#999f9f',-d*(width*.5-.12),1.089,sd*.043,.066,.429,.024);
       wood('#d3d3c6',-d*(width*.5-.12),1.092,sd*.104,.025,.368,.024);
       for(const dy of [.918,1.267])wood('#c9c9b9',-d*(width*.5-.12),dy,sd*.079,.026,.021,.06);
-      wood('#a0a4a4',0,.076,sd*.035,width+.034,.149,.009);
+      wood(vision==='horizontal'?'#bf9d68':'#a0a4a4',0,.076,sd*.035,width+.034,.149,.009);
     }
     wood('#76929e',d*(width*.5-.134),h-.082,.069,.228,.078,.077);
     const panel=new THREE.Mesh(mergeParts(pieces),bodyMat);
     panel.name=pivotGroup.name+' · leaf';
-    hinge.add(panel,new THREE.Mesh(mergeParts(glass),glassMat));
+    hinge.add(panel);
+    if(glass.length)hinge.add(new THREE.Mesh(mergeParts(glass),glassMat));
     pivotGroup.add(hinge);
     panels.push({d,hinge});
   }

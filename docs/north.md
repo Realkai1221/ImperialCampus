@@ -5,7 +5,7 @@ Two walks connect buildings indoors. The third stays at street level and passes 
 | Walk | Length | Where to pause |
 | --- | ---: | --- |
 | [Sherfield to Prince Consort Road](https://imperial-simulator.pages.dev/#engineering-walk) | 141 m | At 27 m face the glazed control room, at 56 m descend into Bone and at 132 m look through the Roderic Hill doors to Beit. |
-| [Blackett to Huxley](https://imperial-simulator.pages.dev/#blackett-walk) | 124 m | Take the stairs from 31 m or visit the lifts. Cross the link at 103 m and enter Room 308 at 122 m. |
+| [Blackett to Huxley](https://imperial-simulator.pages.dev/#blackett-walk) | 115 m | Take the red stair at 19 m. Reach Level 3 at 33 m, cross into Huxley at 98 m and look across Room 308 at 114 m. |
 | [Callendar Gate to Imperial College Road](https://imperial-simulator.pages.dev/#callendar-walk) | 235 m | Turn by the round planter at 119 m. Go under Huxley at 126 m, look up at the Western Gallery at 161 m and find the library ramp at 198 m. |
 
 ## Sherfield, Chemical Engineering, Bone and Roderic Hill
@@ -28,6 +28,8 @@ The earlier Bone marker suggested an entrance from a courtyard. [Imperial’s pl
 
 ## Blackett to Huxley
 
+[Explore the other seven indoor walks](interiors.md) through the Physics theatres, lower study foyer, tutorial room and Computing labs. Press **M** or tap the minimap for all five plans.
+
 | Place | Earlier model | Updated model |
 | --- | --- | --- |
 | [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett-front) | ![Earlier Blackett Laboratory](north/bk-front-before.jpg) | ![Recessed threshold, push doors and inner revolving drum visible from Prince Consort Road](north/bk-front.jpg) |
@@ -40,7 +42,7 @@ The earlier Bone marker suggested an entrance from a courtyard. [Imperial’s pl
 | [Side ramp from the court](https://imperial-simulator.pages.dev/#blackett-ramp) | [The link into Huxley](https://imperial-simulator.pages.dev/#blackett-link) |
 | ![Rails rising to the timber doors](north/blackett-ramp.jpg) | ![Level entrance into the east corridor beside Room 308](north/blackett-link.jpg) |
 
-On foot, approach either lift and press **E**. Both stop on Levels 2 and 3. The [Huxley survey](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley) records a 1.57 m wide level connection. From here you can turn into [Room 308](https://imperial-simulator.pages.dev/#blackett-308), follow the [east corridor](huxleyLink.md) or walk back through Physics. The number and spacing of internal stairs and the placement of display cases are estimates.
+In the simulation, press **E** at the first lift on Level 2 to go up to Level 3, or at the second to go down to Level 1. Both return to Level 2. The [Huxley survey](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/huxley) records a 1.57 m wide level connection. From here you can turn into [Room 308](https://imperial-simulator.pages.dev/#blackett-308), follow the [east corridor](huxleyLink.md) or walk back through Physics. Stair dimensions and the placement of display cases are estimates.
 
 ## Under the Walkway and down Wells Way
 

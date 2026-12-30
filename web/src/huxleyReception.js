@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {BOX,CYL,mergeParts,part} from './geom.js';
 import {UPPER} from './huxleyPlan.js';
 import {RIGHT,localWall,monitor,fixedDoor,notices,bins} from './huxleyFit.js';
+import {labLobby} from './huxleyLabLobby.js';
 
 const PI=Math.PI, WHITE='#f4f2ed', METAL='#a8aead';
 const positions=[-14.313,-17.328];
@@ -47,13 +48,14 @@ function reception(f) {
     block(x,z,.347,.344,y-.23,y+1.53);
     if(i%2===0)shade(x,y,z,.91,1.13);
   }
-  box('#b9bcbd',-5.433,y+.049,-7.399,3.847,.099,.204,'steel');
-  box(WHITE,-5.414,y+.606,-7.369,3.715,1.046,.183,'gloss');
-  box('#eff0ee',-5.422,y+1.144,-7.424,3.738,.081,.337,'gloss');
-  for(let j=0;j<3;j++)box('#e2e2db',-6.676+1.235*j,y+.603,-7.263,1.224,1.01,.028,'gloss');
-  box('#d1b78d',-5.083,y+.745,-7.853,4.326,.069,.874,'timber');
-  block(-5.394,-7.729,3.745,1.041,y-.23,y+1.512);
-  shade(-5.275,y,-7.441,4.85,1.597);
+  // The straight counter finishes against the east jamb of the lab lobby.
+  box('#b9bcbd',-4.609,y+.049,-7.399,2.192,.099,.204,'steel');
+  box(WHITE,-4.635,y+.606,-7.369,2.162,1.046,.183,'gloss');
+  box('#eff0ee',-4.64,y+1.144,-7.424,2.184,.081,.337,'gloss');
+  for(let j=0;j<2;j++)box('#e2e2db',-5.175+1.076*j,y+.603,-7.263,1.066,1.01,.028,'gloss');
+  box('#d1b78d',-4.317,y+.745,-7.853,2.794,.069,.874,'timber');
+  block(-4.631,-7.729,2.176,1.041,y-.23,y+1.512);
+  shade(-4.625,y,-7.441,2.885,1.597);
   // The lowered top wraps towards the visitor, with a 760 mm work surface
   // and two separate cheeks so there is a real space underneath.
   const p=-2.398,q=-9.713;
@@ -64,10 +66,10 @@ function reception(f) {
   block(-2.186,-9.523,2.476,2.8,y-.22,y+1.15);
   shade(-1.538,y,q,1.946,3.591,.38);
   monitor(f,-2.717,y+.773,-8.126,PI+.417,false);
-  monitor(f,-5.24,y+.781,-7.906,PI,false);
+  monitor(f,-4.815,y+.781,-7.906,PI,false);
   box('#2e3439',-1.647,y+.913,-9.227,.167,.291,.21,'gloss');
   box('#1b2330',-1.562,y+.976,-9.242,.029,.15,.141,'glass');
-  for(const [x,z]of [[-3.676,-9.048],[-5.66,-8.736]]){
+  for(const [x,z]of [[-3.676,-9.048],[-4.916,-8.736]]){
     round('#353a3e',x,y+.317,z,.043,.529,'steel');
     round('#2a3035',x,y+.513,z,.271,.088,'cloth');
     box('#242b30',x,y+.832,z-.249,.455,.506,.091,'cloth',{rx:-.12});
@@ -75,26 +77,27 @@ function reception(f) {
     shade(x,y,z,.889,.943);
     if(!low)for(let i=0;i<5;i++)box('#35383b',x,y+.087,z,.584,.03,.033,'steel',{ry:i*PI/5});
   }
-  for(let j=0;j<5;j++){
-    const x=-7.651+1.193*j;
+  for(let j=0;j<3;j++){
+    const x=-5.088+1.193*j;
     box('#e3e3db',x,y+.532,-12.557,1.187,1.035,.612,'paint');
     for(const d of [-1,1]) {
       box('#f7f6ed',x+.293*d,y+.53,-12.237,.579,.991,.064,'gloss');
       box('#a2a5a5',x+.063*d,y+.781,-12.181,.019,.169,.033,'steel');
     }
   }
-  box('#d4cbbc',-5.253,y+1.083,-12.507,6.127,.076,.705,'timber');
-  block(-5.229,-12.559,6.102,.847,y-.47,y+1.51);
-  sign('Huxley Building',-5.667,y+2.188,-12.881,4.38,.393,0,'#f4f3ee','#39434b');
-  for(let i=0;i<8;i++)box(['#17305d','#f3f0ec','#9a413d','#4f6061'][i%4],-6.64+.087*i,y+1.263,-12.409,.083,.281,.263,'cloth');
-  notices(f,-3.367,y+1.737,-12.946,0,'Information',1.493,.986);
-  fixedDoor(f,-8.323,y,-10.173,RIGHT,'', '#174375');
-  notices(f,-8.351,y+1.63,-5.098,RIGHT,'Imperial College London',2.207,1.508,3);
+  box('#d4cbbc',-3.895,y+1.083,-12.507,3.623,.076,.705,'timber');
+  block(-3.895,-12.559,3.623,.847,y-.47,y+1.51);
+  sign('Huxley Building',-4.174,y+2.188,-12.925,2.868,.353,0,'#f4f3ee','#39434b');
+  for(let i=0;i<8;i++)box(['#17305d','#f3f0ec','#9a413d','#4f6061'][i%4],-5.17+.087*i,y+1.263,-12.409,.083,.281,.263,'cloth');
+  notices(f,-1.905,y+1.737,-12.946,0,'Information',1.448,.986);
+  fixedDoor(f,-5.72,y,-10.473,RIGHT,'', '#174375');
+  notices(f,-4.518,y+1.63,-3.302,PI,'Imperial College London',1.978,1.374,3);
   for(let j=0;j<6;j++) {
-    const z=-4.171-.191*j;
-    box('#dcdad4',-8.214,y+.428,z,.257,.564,.176,'paint');
-    box('#b3b5b0',-8.113,y+.726,z,.093,.038,.154);
+    const x=-4.038-.191*j;
+    box('#dcdad4',x,y+.428,-3.413,.176,.564,.257,'paint');
+    box('#b3b5b0',x,y+.726,-3.514,.154,.038,.093);
   }
+  labLobby(f);
   // Blue single door next to the main lift bank, then the Clore returns.
   fixedDoor(f,-.662,y,-19.791,RIGHT,'', '#194374');
   bins(f,4.174,y,-3.743,3);
@@ -106,9 +109,9 @@ function reception(f) {
 // Centre-opening landing doors and a shared lift car per shaft. The
 // mirrored panel, navy floor, rail heights and 1.20 m opening follow the
 // public access survey. A transfer is interruptible by a map or guide jump.
-function liftCar(f,z,index,X,label,finish,levels) {
-  const {box,block,sign,hall,flush,put,lobby,Y,shade}=f;
-  const upper=Y+UPPER,doors=[],car=new THREE.Group();
+function liftCar(f,z,index,X,label,finish,stops) {
+  const {box,block,sign,hall,flush,lobby,Y,shade}=f;
+  const doors=[],car=new THREE.Group();
   car.name=label+' · lift '+(index+1);
   car.position.set(X-.816,lobby,z);
   hall.add(car);
@@ -131,7 +134,8 @@ function liftCar(f,z,index,X,label,finish,levels) {
     for(let i=0;i<9;i++)box(i%3?'#b7bfc3':'#46c99c',-.44+.097*(i%2),.891+.059*i,k*.976,.041,.044,.013,'gloss');
   }
   flush(car.name+' · cabin',car);
-  for(const [level,y]of [lobby,upper].entries()){
+  for(const stop of stops){
+    const {level,y}=stop;
     // Keep the wall corners clear. Three narrow returns close the seam
     // between the landing and the brushed stainless doors.
     for(const d of [-1,1]){
@@ -141,9 +145,9 @@ function liftCar(f,z,index,X,label,finish,levels) {
     box('#acaeac',X,y+2.239,z,.144,.092,1.414,'steel');
     box('#b2b6b0',X,y+.006,z,.244,.013,1.352,'steel');
     box('#969991',X+.025,y+2.446,z,.047,.134,.422,'steel');
-    sign(levels[level],X+.062,y+2.446,z,.159,.097,RIGHT,'#142220','#83dda6');
+    sign(level,X+.062,y+2.446,z,.159,.097,RIGHT,'#142220','#83dda6');
     shade(X+.173,y,z,1.079,1.922,.276);
-    flush(car.name+' · landing frame '+levels[level]);
+    flush(car.name+' · landing frame '+level);
     const leaves=[];
     for(const d of [-1,1]) {
       const leaf=new THREE.Group();
@@ -151,15 +155,18 @@ function liftCar(f,z,index,X,label,finish,levels) {
       // Meet exactly at the centre line without a see-through seam.
       box(finish,0,1.103,0,.067,2.191,.622,'steel');
       box('#85847d',.031,1.101,d*.302,.014,2.196,.014,'steel');
-      flush(car.name+' · door '+levels[level],leaf);
+      flush(car.name+' · door '+level,leaf);
       hall.add(leaf);leaves.push({leaf,d});
     }
-    doors.push(leaves);
+    doors.push({stop,leaves});
   }
-  block(X-.873,z,1.613,2.43,lobby-.34,Y+2.85);
-  return {z,car,move(floor,open,exit){
-    car.position.y=lobby+floor*(upper-lobby);
-    for(const [i,list]of doors.entries())for(const {leaf,d}of list)leaf.position.z=z+d*(.311+.654*(i?exit:open));
+  block(X-.873,z,1.613,2.43,stops[0].y-.34,Y+2.85);
+  return {z,position:car.position,move(y,origin,dest,arrive,leave){
+    car.position.y=y;
+    for(const {stop,leaves}of doors){
+      const open=stop===origin?arrive:stop===dest?leave:0;
+      for(const {leaf,d}of leaves)leaf.position.z=z+d*(.311+.654*open);
+    }
   }};
 }
 export function welcome(f){
@@ -194,26 +201,31 @@ export function welcome(f){
   world.huxleyLift=liftBank(f,X,positions,'Huxley','Walkway','Queen’s Gate');
 }
 
-// A row of passenger lifts serving two walkable landings. The floor
-// labels and geometry belong to each building, the ride stays the same.
-export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab',levels=['2','3']){
+// An optional lower landing gives the second car a down call at the
+// lobby. Either car returns to the lobby from either outer landing.
+export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab',levels=['2','3'],{bottom}={}){
   const {lobby,Y,local,at,flush}=f;
-  const upper=Y+UPPER,CAR=X-.816,landing=X+1.355;
-  const cars=positions.map((v,i)=>liftCar(f,v,i,X,label,finish,levels));
+  const entry={y:lobby,level:levels[0],name:downName};
+  const upper={y:Y+UPPER,level:levels[1],name:upName};
+  const stops=bottom?[bottom,entry,upper]:[entry,upper];
+  const CAR=X-.816,landing=X+1.355;
+  const cars=positions.map((v,i)=>liftCar(f,v,i,X,label,finish,stops));
   flush(label+' · lift signs and reveals');
-  cars[1]?.move(1,0,0);
+  cars[1]?.move((bottom??upper).y);
   let travel=null;
-  const stop=pos=>{
+  const route=pos=>{
     const [u,v]=local(pos.x,pos.z);
     if(u<X+.018||u>X+2.147)return null;
     const car=cars.find(k=>Math.abs(k.z-v)<1.039);
     if(!car)return null;
-    const up=Math.abs(pos.y-lobby)<.287;
-    return up||Math.abs(pos.y-upper)<.287?{u,v,up,car}:null;
+    const origin=stops.find(stop=>Math.abs(pos.y-stop.y)<.287);
+    if(!origin)return null;
+    const outer=bottom&&car===cars[1]?bottom:upper;
+    return {u,v,origin,dest:origin===entry?outer:entry,car};
   };
-  const locate=(player,u,v,floor)=>{
+  const locate=(player,u,v,y)=>{
     const [x,z]=at(u,v);
-    player.place(x,z,lobby+floor*(upper-lobby));
+    player.place(x,z,y);
     player.onGround=true;
     if(travel)travel.last.copy(player.pos);
   };
@@ -221,29 +233,29 @@ export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab',le
   return {
     get inside(){return travel!==null&&travel.t>1.413&&travel.t<7.43;},
     prompt(pos){
-      if(travel)return label+'  ·  Level '+levels[+travel.up];
-      const end=stop(pos);
-      return end?'<kbd>E</kbd> '+'Lift to Level '+levels[+end.up]+' · '+(end.up?upName:downName):'';
+      if(travel)return label+'  ·  Level '+travel.dest.level;
+      const dest=route(pos)?.dest;
+      return dest?'<kbd>E</kbd> Lift to Level '+dest.level+' · '+dest.name:'';
     },
     start(player,instant){
       if(travel)return true;
-      const info=stop(player.pos);
+      const info=route(player.pos);
       if(!info)return false;
       player.setRiding(false);
-      const {up,car}=info;
+      const {dest,car}=info;
       if(instant){
-        car.move(+up,0,0);
-        locate(player,landing,car.z,+up);
+        car.move(dest.y);
+        locate(player,landing,car.z,dest.y);
       } else {
-        travel={...info,t:0,last:player.pos.clone(),from:(car.car.position.y-lobby)/(upper-lobby)};
+        travel={...info,t:0,last:player.pos.clone(),from:car.position.y};
       }
       return true;
     },
     update(player,dt){
       if(!travel)return false;
-      const {u,v,up,from,car,last}=travel;
+      const {u,v,origin,dest,from,car,last}=travel;
       if(player.pos.distanceToSquared(last)>.0025){
-        car.move(+up,0,0);travel=null;return false;
+        car.move(dest.y);travel=null;return false;
       }
       const t=travel.t+=dt;
       const call=s(t,0,.972),align=s(t,.23,1.201),enter=s(t,1.475,2.652);
@@ -252,10 +264,8 @@ export function liftBank(f,X,positions,label,upName,downName,finish='#b2b2ab',le
       const leave=s(t,5.773,6.304)-s(t,7.492,7.99);
       // A call brings an empty car to the landing. Keep the visitor
       // on that landing until the doors have closed behind them.
-      const start=up?0:1;
-      const passenger=start+(up?slide:-slide);
-      const floor=passenger+(from-start)*(1-call);
-      car.move(floor,up?arrive:leave,up?leave:arrive);
+      const passenger=THREE.MathUtils.lerp(origin.y,dest.y,slide);
+      car.move(THREE.MathUtils.lerp(from,passenger,call),origin,dest,arrive,leave);
       locate(player,u+(CAR-u)*enter+(landing-CAR)*exit,v+(car.z-v)*align,passenger);
       if(t>=7.99)travel=null;
       return true;

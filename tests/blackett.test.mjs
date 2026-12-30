@@ -14,6 +14,7 @@ const THREE = await import('three');
 const { World } = await import('../web/src/world.js');
 const { places } = await import('../web/src/guide.js');
 const { buildBlackett } = await import('../web/src/blackett.js');
+const { tutorial } = await import('../web/src/blackettPlan.js');
 const { prepareBlackett, buildBlackettLink } = await import('../web/src/blackettLink.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json', page)));
 const heights = readFileSync(new URL('data/terrain.bin', page));
@@ -52,6 +53,19 @@ test('the street wing fills the original collider right out to both ends', () =>
     ray.set(pos(u,10,5),new THREE.Vector3(-s,0,-c));
     const hit = ray.intersectObject(model)[0];
     assert.ok(hit && hit.distance > 4 && hit.distance < 5.1);
+  }
+});
+test('four teaching room casements look through the street wing and retain their sills',()=>{
+  interior.updateMatrixWorld(true);
+  for(const k of [-1,1])for(const d of [-1,1]){
+    const u=tutorial.centre+k*tutorial.bay/2+d*.66;
+    const sightLine=h=>new THREE.Raycaster(pos(u,h-ground,-1.59),new THREE.Vector3(s,0,c),0,3)
+      .intersectObjects([interior,model]);
+    const clear=sightLine(tutorial.sill+.773);
+    assert.ok(clear.some(hit=>hit.object.material.transparent),u+' missing glass');
+    assert.ok(clear.every(hit=>hit.object.material.transparent),u+' opaque backing');
+    assert.ok(sightLine(tutorial.sill-.076).some(hit=>!hit.object.material.transparent),u+' missing sill');
+    assert.equal(blocked(u,tutorial.sill+.773-ground,-.67),true);
   }
 });
 test('the Blackett doorway, canopy, guide viewpoint and dash landing agree with collisions', () => {

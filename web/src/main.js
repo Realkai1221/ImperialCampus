@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CampusGuide, places, readView, landing, guideLanding } from './guide.js';
 import { campusRenderer } from './photography.js';
-import { campusVisibility } from './visibility.js';
+import { campusVisibility,prepareInteriors } from './visibility.js';
 import { World } from './world.js';
 import { prepareCampus, buildLandmarks } from './landmarks.js';
 import { Env, londonMonth, seasonFor, fmtMinutes, londonNowMinutes, sunTimes } from './env.js';
@@ -150,9 +150,7 @@ async function main() {
   campusVisibility(scene, world, env);
   const renderCampus = campusRenderer(renderer, scene, camera, settings.quality);
   const draw=()=>{
-    const active=interiors.find(room=>room.enclosed(camera.position));
-    landmarks.visible=world.group.visible=!active;
-    for(const room of interiors)room.group.visible=!active||active===room;
+    landmarks.visible=world.group.visible=prepareInteriors(interiors,camera);
     renderCampus();
   };
   const rig = new CameraRig(camera, world);
@@ -263,7 +261,7 @@ async function main() {
   function openGuide(view) {
     if (state !== 'guide') guideReturn = state === 'title' ? 'title' : 'play';
     if (!view && guideReturn === 'play') {
-      const level=mapImg.floorPlan?.floor(player.pos);
+      const level=mapImg.planAt(player.pos)?.floor(player.pos);
       const dist = p => p.id === 'tower-gallery' ? (onGallery() ? 0 : Infinity)
         : Math.hypot(p.x-player.pos.x,p.z-player.pos.z)+(level&&p.level!==level?24:0);
       const nearest = places.reduce((a,b)=>dist(a)<dist(b)?a:b);
@@ -299,6 +297,9 @@ async function main() {
   });
   function openMap() { setState('map'); big.open(player, dash.target); }
   function closeMap() { setState('play'); }
+  addEventListener('resize',()=>{
+    if(state==='map')big.open(player,dash.target,big.zoom,big.level,big.plan);
+  });
 
   // ------------------------------------------------------------ time of day
   // Real London time, or any chosen clock time today (the sun is placed where it really is in London then).

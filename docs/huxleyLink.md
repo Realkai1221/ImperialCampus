@@ -1,5 +1,7 @@
 # Inside Huxley
 
+[Follow the computing lab walks](interiors.md) for the updated reception, 219, the glazed meeting rooms, 221, 202, 206, 210 and 225. Use **M** and **Find room** to switch between the two Huxley floors and the three levels of Blackett.
+
 [Enter at 180 Queen’s Gate](https://imperial-simulator.pages.dev/#huxley-walk) on Level 2 or [cross from Sherfield](https://imperial-simulator.pages.dev/#sherfield-walk) on Level 3. These are two entrances to the same building. On foot, press **M** or tap the minimap to see the floor you are on. Choose **Level 2** or **Level 3** to see the other plan and tap a room to enter. **Campus map** takes you back to the wider site.
 
 | Guided walk | Length | Stops along the route |
@@ -41,6 +43,6 @@ The [Level 2 plan](https://www.imperial.ac.uk/media/migration/faculty-of-enginee
 
 The entrance at (−180.17, −42.70) m anchors the model relative to Queen’s Tower. The local axes in [the floor code](../web/src/huxleyPlan.js) point south along the frontage and west towards the road. The outside wall retains its [45 bays](facades.md). The bridge turns into a 1.51 m opening at (−149.62, −39.29) m, about 3 m further west than in the earlier model. The bridge landing is at +4.07 m. The short ramp reaches +4.29 m, and two flights of nine steps connect the bridge to the lobby at +0.99 m.
 
-The plans establish relative positions and routes. Wall thickness, the alignment of the plans with the existing shell, rise and run, row spacing, placement of loose furniture and the appearance of unseen corners are estimates. Office fronts, other floors and the connection into Blackett remain closed. The game simplifies access and door operation. Use the linked access guides when planning an actual visit.
+The plans establish relative positions and routes. Wall thickness, the alignment of the plans with the existing shell, rise and run, row spacing, placement of loose furniture and the appearance of unseen corners are estimates. The [connection to Blackett](north.md) is open on Level 3. Offices and the other floors remain closed. The game simplifies access and door operation. Use the linked access guides when planning an actual visit.
 
-Run `node --test tests/huxleyLink.test.mjs tests/guide.test.mjs` to check the two floors, map targets, entrance leaves, headroom, treads, lift travel, seating counts and the guided routes in both directions.
+Run `node --test tests/huxleyLink.test.mjs tests/northInteriors.test.mjs tests/guide.test.mjs` to check the two floors, map targets, entrance leaves, headroom, treads, lift travel, seating counts and the guided routes in both directions.

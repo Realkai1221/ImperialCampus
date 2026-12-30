@@ -2,6 +2,7 @@
 // the visual building data only contains the taller north-south laboratory.
 import * as THREE from 'three';
 import { BOX, BuildingBuilder, mergeParts, part, rgb } from './geom.js';
+import { tutorial } from './blackettPlan.js';
 
 const CONCRETE = '#d3cec0', ALLOY = '#c6bba5', FRAME = '#665e52', DARK = '#303638';
 const FACE = [ [0,0], [1,0], [1,1], [0,0], [1,1], [0,1] ];
@@ -126,24 +127,62 @@ export function buildBlackett(world, data) {
   // The survey follows a slight kink at the entrance. Match the straight
   // plane of the new wall along its length, including the projecting piers.
   const lintel=6.18,entranceWidth=bay*5-.42,fin=entranceWidth/23;
-  // The cross-wing spans a double-height entry. Keep the rear passage
-  // open down to Level 2, including the recess behind the stone podium.
   for(const d of [-1,1])block(d*(half+8.035)*.5,-.5,.02,half-8.035,top+.5,.48);
   block(0,lintel,.02,16.07,top-lintel,.48);
-  for (const [left,right,d] of [[-half,-9,14.82],[-9,9,16.5],[9,half,18.63]]) {
-    const base=left===-9?lintel:-1;
+
+  // The lecture rooms extend behind the podium and the entrance jambs.
+  // Close the exposed perimeter, leaving the junction with the taller
+  // north-south spine open to the stair, lifts and connecting corridors.
+  const east = 14.82, west = 18.63, skin = 0.18;
+  const spineEast = -10.65, spineWest = 8.32, jamb = 8.014;
+  const basement = -6.38-ground, slab = 0.2;
+  function wall(left,right,back,front) {
+    const x = (left+right)/2, z = (back+front)/2;
+    const w = right-left, d = front-back, side = w<d;
+    box('#c7c3b8',x,(lintel+basement)/2,z,w,lintel-basement,d);
+    box('#887f74',x,0.6,z,side ? w+0.02 : w,2.1,side ? d : d+0.05);
+  }
+  if(data.blackett){
+    // Room 311 supplies the deep reveals, window frames and through glass.
+    wall(-half,tutorial.left,-skin,0);
+    wall(tutorial.right,-9,-skin,0);
+    const y=tutorial.sill-ground;
+    box('#c7c3b8',tutorial.centre,(y+basement)/2,-skin/2,2*bay,y-basement,skin);
+  }else wall(-half,-9,-skin,0);
+  wall(9,half,-skin,0);
+  wall(-half,-half+skin,-east+skin,-skin);
+  wall(half-skin,half,-west+skin,-skin);
+  wall(-half,spineEast,-east,-east+skin);
+  wall(spineEast,spineEast+skin,-west,-east+skin);
+  // The court glazing and the two inset windows are built through to
+  // both foyers in blackettCourt, including the reveals between them.
+  wall(spineWest,9.163,-west,-west+skin);
+  wall(27.296,half,-west,-west+skin);
+  box('#887f74',18.2295,basement/2-.75,-west+skin/2,18.133,-basement-1.5,skin);
+  for (const k of [-1,1]) {
+    box('#887f74',k*(9+jamb)/2,(lintel+basement)/2,0.025-skin/2,9-jamb,lintel-basement,skin);
+  }
+  box('#887f74',0,basement/2,-skin/2,2*jamb,-basement,skin);
+
+  // The lower deck follows the service yard setback. The solid upper
+  // storeys retain the original stepped roof and rear window positions.
+  for (const [left,right,d] of [[-half,spineEast,east],[spineEast,half,west]]) {
+    const x = (left+right)/2, w = right-left;
+    box('#887f74',x,basement-slab/2,-d/2,w,slab,d);
+    box('#c7c3b8',x,lintel+slab/2,-d/2,w,slab,d);
+  }
+  const base = lintel+slab;
+  for (const [left,right,d] of [[-half,-9,east],[-9,9,16.5],[9,half,west]]) {
     box('#c7c3b8',(left+right)/2,(top+base)/2,-d/2,right-left,top-base,d);
     box('#928e87',(left+right)/2,top-0.05,-d/2,right-left,0.15,d);
-    if(left!==-9)box('#887f74',(left+right)/2,0.6,-d/2,right-left+0.02,2.1,d+0.05);
-    else for(const k of [-1,1])box('#887f74',k*8.507,2.575,-d/2,.986,7.19,d+.05);
     for(let i=0;i<6;i++) {
       const x = left + (right-left)*(i+0.5)/6;
-      for(let j=left===-9?1:0;j<5;j++) box('#45535a',x,4.03+j*4.18,-d-0.04,(right-left)/6-0.44,1.97,0.08);
+      for(let j=left===-half?0:1;j<5;j++) box('#45535a',x,4.03+j*4.18,-d-0.04,(right-left)/6-0.44,1.97,0.08);
     }
   }
   box('#817e75',0,top,-0.12,width+1.25,0.23,1.56);
   for (const sign of [-1,1]) {
-    const d = sign < 0 ? 14.82 : 18.63;
+    const d = sign < 0 ? east : west;
     box('#8b887f',sign*half,top,-d/2,1.21,0.23,d);
   }
 
@@ -153,26 +192,31 @@ export function buildBlackett(world, data) {
     const x = i*bay, w = bay-0.4;
     const portal = Math.abs(i)<=2, blind = i>=5;
     const row0 = portal || blind ? 0 : -1;
-    const start = row0 === 0 ? 1.63 : first-pitch+winH;
+    const eastRow=data.blackett&&i< -2;
+    const lowerSill=eastRow?tutorial.sill-ground:first-pitch;
+    const lowerHead=eastRow?tutorial.head-ground:first-pitch+winH;
+    const start = row0 === 0 ? 1.63 : lowerHead;
     if (!portal) {
       panel(x,(start+first)/2,0.051,w,first-start,0,384,512,384);
-      if (!blind) panel(x,(1.63+first-pitch)/2,0.051,w,first-pitch-1.63,0,384,512,384);
+      if (!blind) panel(x,(1.63+lowerSill)/2,0.051,w,lowerSill-1.63,0,384,512,384);
       glass(x,1.04,0.075,w-0.28,0.9,2,'#283334');
       box(FRAME,x,0.54,0.1,w-0.2,0.08,0.18);
       box(ALLOY,x,1.08,0.12,0.05,1,0.08);
     }
     for (let row=row0; row<4; row++) {
-      const sill = first + row*pitch;
+      if(row<0&&eastRow&&x>tutorial.left&&x<tutorial.right)continue;
+      const sill = row<0?lowerSill:first + row*pitch;
+      const height = row<0?lowerHead-lowerSill:winH;
       if (row>=0 && row!==3) panel(x,sill+(pitch+winH)/2,0.051,w,pitch-winH,0,384,512,384);
-      box(FRAME,x,sill+winH/2,0.07,w,winH,0.11);
-      glass(x,sill+winH/2,0.141,w-0.13,winH-0.13,2);
-      box(ALLOY,x,sill+winH/2,0.175,0.064,winH,0.083);
+      box(FRAME,x,sill+height/2,0.07,w,height,0.11);
+      glass(x,sill+height/2,0.141,w-0.13,height-0.13,2);
+      box(ALLOY,x,sill+height/2,0.175,0.064,height,0.083);
       box('#544e45',x,sill,0.154,w,0.065,0.16);
       if (!low && (i*11+row*7+123)%9===0) {
         const side = x+w*0.24;
-        box('#2b383b',side,sill+winH/2,0.157,w*0.44,winH-0.12,0.025);
-        const open = part(BOX, '#587078', {sx:w*0.44,sy:winH-0.1,sz:0.06,rx:-0.24});
-        const p = at(side,sill+winH/2+0.06,0.42);
+        box('#2b383b',side,sill+height/2,0.157,w*0.44,height-0.12,0.025);
+        const open = part(BOX, '#587078', {sx:w*0.44,sy:height-0.1,sz:0.06,rx:-0.24});
+        const p = at(side,sill+height/2+0.06,0.42);
         open.rotateY(a).translate(p.x,p.y,p.z);
         solid.push(open);
       }

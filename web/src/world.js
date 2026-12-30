@@ -1566,7 +1566,7 @@ export class World {
       for (const r of d.solid) if (pointInRing(x, z, r)) return Math.max(g, d.y);
       for (const r of d.bridge) if (pointInRing(x, z, r)) return Math.max(g, d.y);
     }
-    return g;
+    return this.approachHeight?.(x,z,g)??g;
   }
 
   /** Decks are walkable on top (strips of platform, a metre deep); the solid parts block you at ground level. */
@@ -1603,13 +1603,14 @@ export class World {
   // Where the original LiDAR terrain was cut out, walking, camera
   // obstruction and map landings all follow the same occupied level.
   basementFloor(x,z,y){
-    return this.huxleyHeight?.(x,z,y) ?? this.forumFloor?.(x,z,y);
+    return this.blackettFloor?.(x,z,y) ?? this.huxleyHeight?.(x,z,y) ?? this.forumFloor?.(x,z,y);
   }
 
   groundAt(x, z, y) {
     const indoor=this.basementFloor(x,z,y);
     if(indoor!=null && indoor<=y+STEP_UP)return indoor;
     let g = this.heightAt(x, z);
+    g=this.approachHeight?.(x,z,g)??g;
     const foyer = this.roomSurface?.(x,z,y) ?? this.foyerHeight?.(x,z) ?? this.princesEastHeight?.(x,z) ?? this.sherfieldHeight?.(x,z);
     if (foyer != null && foyer <= y + STEP_UP) g = Math.max(g,foyer);
     for (const p of this.platforms) {

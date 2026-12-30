@@ -3,6 +3,8 @@
 // Queen's Gate Terrace. Paving and hardware share this inclined frame.
 import * as THREE from 'three';
 import { courtGate } from './alexandra.js';
+import {fitApproach} from './entrancePaving.js';
+import {openingFrame} from './openings.js';
 import { FlatBuilder, SURF, BOX, CYL, rgb, mergeParts, part } from './geom.js';
 
 const angle=.128, c=Math.cos(angle), s=Math.sin(angle), startX=-183.72;
@@ -237,6 +239,11 @@ function paving(world,group,parts){
     const [x,z]=at(pos.getX(i),pos.getZ(i));
     pos.setXYZ(i,x,pos.getY(i),z);
   }
+  const door=world.data?.entrances?.find(e=>e.n==='Huxley Building');
+  if(door)fitApproach(world,mesh.geometry,openingFrame(door.x,door.z,door.a,[]),{
+    left:-10.49,right:1.79,edge:.55,offset:.145,extent:6.71,
+    lip:u=>.014+.017*THREE.MathUtils.smoothstep(-u,3.42,8.51)
+  });
   mesh.geometry.computeBoundingSphere();
   mesh.geometry.computeVertexNormals();
   mesh.name='Queen’s Gate · divided carriageway and paving';

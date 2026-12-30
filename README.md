@@ -9,6 +9,8 @@ Explore Imperial College London’s South Kensington campus on foot, by bike or 
 | [Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Huxley, Level 2](https://imperial-simulator.pages.dev/#huxley-walk) | [Huxley, Level 3](https://imperial-simulator.pages.dev/#concourse-walk) |
 | --- | --- | --- |
 | [![Union Shop and the open side of the Walkway](docs/walkway/sw-shop.jpg)](https://imperial-simulator.pages.dev/#walkway-gallery) | [![Looking down the centre steps in Clore](docs/huxley/clore.jpg)](https://imperial-simulator.pages.dev/#clore) | [![The seating in Room 386](docs/huxley/concourse.jpg)](https://imperial-simulator.pages.dev/#huxley-concourse) |
+| [Blackett foyer](https://imperial-simulator.pages.dev/#blackett-study-walk) | [Lecture Theatre 1](https://imperial-simulator.pages.dev/#blackett-lecture-walk) | [Huxley computing labs](https://imperial-simulator.pages.dev/#labs-walk) |
+| [![Looking down the granite steps at the Blackett memorial](docs/interiors/mem.jpg)](https://imperial-simulator.pages.dev/#blackett-steps) | [![Timber benches facing the boards and projection screen](docs/interiors/blackett-lt1.jpg)](https://imperial-simulator.pages.dev/#blackett-lt1) | [![Curved workstations inside Computing](docs/interiors/computing-ring.jpg)](https://imperial-simulator.pages.dev/#computing-ring) |
 | [Faculty Building](https://imperial-simulator.pages.dev/#faculty-walk) | [Gabor Hall](https://imperial-simulator.pages.dev/#gabor-walk) | [Eastside Restaurant and Bar](https://imperial-simulator.pages.dev/#restaurant-walk) |
 | [![The glass corner beside the Faculty doors](docs/faculty/doors-high.jpg)](https://imperial-simulator.pages.dev/#faculty-door) | [![The recessed entrance behind the steps](docs/princes/porch.jpg)](https://imperial-simulator.pages.dev/#gabor) | [![The bar with its evening lights on](docs/princes/bar-night.jpg)](https://imperial-simulator.pages.dev/#restaurant-bar) |
 
@@ -26,7 +28,14 @@ Choose a name to start a walk or a picture to look around at that stop. The even
 | [Huxley · Third floor concourse](https://imperial-simulator.pages.dev/#concourse-walk) | 75 m | The bridge, 386, the main lifts, Room 340 and Room 341 |
 | [Huxley · East wing](https://imperial-simulator.pages.dev/#computing-walk) | 133 m | The north corridor, the turn towards Blackett and two raked theatres in Rooms 311 and 308 |
 | [Sherfield to Prince Consort Road](https://imperial-simulator.pages.dev/#engineering-walk) | 141 m | ACEX stairs, Chemical Engineering foyer, Bone corridor and Roderic Hill opposite Beit |
-| [Blackett to Huxley](https://imperial-simulator.pages.dev/#blackett-walk) | 124 m | Revolving door, Physics foyer, stairs to Level 3, connecting passage and Room 308 |
+| [Blackett to Huxley](https://imperial-simulator.pages.dev/#blackett-walk) | 115 m | Entrance landing, red stair, Level 3 gallery, connecting passage and Room 308 |
+| [Blackett · Lecture Theatre 1](https://imperial-simulator.pages.dev/#blackett-lecture-walk) | 57 m | From 327 down the tiered aisle to the teaching desk and out by 229 |
+| [Blackett · Entrance to Level 1](https://imperial-simulator.pages.dev/#blackett-study-walk) | 88 m | Nine steps down, memorial, lifts, rear stairs and LT2 |
+| [Blackett · Lower theatres](https://imperial-simulator.pages.dev/#blackett-theatres-walk) | 38 m | Across the booths in LT2, through study foyer 168 and into LT3 |
+| [Blackett · Common room to tutorials](https://imperial-simulator.pages.dev/#blackett-rooms-walk) | 77 m | Display cases, stair behind the lifts, student office and tutorial room 311 |
+| [Huxley · Main computing lab](https://imperial-simulator.pages.dev/#labs-walk) | 40 m | From reception through the glazed doors to the circular desk in 219 |
+| [Huxley · Teaching labs](https://imperial-simulator.pages.dev/#labs-teaching-walk) | 90 m | Social room 221, teaching labs 202 and 206, and quiet lab 210 |
+| [Huxley · Corner lab](https://imperial-simulator.pages.dev/#labs-west-walk) | 36 m | The angled entrance, west passage and the street windows of 225 |
 | [Callendar Gate to Imperial College Road](https://imperial-simulator.pages.dev/#callendar-walk) | 235 m | Blackett loading court, Ayrton Road, the bridge under Huxley, Wells Way and the Western Gallery |
 | [Junior Common Room](https://imperial-simulator.pages.dev/#junior-walk) | 42 m | The two curved entrances, serving counters, long tables and central aisle |
 | [Senior Common Room to ACEX](https://imperial-simulator.pages.dev/#common-room-walk) | 34 m | Enter by Shop Extra, come out opposite the ACE Extension and climb the 13 steps |
@@ -59,7 +68,9 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare both routes on the south side](docs/armstrong.md). At **40 m** on the Flowers walk, choose **Walk here** to take the stair on the left. The guided route passes underneath the landing.
 
-[Compare the north entrances, service courts and Western Gallery](docs/north.md). At **103 m** on the Blackett walk, the level doorway leads into Huxley. Try **Walk here** at the [Blackett lifts](https://imperial-simulator.pages.dev/#blackett-lifts) and press **E** to change floor.
+[Explore Blackett and the computing labs](docs/interiors.md). Press **M** or tap the minimap, choose **Floor plans** and pick a level. Select a room to visit it, or choose **Find room** to search 40 locations. Try **LT2**, **219B** or **311**. Both buildings have a Room 311.
+
+[Compare the north entrances, service courts and Western Gallery](docs/north.md). At **94 m** on the Blackett walk, look ahead to the open doorway. You enter Huxley at **98 m**. Try **Walk here** at the [Blackett lifts](https://imperial-simulator.pages.dev/#blackett-lifts). On Level 2, press **E** by the first lift for Level 3 or by the second for Level 1.
 
 [Compare Huxley with the earlier model and the floor plans](docs/huxleyLink.md). At the [main lifts](https://imperial-simulator.pages.dev/#huxley-lifts) choose **Walk here** and press **E** to travel between Levels 2 and 3. Use **M** inside Huxley to choose a room on either floor.
 
@@ -83,7 +94,7 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 340 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 408 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -104,7 +115,7 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
 - Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
 
-The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. The Blackett corridor meets Huxley on Level 3. Huxley includes five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Other walks pass through the Forum, Bessemer, Mines, Gabor reception and Eastside Bar. Private floors and many other interiors are closed.
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. Blackett has three public levels in the model and connects to Huxley on Level 3. Huxley includes the computing labs, five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Other walks pass through the Forum, Bessemer, Mines, Gabor reception and Eastside Bar. Private floors and many other interiors are closed.
 
 ## Free exploration
 
@@ -136,9 +147,9 @@ The local server turns browser caching off, so after changing a file you only ne
 | Play or pause the tour or walk / hide controls | Space / H |
 | Orbit or zoom in aerial view | Drag / wheel or pinch |
 | Walk / sprint / jump | W A S D / Shift / Space |
-| Bike on or off; ride up or down Queen's Tower (next to it) | E |
+| Bike on or off, ride Queen’s Tower or call a nearby lift | E |
 | Look / zoom / first person | Mouse / wheel / V |
-| Full map and teleport | M (or click the minimap) |
+| Full map, floor plans, room search and teleport | M (or click the minimap) |
 | Lecture Dash (press again to give up) | L |
 | Save a photo to Downloads | P |
 | Change the time of day (any time, or real London time) | T, or click the clock |
@@ -220,7 +231,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | Visible ground strips, seasonal trees and separate sun and mirror views | `web/src/visibility.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and 30 continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and 37 continuous walks | `web/src/guide.js`, `walk.js` |
 | Business School atrium, bridge, Forum, staircases, lifts and café | `web/src/forum.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
@@ -236,6 +247,8 @@ The colours and window styles of individual buildings are in tables at the top o
 | Skempton, Mechanical Engineering and Imperial College Road | `web/src/skempton.js`, `mechanical.js`, `imperialRoad.js`, `roadDetail.js` |
 | Sherfield Walkway and common rooms | `web/src/sherfield.js`, `walkwayDetail.js`, `walkwayLight.js`, `walkwayRooms.js`, `walkwayArt.js`, `junior.js` |
 | ACE Extension, Bone, Roderic Hill and the Blackett link | `web/src/engineering.js`, `blackettLink.js`, `openings.js`, `rooms.js` |
+| Blackett levels, lifts, gallery, lecture theatres and study rooms | `web/src/blackettPlan.js`, `blackettCore.js`, `blackettFoyer.js`, `blackettTheatres.js`, `blackettStudy.js`, `blackettTutorial.js` |
+| Huxley computing labs, indoor walks, floor plans and search | `web/src/huxleyLabs.js`, `northWalks.js`, `blackettMap.js`, `huxleyMap.js`, `indoorMap.js`, `roomSearch.js` |
 | Callendar Gate, Ayrton Road, Wells Way and the Western Gallery | `web/src/callendar.js`, `wells.js`, `streetKit.js`, `parking.js` |
 | Huxley, two-storey navigation, lifts and teaching spaces | `web/src/huxleyLink.js`, `huxleyPlan.js`, `huxleyMap.js`, `huxleyReception.js`, `huxleyTheatre.js`, `huxleyConcourse.js`, `huxleySouth.js`, `huxleyEast.js` |
 | Queen’s Gate, Blackett cycle court, Huxley, Alexandra Court and the stucco terraces | `web/src/queensGateRoad.js`, `queensGateNorth.js`, `alexandra.js`, `queensGateWest.js` |

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { part, mergeParts, BOX, CYL } from './geom.js';
 import { entranceGlass } from './reflections.js';
 
-export function automaticDoor(world,group,{centre,axis,sill,width,height,name,frame='#29353a',decals=true,views}) {
+export function automaticDoor(world,group,{centre,axis,sill,width,height,name,frame='#29353a',decals=true,views,decorate}) {
   const [x,z]=centre,[c,s]=axis;
   const root=new THREE.Group();
   root.name=name;
@@ -39,6 +39,7 @@ export function automaticDoor(world,group,{centre,axis,sill,width,height,name,fr
     glass.position.y=height/2;
     glass.renderOrder=1;
     leaf.add(glass);
+    decorate?.(leaf,side,half);
     root.add(leaf);
     leaves.push({side,leaf});
   }

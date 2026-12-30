@@ -93,7 +93,8 @@ export function chairs(f,name,colour,kind='tier') {
   };
 }
 
-export function projection(f,x,y,z,a,w,h,blank=false) {
+export function projection(f,x,y,z,a,w,h,blank=false,type) {
+  if(type)(f.labBoards??=[]).push({x,y,z,a,w,h,type});
   const {box}=localWall(f,x,z,a);
   box('#434b50',0,y,.046,w+.11,h+.153,.092,'steel');
   box('#dfe0d7',0,y,.104,w+.048,h+.071,.055,'whiteboard');
@@ -102,7 +103,7 @@ export function projection(f,x,y,z,a,w,h,blank=false) {
   const bottom=y-h/2;
   box('#a2a6a4',0,bottom,.173,w+.077,.045,.137,'steel');
   if(blank)return;
-  for(let i=0;i<4;i++)box(['#243448','#295454','#465d8f','#a3484b'][i],w*.282+i*.168,bottom+.038,.203,.118,.023,.024);
+  for(let i=0;i<4;i++)box(['#243448','#295454','#465d8f','#a3484b'][i],w/2-.599+i*.168,bottom+.038,.203,.118,.023,.024);
   box('#363c40',-w*.271,bottom+.052,.183,.173,.055,.074);
 }
 

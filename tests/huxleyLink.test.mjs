@@ -328,6 +328,8 @@ test('the Huxley plan picks the right room even when another one shares its foot
   assert.equal(plan.floor(point(1.1,3,.6)),0);
   assert.equal(plan.floor(point(9.66,-32.57,-.85)),0);
   for(const [l,x,z,name]of [[2,13.74,14,'clore'],[2,23,12,'maths-room'],[2,16,-1.1,'huxley-lifts'],
+    [2,6.27,-7,'computing-entrance'],[2,29.64,-17.36,'computing-lab'],[2,17.1,-23.5,'computing-social'],
+    [2,37.45,-27.8,'computing-east'],[2,37.45,-12.9,'computing-rear'],[2,35.9,0,'computing-projects'],
     [3,16,-1.1,'huxley-upper'],[3,23,12,'huxley-340'],[3,22,21,'huxley-341'],
     [3,50.9,-15,'huxley-311'],[3,51.1,-23.4,'huxley-308'],[3,22,-1.2,'huxley-concourse']]) {
     const id=plan.destination(l,x,z)?.id;
@@ -338,4 +340,5 @@ test('the Huxley plan picks the right room even when another one shares its foot
     assert.ok(Math.hypot(x-a,z-b)<.001);
   }
   assert.equal(plan.destination(3,22,-17),undefined);
+  assert.equal(plan.destination(3,38.718,-33.358)?.id,'blackett-link');
 });

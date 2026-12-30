@@ -8,7 +8,7 @@ import {contacts} from './contact.js';
 import {entranceGlass} from './reflections.js';
 import {UPPER} from './huxleyPlan.js';
 
-const kinds=['stone','oak','ceiling','carpet','steel','cloth','timber','paint','gloss','whiteboard'];
+const kinds=['stone','oak','ceiling','carpet','steel','cloth','timber','paint','gloss','whiteboard','marble','mosaic'];
 export function interiorMaterial(f) {
   const {world,low,lobby,Y}=f;
   const night={value:0};
@@ -81,6 +81,7 @@ export function interiorMaterial(f) {
       } else if(vKind<1.5 || (vKind>5.5 && vKind<6.5)){
         vec2 uv=vKind<1.5?st.yx:st.xy;
         vec2 strips=uv/vec2(1.236,.119);
+        ${f.profile==='blackett'?'if(vKind>5.)strips=vec2(st.x/.433,st.y/5.87); else strips=uv/vec2(1.343,.078);':''}
         strips.x+=.358*floor(strips.y);
         float tint=randomPatch(floor(strips));
         float grain=texture2D(uHallGrain,uv*vec2(.183,1.49)).r-.5;
@@ -253,6 +254,7 @@ export function interiorKit(f) {
     const mesh=new THREE.Mesh(mergeParts(parts),kit);
     mesh.name=name;
     root.add(mesh);parts.length=0;
+    return mesh;
   };
   const finish=()=>{
     flush((f.label||'Huxley')+' · interior fittings');
@@ -279,6 +281,17 @@ export function interiorKit(f) {
         diffuseColor.rgb*=.56+.14*dir.y;
         diffuseColor.rgb+=vec3(.55,.52,.46)*glint;
         diffuseColor.a=.135+.39*glint+.444*edge*edge;
+        ${f.profile==='blackett'?'':`
+        if(vCase.y<3.84 && vCase.z< -8.244 && vCase.x<5.8){
+          vec2 lamp=vCase.xz+(ceiling-vCase.y)*dir.xz/max(.047,dir.y);
+          vec2 grid=vec2(1.803,2.404);
+          vec2 diff=abs(mod(lamp-.3005+.5*grid,grid)-.5*grid);
+          float softness=min(.449,.071+length(fwidth(lamp))*.274);
+          float highlight=(1.-smoothstep(.191,.281+softness,max(diff.x,diff.y)))*smoothstep(.035,.17,dir.y);
+          float glow=exp(-3.234*dot(diff,diff))*smoothstep(.041,.31,dir.y);
+          diffuseColor.rgb=vec3(.186,.203,.298)*(.763+.259*dir.y)+vec3(.578,.591,.632)*highlight+.135*glow;
+          diffuseColor.a=.193+.158*highlight+.08*glow+.433*edge*edge;
+        }`}
       `);
     };
     if(panes.length)hall.add(new THREE.Mesh(mergeParts(panes),entranceGlass(glass,f.views)));

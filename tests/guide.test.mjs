@@ -21,6 +21,7 @@ const {
   gardensRoute,eastsideRoute,gaborRoute,restaurantRoute,facultyRoute,juniorRoute,commonRoomRoute,
   huxleyRoute,concourseRoute,computingRoute,
 }=await import('../web/src/walk.js');
+const {lectureRoute,studyRoute,theatresRoute,roomsRoute,labsRoute,teachingRoute,westRoute,northLevel}=await import('../web/src/northWalks.js');
 const data = JSON.parse(readFileSync(new URL('data/world.json',page)));
 prepareCampus(data);
 const terrain = readFileSync(new URL('data/terrain.bin',page));
@@ -378,7 +379,7 @@ test('map clicks along the diagonal boardwalk land on the boards, above the serv
 test('map markers and clicks use the same coordinates at campus and district scales',async()=>{
   const {BigMap,MapImage}=await import('../web/src/map.js');
   const img=Object.assign(Object.create(MapImage.prototype),{
-    s:1.6,x0:-530,z0:-805,w:1720,h:2360,canvas:{},labels:[],
+    s:1.6,x0:-530,z0:-805,w:1720,h:2360,canvas:{},labels:[],plans:[],
   });
   const toggle={}, overlay={querySelector:()=>toggle,classList:{remove(){}}};
   for(const width of [375,1280]){
@@ -433,7 +434,14 @@ const walks=[
   ['armstrong-walk',armstrongRoute,10],
   ['flowers-walk',flowersRoute,6],
   ['callendar-walk',callendarRoute,14],
-  ['blackett-walk',blackettRoute,15],
+  ['blackett-walk',blackettRoute,13],
+  ['blackett-lecture-walk',lectureRoute,7],
+  ['blackett-study-walk',studyRoute,12],
+  ['blackett-theatres-walk',theatresRoute,6],
+  ['blackett-rooms-walk',roomsRoute,9],
+  ['labs-walk',labsRoute,7],
+  ['labs-teaching-walk',teachingRoute,10],
+  ['labs-west-walk',westRoute,6],
   ['engineering-walk',engineeringRoute,12],
   ['huxley-walk',huxleyRoute,10], ['concourse-walk',concourseRoute,10], ['computing-walk',computingRoute,10],
   ['faculty-walk',facultyRoute,7],
@@ -535,8 +543,8 @@ for(const [id,route,count] of walks) {
 
   test(id+' is walkable in both directions',()=>{
     for(const points of [route,[...route].reverse()]) {
-      const [sx,sz]=points[0];
-      player.place(sx,sz,world.surfaceAt(sx,sz));
+      const [sx,sz,,,,start]=points[0];
+      player.place(sx,sz,world.surfaceAt(sx,sz,northLevel(world,start)));
       const forward={...stand,moveY:1};
       for(const [x,z] of points.slice(1)){
         const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);
@@ -787,7 +795,7 @@ test('Blackett shares its lift landing with the level route from Callendar Road'
   const ramp=[[-28.7,-24.442],[-24,-24.442],[-11,-24.442],[.215,-24.442],[.215,-19.2]];
   for(const points of [ramp,[...ramp].reverse()]){
     const start=blackettPoint(...points[0]);
-    player.place(...start,world.groundAt(...start,1.196));
+    player.place(...start,world.groundAt(...start,.336));
     for(const target of points.slice(1)){
       const [tx,tz]=blackettPoint(...target);
       let i=0;
@@ -800,9 +808,9 @@ test('Blackett shares its lift landing with the level route from Callendar Road'
       assert.ok(i<410,'blocked near '+target);
     }
   }
-  for(const z of [-19.205,-21.977])for(const instant of [false,true]){
-    player.place(...blackettPoint(.21,z),at('blackett-lifts').y);
-    for(const y of [4.294,1.196]){
+  for(const [z,outer] of [[-15.85,4.294],[-18.509,-3.466]])for(const instant of [false,true]){
+    player.place(...blackettPoint(-1.776,z),at('blackett-lifts').y);
+    for(const y of [outer,.336]){
       assert.ok(lift.prompt(player.pos));
       assert.ok(lift.start(player,instant));
       let n=0;
@@ -817,8 +825,47 @@ test('Blackett shares its lift landing with the level route from Callendar Road'
   }
 });
 
-test('23 height changes from Prince Consort Road through Blackett and a level doorway into Huxley',()=>{
+test('both entrance aprons meet the paving, with a clear first step and flush ramp',async()=>{
+  const {openingFrame}=await import('../web/src/openings.js');
+  const e=data.entrances.find(e=>e.n==='Huxley Building');
+  const h=openingFrame(e.x,e.z,e.a,[]).at;
+  const ray=new THREE.Raycaster();
+  const feet=([x,z])=>world.groundAt(x,z,2);
+  for(const [road,at,u,start,end]of [
+    ['Queen’s Gate · divided carriageway and paving',h,-.49,.59,5.52],
+    ['Queen’s Gate · divided carriageway and paving',h,-9.3,.23,2.23],
+    ['Prince Consort Road · paving, crossings and bays',blackettPoint,5.49,1.26,3.96]
+  ]){
+    const mesh=campus.getObjectByName(road);
+    for(let v=start;v<=end;v+=.135){
+      const [x,z]=at(u,v);
+      ray.set(new THREE.Vector3(x,4,z),down);
+      const hit=ray.intersectObject(mesh,false)[0];
+      assert.ok(hit&&Math.abs(hit.point.y-feet([x,z]))<.018,road+' '+v);
+    }
+  }
+  const first=feet(h(-.49,.398))-feet(h(-.49,.6));
+  assert.ok(first>.06&&first<=.091);
+  assert.ok(Math.abs(feet(h(-9.3,.08))-feet(h(-9.3,.28)))<.021);
+});
+
+test('the Callendar Road brick return and downpipe end outside the Blackett stair',()=>{
+  const court=campus.getObjectByName('Blackett court');
+  const ray=new THREE.Raycaster();
+  for(const u of [-9.19,-8.61,-8.18]){
+    const [x,z]=blackettPoint(u,-23.15),[a,b]=blackettPoint(u,-14.26);
+    ray.far=Math.hypot(a-x,b-z)-.02;
+    for(const y of [.42,1.29,4.97,5.9]){
+      ray.set(new THREE.Vector3(x,y,z),new THREE.Vector3(a-x,0,b-z).normalize());
+      assert.equal(ray.intersectObject(court,true).length,0,[u,y].join());
+    }
+  }
+});
+
+test('one exterior step and 16 red treads from Prince Consort Road to the level route into Huxley',()=>{
   const route=new CampusWalk(world,'blackett-walk');
+  world.updateEntrance({x:0,y:0,z:0},1,true);
+  campus.updateMatrixWorld(true);
   const hall=campus.getObjectByName('Blackett Laboratory · rooms');
   const ray=new THREE.Raycaster();
   ray.far=1.804;
@@ -826,21 +873,21 @@ test('23 height changes from Prince Consort Road through Blackett and a level do
   for(let d=10.07;d<route.length;d+=.128) {
     const p=route.seek(d);
     if(Math.abs(p.y-before.y)>.08)changes++;
-    if(d>12.4&&d<106.2){
+    if(d>12.4&&d<96.8){
       ray.set(new THREE.Vector3(p.x,p.y+1.726,p.z),down);
       const hit=ray.intersectObject(hall,true)[0];
       assert.ok(hit&&Math.abs(hit.point.y-p.y)<.053,'contact at '+d);
     }
     before=p;
   }
-  assert.equal(changes,23);
+  assert.equal(changes,17);
   const entry=data.entrances.find(e=>e.n==='Huxley Building');
   for(const d of [-.769,.769,-.802,.802]){
     const {x,z,a}=entry,u=-30.034,v=-38.724+d;
     const p=[x+Math.cos(a)*u+Math.sin(a)*v,z-Math.sin(a)*u+Math.cos(a)*v];
     assert.equal(world.solidAt(...p,5.733),Math.abs(d)>.785);
   }
-  assert.equal(at('blackett-foyer').y,1.196);
+  assert.equal(at('blackett-foyer').y,.336);
   assert.equal(at('blackett-upper').y,4.294);
   assert.ok(Math.abs(at('blackett-link').y-at('huxley-308-door').y)<1e-6);
 });

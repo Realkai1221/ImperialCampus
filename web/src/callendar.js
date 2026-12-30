@@ -183,7 +183,10 @@ function loadingCourt(f){
   box('#946b4c',22.965,2.096,-21.071,9.426,5.168,.209,brick);
   box('#896247',18.146,2.108,-18.043,.202,5.243,6.126,brick);
   box('#71695e',22.913,4.68,-21.119,9.721,.158,.278,stone);
-  box('#846143',20.703,9.233,-13.434,22.616,19.67,.232,brick);
+  // The west end meets the outside of Blackett's rear stair. Carrying
+  // the old blind return another metre exposed brick across both flights.
+  const end=f.world.data?.blackett?30.846:32.011;
+  box('#846143',(9.395+end)/2,9.233,-13.434,end-9.395,19.67,.232,brick);
   for(let i=0;i<6;i++)for(let j=0;j<4;j++){
     const u=11.831+i*3.48,y=3.872+j*3.993;
     box('#665e50',u,y,-13.582,1.944,1.683,.117);
@@ -206,8 +209,9 @@ function loadingCourt(f){
   }
   for(const u of [13.841,16.418])f.bollard(u,-24.326,.907,.091,gold);
   // Short armoured pipe runs and a weathering line under the canopy.
-  beam('#a6aba9',[30.88,5.902,-21.11],[30.88,5.902,-37.76],.104);
-  beam('#a6aba9',[30.88,5.902,-37.76],[30.88,11.155,-37.76],.109);
+  const pipe=f.world.data?.blackett?30.608:30.88;
+  beam('#a6aba9',[pipe,5.902,-21.11],[pipe,5.902,-37.76],.104);
+  beam('#a6aba9',[pipe,5.902,-37.76],[pipe,11.155,-37.76],.109);
   for(let k=0;k<6;k++){
     const z=-27.313-k*1.247;
     box('#8f6e50',30.105,1.844,z,.223,4.675,1.24,brick);

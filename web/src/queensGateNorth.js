@@ -114,14 +114,23 @@ export function buildQueensGateNorth(world,data) {
   slab('#d8d5cb',centre,24.481,-1.06,w+.53,.181,1.176);
   slab('#565557',centre,24.601,-1.019,w+.59,.061,1.26);
   block(centre,-1.55,w,.491,24.5);
-  // Six rows of square windows on the red-brick return. The last three
-  // bays have taller metal doors in place of the two lowest rows.
+  // The lower court wall shares its openings with the Blackett foyer.
+  // Keep the full static elevation when the interior is not installed.
   const back=-75.192;
-  slab('#965849',-77.13,12.491,-12.78,3.927,23.662,22.038);
+  // Keep the court face continuous. Below the theatre ceiling the brick
+  // stops at the inner edge of the wall collider, leaving the rooms clear.
+  const ceiling=7.82;
+  const open=data.blackett;
+  if(open){
+    slab('#965849',-75.3105,12.491,-3.644,.288,23.662,3.766);
+    slab('#965849',-75.3105,(ceiling+24.322)/2,-14.571,.288,24.322-ceiling,18.63);
+  }else slab('#965849',-75.3105,12.491,-12.78,.288,23.662,22.038);
+  slab('#965849',-77.274,(ceiling+24.322)/2,-12.78,3.639,24.322-ceiling,22.038);
   slab('#918c7f',-75.247,24.331,-12.784,.454,.16,22.051);
   for(let k=0;k<6;k++){
     const v=-3.643-3.649*k;
     for(let row=0;row<6;row++){
+      if(open&&k>0&&row<2)continue;
       const y=3.245+3.75*row;
       slab(['#9e5941','#9d5a45','#9b5945'][(k+row*2)%3],back,y,v,.178,3.75,3.649);
       if(row<2 && k>=3)continue;
@@ -132,7 +141,7 @@ export function buildQueensGateNorth(world,data) {
       box(silver,-74.903,y+.374,v,.071,.053,1.743);
       box('#beb4a4',-74.937,y-1.003,v,.412,.109,2.104);
     }
-    if(k<3)continue;
+    if(k<3||open)continue;
     box('#3c4245',-75.036,4.249,v,.23,7.345,3.644);
     for(let row=0;row<4;row++){
       for(const d of sides)windows.push(part(BOX,roomPane('#41565d',row===2),{
@@ -144,7 +153,8 @@ export function buildQueensGateNorth(world,data) {
     for(const d of sides)box(silver,-74.689,1.878,v+d*.131,.084,.652,.037);
   }
   box('#7c807c',-74.525,7.983,-18.241,1.53,.19,11.161);
-  block(-75.162,-12.821,.585,21.996,24.5);
+  if(open)block(-75.162,-7.292,.585,10.938,24.5);
+  else block(-75.162,-12.821,.585,21.996,24.5);
 
   // The tall return beyond the courtyard. Paired aluminium casements,
   // projecting pale piers, green spandrels and deep aluminium sills.
@@ -210,7 +220,10 @@ export function buildQueensGateNorth(world,data) {
   // Keep the original yard ground level and leave a path from the gate.
   for(let row=0;row<4;row++){
     const v=-4.61-row*5.498;
-    for(let j=0;j<30;j++){
+    // Leave the apron in front of the three glazed bays for the
+    // double doors and picnic tables visible from the concourse.
+    const skip=open&&row>=2?7:0;
+    for(let j=skip;j<30;j++){
       const u=-73.829+j*.85,y=grade(u,v);
       for(const d of sides)box('#87918e',u,y+.398,v+.424*d,.05,.811,.049);
       box('#889491',u,y+.776,v,.052,.052,.879);
@@ -228,25 +241,38 @@ export function buildQueensGateNorth(world,data) {
         beam(b>.84?black:enamel,xc,v,a,y+b,k,y+l,b>.85?.059:.036,rot);
       }
     }
-    block(-61.504,v,25.63,1.433,2.167);
+    block(-61.504+skip*.425,v,25.63-skip*.85,1.433,2.167);
   }
 
   // The dark base sits forward of the generated inset, except in the
   // reception bay. The level upper band hides the varying pavement grade.
   for(const [a,b,n] of [[-43.01,-11.31,10],[4.906,28.076,7]]){
     const len=(b-a)/n;
-    slab('#282b2d',(a+b)*.5,1.617,-.596,b-a,4.269,1.368);
-    block((a+b)*.5,-.585,b-a,1.35,5.21);
+    // The first four lower casements now look into the corner lab.
+    // Keep the bars, sill and outer joints exactly in the street plane.
+    const windows=data.cloreCut&&a<0?4:0,cut=a+len*windows;
+    slab('#282b2d',(cut+b)*.5,1.617,-.596,b-cut,4.269,1.368);
+    block((cut+b)*.5,-.585,b-cut,1.35,5.21);
+    if(windows)block((a+cut)/2,.094,cut-a,.211,5.21);
     for(let i=0;i<n;i++){
       const u=a+len*(i+.5),y=2.471;
       for(let j=0;j<3;j++){
         const x=u+(j-1)*len/3;
-        for(let k=0;k<4;k++)slab(['#454748','#4a4a4c','#444649','#48494b'][(i+j+3*k)%4],x,.738+k*.893,.125,len/3,.893,.097);
+        for(let k=0;k<4;k++){
+          if(i<windows&&j===1&&k>=1)continue;
+          slab(['#454748','#4a4a4c','#444649','#48494b'][(i+j+3*k)%4],x,.738+k*.893,.125,len/3,.893,.097);
+        }
+        if(i<windows&&j===1){
+          slab('#494a49',x,1.573,.125,len/3,.782,.097);
+          slab('#454748',x,3.422,.125,len/3,.877,.097);
+        }
       }
       slab('#c9c6bd',u,4.587,.052,len-.013,1.456,.354);
       slab('#958e82',u,3.861,.101,len,.065,.267);
-      box('#252a2d',u,y,.179,1.113,1.143,.107);
-      glass('#30454c',u,y,.236,.948,.951,i%4===0);
+      if(i>=windows){
+        box('#252a2d',u,y,.179,1.113,1.143,.107);
+        glass('#30454c',u,y,.236,.948,.951,i%4===0);
+      }
       for(const d of sides){
         box('#aaada8',u+d*.511,y,.242,.061,1.075,.117);
         box('#c4c4bb',u,y+d*.514,.248,1.063,.055,.104);

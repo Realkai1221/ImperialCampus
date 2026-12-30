@@ -1,6 +1,9 @@
 // A pre-drawn top-down map of the world, the round minimap and the full-screen map with teleport.
 import { ringOf, centroidOf, pointInRing } from './geom.js';
-import {huxleyMap,openPlan} from './huxleyMap.js';
+import {huxleyMap} from './huxleyMap.js';
+import {blackettMap} from './blackettMap.js';
+import {openPlan} from './indoorMap.js';
+import {roomSearch} from './roomSearch.js';
 import { WALKWAY_DOOR, WALKWAY_ROUTE } from './dalby.js';
 
 // same order as AREA_KINDS in world.js
@@ -16,9 +19,10 @@ const MAP_LABELS = [
 ];
 
 export class MapImage {
+  planAt(pos){ return this.plans.find(p=>p.floor(pos)); }
   constructor(world) {
     const d = world.data;
-    this.floorPlan=huxleyMap(world);
+    this.plans=[blackettMap(world),huxleyMap(world)].filter(Boolean);
     const [x0, z0, x1, z1] = d.bounds;
     const pad = 30;
     this.x0 = x0 - pad;
@@ -158,7 +162,7 @@ export class MiniMap {
 
   draw(player, camYaw, target, others = []) {
     const g = this.g, W = this.c.width, R = W / 2;
-    const plan=this.img.floorPlan,level=plan?.floor(player.pos);
+    const plan=this.img.planAt(player.pos),level=plan?.floor(player.pos);
     const k = R / ((level ? 18 : 115) * this.img.s);
     const rot = this.northUp ? 0 : camYaw;
     g.save();
@@ -257,9 +261,21 @@ export class BigMap {
     this.img = img;
     this.toggle=overlay.querySelector('#map-scale');
     this.toggle.onclick=()=>this.open(this.player,this.target,this.level?true:!this.zoom,0);
-    if(img.floorPlan){
+    if(img.plans.length){
       this.switchFloor=overlay.querySelector('#map-floor');
-      this.switchFloor.onclick=()=>this.open(this.player,this.target,true,this.level?5-this.level:img.floorPlan.floor(this.player.pos));
+      const choices=[];
+      for(const plan of img.plans)for(const n of Object.keys(plan.levels)){
+        const index=choices.push([plan,+n]);
+        this.switchFloor.add(new Option(plan.title+' · L'+n,index));
+      }
+      this.switchFloor.hidden=false;
+      this.switchFloor.onchange=()=>{
+        const [plan,level]=choices[this.switchFloor.selectedIndex-1]||[null,0];
+        this.open(this.player,this.target,true,level,plan);
+        this.switchFloor.blur();
+      };
+      this.choices=choices;
+      this.search=roomSearch(overlay,this,onTeleport);
     }
     canvas.addEventListener('click', (e) => {
       const r = canvas.getBoundingClientRect();
@@ -275,21 +291,20 @@ export class BigMap {
     });
   }
 
-  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target)),level) {
+  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target)),level,plan=this.img.planAt(player.pos)) {
     this.player=player;
     this.target=target;
     this.zoom=zoom;
     this.pickRoom=null;
-    const here=this.img.floorPlan?.floor(player.pos);
-    this.level=level??(target?0:here);
+    this.plan=plan;
+    this.level=level??(target?0:plan?.floor(player.pos)??0);
     if(this.switchFloor){
-      this.switchFloor.hidden=!here;
-      this.switchFloor.textContent=this.level?'Level '+(5-this.level):'Huxley';
+      this.switchFloor.selectedIndex=1+this.choices.findIndex(([p,l])=>p===plan&&l===this.level);
       this.overlay.classList.toggle('indoor',!!this.level);
     }
     if(this.level){
       this.toggle.textContent='Campus map';
-      this.pickRoom=openPlan(this.c,this.img.floorPlan,this.level,player);
+      this.pickRoom=openPlan(this.c,plan,this.level,player);
       this.overlay.classList.remove('hidden');
       return;
     }
@@ -347,6 +362,6 @@ export class BigMap {
     this.overlay.classList.remove('hidden');
   }
 
-  close() { this.overlay.classList.add('hidden'); }
+  close() { this.search?.close(); this.overlay.classList.add('hidden'); }
   get isOpen() { return !this.overlay.classList.contains('hidden'); }
 }

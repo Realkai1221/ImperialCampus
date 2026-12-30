@@ -89,7 +89,8 @@ function lightwell(f){
   sign('386',x+.147,y+1.348,start+.216,.317,.164,RIGHT);
   // Put the cills in the real courtyard void. The shell at its far end
   // is offset from the site grid by just under 20 cm across the elevation.
-  for(const h of [y+.691,y-2.396,y+3.768]){
+  f.floor(-30.83,-5.31,-33.019,-16.79,Y+.048,'#90928c','stone',.136);
+  for(const h of [y+.691,y+3.768]){
     for(let j=0;j<10;j++){
       const z=-31.938+j*1.538;
       const u=-30.405+.012*(z+17.1);

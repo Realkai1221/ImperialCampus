@@ -147,3 +147,58 @@ test('the nearest bank of glass shares one reflection and never reads its active
   update(size);
   assert.notEqual(glasses[0].uViewPhoto.value,texture);
 });
+
+test('polished floors share a single indoor view, clear it between levels and restore the sky',async()=>{
+  const {polishedFloors}=await import('../web/src/reflections.js');
+  const camera=new THREE.PerspectiveCamera(62,1.63,.08,1000);
+  const size=new THREE.Vector2(1060,650),scene=new THREE.Scene();
+  const kit=new THREE.MeshBasicMaterial(),group=new THREE.Group(),hall=new THREE.Group();
+  group.add(hall);scene.add(group);
+  hall.add(new THREE.Mesh(new THREE.BoxGeometry(),kit));
+  const at=(u,v)=>[u,v];
+  polishedFloors({group,kit,at,local:at},[0,4].map(y=>({
+    y,bounds:[-6,6,-8,3],includes:(u,v,h)=>h>y&&h<y+3.66,
+  })),hall);
+  const shader={...THREE.ShaderLib.basic,uniforms:{}};
+  kit.onBeforeCompile(shader);
+  const {uViewPhoto,uViewBlend,uViewPlane}=shader.uniforms;
+  let target='screen',colour=0x114477,alpha=.35,calls=0;
+  const renderer={
+    getRenderTarget:()=>target,setRenderTarget:t=>{target=t;},
+    getClearColor:c=>c.setHex(colour),getClearAlpha:()=>alpha,
+    setClearColor(c,a){colour=c.isColor?c.getHex():c;alpha=a;},
+    shadowMap:{autoUpdate:true,needsUpdate:true},
+    render(group,mirror){
+      assert.equal(group,hall);
+      assert.ok(target.texture.generateMipmaps);
+      assert.equal(uViewPhoto.value,null);
+      assert.equal(alpha,1);
+      assert.equal(this.shadowMap.needsUpdate,false);
+      assert.ok(Math.abs(mirror.position.y-camera.position.y+3.4)<.001);
+      calls++;
+    },
+  };
+  const pass=windowPass(renderer,scene,camera,true);
+  for(const y of [0,4]){
+    camera.position.set(0,y+1.7,1);
+    camera.lookAt(0,y,-4);
+    pass(size);pass(size);
+    assert.equal(target,'screen');
+    assert.equal(colour,0x114477);
+    assert.equal(alpha,.35);
+    assert.equal(renderer.shadowMap.needsUpdate,true);
+    assert.ok(uViewPhoto.value?.isTexture);
+    assert.ok(uViewBlend.value>0);
+    assert.equal(uViewPlane.value.w,-y);
+  }
+  assert.equal(calls,2);
+  group.visible=false;
+  pass(size);
+  assert.equal(uViewPhoto.value,null);
+  assert.equal(uViewBlend.value,0);
+  group.visible=true;
+  camera.position.x=6.7;
+  pass(size);
+  assert.equal(calls,2);
+  pass(null);
+});

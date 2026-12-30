@@ -84,6 +84,14 @@ const compositeShader = `${depthFunctions}
 
 export function campusRenderer(renderer, scene, camera, quality) {
   const direct = () => renderer.render(scene, camera);
+  if(quality==='medium'&&renderer.extensions.has('EXT_color_buffer_float')){
+    const rooms=windowPass(renderer,scene,camera,true),size=new THREE.Vector2();
+    return ()=>{
+      renderer.getDrawingBufferSize(size);
+      rooms(size);
+      direct();
+    };
+  }
   if (quality !== 'high' || !renderer.extensions.has('EXT_color_buffer_float')) return direct;
   const gl = renderer.getContext();
   const counts = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);

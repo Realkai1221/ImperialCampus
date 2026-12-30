@@ -46,4 +46,4 @@ Each tier of the [glass screen](../web/src/libraryScreen.js) has 32 blades facin
 
 The [entrance](library-entrance.md) stays open for walking in either direction. The playable interior ends at the reader gates and welcome desk. The [study rooms and café](library-wings.md) are visible through glass. The [garden wall and benches](library-garden.md), [paving and drainage](library-paths.md) and [Imperial College Road elevation](library-road.md) have separate modelling notes. The simulator combines several dates and is an interpretation of the site.
 
-Run `node --test tests/*.test.mjs` to exercise the 30 walks. The library checks include both directions, transfers to player control every 5 cm, the door openings, the gap between the louvres, the planting boundaries and the crossing.
+Run `node --test tests/*.test.mjs` to exercise the 37 walks. The library checks include both directions, transfers to player control every 5 cm, the door openings, the gap between the louvres, the planting boundaries and the crossing.
