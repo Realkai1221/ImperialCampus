@@ -50,9 +50,26 @@ const dataUrl = (file, key) => (DATA_V[key] ? `data/${file}?v=${DATA_V[key]}` : 
 // Only the static Python preview lacks the room service. A local Cloudflare
 // development server can still supply multiplayer, just like production.
 let mpAvailable = true;
-async function loadWorld() {
-  const res = await fetch(dataUrl('world.json', 'world'));
-  if (!res.ok) throw new Error(`world.json (${res.status})`);
+async function download(file, key, read) {
+  // A transfer can also fail halfway through reading the response body.
+  const url = dataUrl(file, key);
+  for (let i = 0; ; i++) {
+    try {
+      const fresh = url + (url.includes('?') ? '&' : '?') + 'retry=' + Date.now();
+      const res = await fetch(i ? fresh : url);
+      if (!res.ok || res.headers.get('content-type')?.includes('text/html')) throw Error('Invalid response');
+      return await read(res);
+    } catch (err) {
+      if (i || navigator.onLine === false) {
+        console.warn(file, err);
+        throw Error(`Could not download ${file}`);
+      }
+      await new Promise(resolve => setTimeout(resolve, 650));
+    }
+  }
+}
+
+async function readWorld(res) {
   mpAvailable = res.headers.get('X-Imperial-Preview') !== 'solo';
   const total = Number(res.headers.get('content-length')) || 0;
   if (!res.body || !total) { setBar(0.6); return res.json(); }
@@ -77,10 +94,11 @@ async function loadTerrain(data) {
   const meta = data.terrain;
   if (!meta) return null;
   try {
-    const res = await fetch(dataUrl(meta.file, 'terrain'));
-    if (!res.ok) throw new Error(String(res.status));
-    const buf = await res.arrayBuffer();
-    return { meta, heights: new Int16Array(buf) };
+    return await download(meta.file, 'terrain', async res => {
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength !== meta.nx * meta.nz * 2) throw Error('Incomplete ground heights');
+      return { meta, heights: new Int16Array(buf) };
+    });
   } catch (err) {
     console.warn('Ground heights unavailable, using flat ground', err);
     return null;
@@ -111,7 +129,7 @@ async function main() {
   });
   let env = null;
 
-  const data = await loadWorld();
+  const data = await download('world.json', 'world', readWorld);
   prepareCampus(data);
   const terrain = await loadTerrain(data);
   setBar(0.75);
@@ -696,5 +714,7 @@ async function main() {
 
 main().catch((e) => {
   console.error(e);
-  note(`Could not start the game: ${String(e && e.message ? e.message : e).slice(0, 160)}. Try reloading.`);
+  note(`Could not start the game. ${String(e?.message ?? e).slice(0, 160)}`);
+  $('retry-load').hidden = false;
+  $('retry-load').onclick = () => location.reload();
 });

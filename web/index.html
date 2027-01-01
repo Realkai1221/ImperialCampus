@@ -127,7 +127,7 @@
     "./src/libraryPaths.js": "./src/libraryPaths.js?v=efa17af476",
     "./src/libraryScreen.js": "./src/libraryScreen.js?v=9bfa25fcd0",
     "./src/libraryWings.js": "./src/libraryWings.js?v=063600053b",
-    "./src/main.js": "./src/main.js?v=700d16f429",
+    "./src/main.js": "./src/main.js?v=7783f74420",
     "./src/mansion.js": "./src/mansion.js?v=b0c4d4583c",
     "./src/map.js": "./src/map.js?v=795fe832fb",
     "./src/mechanical.js": "./src/mechanical.js?v=5c27c7fcbb",
@@ -400,32 +400,47 @@
   </div>
 </div>
 
-<script type="module" src="src/main.js?v=700d16f429"></script>
-<script id="module-recovery">
-// A Pages edge can return the previous homepage for a new module just
-// after a release. The error handler in main.js cannot run in that case.
+<script id="module-recovery" data-src="release/campus.js?v=23a7fecc3f" data-integrity="sha384-7bVWoIHj/vJoScDWNWA9800wfkfN1r81IKg/d9juJBg1MNERWQ+X46WXl8XB7A0V" data-entry="src/main.js?v=7783f74420">
+// Keep the launcher in the page so that it still works if a download fails.
+// On the development server edits to individual files are visible immediately.
 {
-  const entry = document.querySelector('script[type="module"][src]');
-  const key = 'imperial-sim:module-retries';
-  entry.addEventListener('load', () => {
-    try { sessionStorage.removeItem(key); } catch {}
-  });
-  entry.addEventListener('error', () => {
-    const retry = document.getElementById('retry-load');
-    const note = document.getElementById('title-note');
-    retry.hidden = false;
-    retry.onclick = () => location.reload();
-    note.textContent = 'The simulator could not load. Check your connection and try again.';
-    // Only retry automatically when this tab can remember the limit.
-    try {
-      const attempt = Number(sessionStorage.getItem(key));
-      const delay = [8, 24][attempt];
-      if (!delay) return;
-      sessionStorage.setItem(key, String(attempt + 1));
-      note.textContent = 'Some files could not load. Trying again in ' + delay + ' seconds.';
-      setTimeout(() => location.reload(), delay * 1000);
-    } catch {}
-  });
+  const {src, integrity, entry} = document.currentScript.dataset;
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+  const retry = document.getElementById('retry-load');
+  const note = document.getElementById('title-note');
+  function start(attempt) {
+    const previous = note.textContent;
+    const script = document.createElement('script');
+    script.type = 'module';
+    if (attempt < 2) {
+      // Reject a previous release served from a stale cache. A new address
+      // also lets the browser retry a failed module in this same document.
+      script.integrity = integrity;
+      script.src = attempt ? src + '&retry=' + Date.now() : src;
+    } else {
+      script.src = entry;
+    }
+    script.onerror = () => {
+      script.remove();
+      if (navigator.onLine === false) {
+        note.textContent = 'You’re offline. Reconnect to load the campus.';
+        addEventListener('online', () => location.reload(), {once:true});
+      } else if (attempt < 2) {
+        note.textContent = attempt ? 'Loading the campus from individual files…' : 'Reconnecting…';
+        setTimeout(() => start(attempt + 1), attempt ? 0 : 650);
+        return;
+      } else {
+        note.textContent = 'The campus download failed. Check your connection and try again.';
+      }
+      retry.hidden = false;
+      retry.onclick = () => location.reload();
+    };
+    script.onload = () => {
+      if (attempt && note.textContent === previous) note.textContent = '';
+    };
+    document.head.append(script);
+  }
+  start(local ? 2 : 0);
 }
 </script>
 </body>

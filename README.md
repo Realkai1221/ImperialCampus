@@ -162,9 +162,10 @@ Run `node --test tests/*.test.mjs` with Node 22.15 or later. The tests use the T
 
 ## How it's deployed
 
-The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev) is a Cloudflare Pages project (`imperial-simulator`) connected to this repository. Every push to `main` publishes the `web` folder within about a minute. There is no build step.
+The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev) is a Cloudflare Pages project (`imperial-simulator`) connected to this repository. Every push to `main` publishes the prepared `web` folder. Cloudflare serves it as committed.
 
-- **Before every push that changes the site,** run `python3 tools/stamp_versions.py`. This versions each script, the stylesheet and the map data in `web/index.html`. If a new module is temporarily unavailable during a Cloudflare rollout, the title screen offers **Try again**. Where session storage is available, it also retries after 8 seconds and once more after 24 seconds, keeping the original guide link.
+- **Before a release**, run `python3 tools/stamp_versions.py`. When scripts change, this needs the esbuild command (tested with 0.28.2) on your PATH or its full path in `CAMPUS_ESBUILD`. Commit the generated `web/release/campus.js` and `web/index.html` alongside the edited files. The local server still runs the editable modules directly.
+- **Loading** uses one script download. The browser checks it against the page, retries a failed transfer once at a fresh address, then tries the individual modules if needed. The map and terrain each get a separate retry. A lost connection leaves your guide link intact.
 - **Pages settings:** these live in `wrangler.jsonc`. Keep its `compatibility_date` at a 2025 date. Newer dates currently make Cloudflare's final publish step fail with "Unknown internal error occurred".
 - **Sharing address:** the sharing tags in `web/index.html` hold the site's address. If the site moves (for example to your own domain), update them and push:
   ```bash
@@ -220,7 +221,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | World builder (Python) | `tools/fetch_osm.py`, `tools/build_world.py` |
 | LiDAR download and use | `tools/fetch_lidar.py`, `tools/lidar.py`, `tools/lidar_world.py`, `tools/requirements.txt` |
 | Local server without caching | `tools/serve.py` (used by `start.command`) |
-| File fingerprints for safe deploys | `tools/stamp_versions.py` |
+| Single script download, release checks and asset versions | `tools/stamp_versions.py`, `web/index.html` |
 | Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
 | Page, styling, icons, sharing image | `web/index.html`, `web/style.css`, `web/favicon.*`, `web/icon-*.png`, `web/og-image.jpg`, `web/manifest.webmanifest` |
