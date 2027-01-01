@@ -13,6 +13,18 @@ export const sherfieldLevels=[-4.33,lawn,3.85,7.485,11.37,15.255];
 export const libraryHeights=[2.67,2.84,3.16,3.28,3.26,3.41,3.104];
 export const sherfieldHeights=[3.12,3.68,2.95,3.2,3.26,3.36];
 export const cores=[123.01,49.65];
+// Level 3 from east to west. 322 sits between the east lift and 322W1.
+// The transverse route beside 322W1 leads to 309 on the window side.
+// Share the inferred bay limits between the mesh, plan, lights and portals.
+export const lectureRooms=[
+  {n:322,l:56.14,r:71.32},
+  {n:323,l:77.97,r:93.15},
+  {n:324,l:93.15,r:108.33},
+];
+export const breakoutRooms=[
+  {n:'322W1',l:lectureRooms[0].r,r:75.87},
+  {n:'324W1',l:110.65,r:116.684},
+];
 // The two basement wings stop short of one another. A shallow glazed
 // platform serves the intermediate landing at the west end only.
 export const westHalf=-2.206;

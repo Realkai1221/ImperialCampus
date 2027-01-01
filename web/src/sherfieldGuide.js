@@ -1,5 +1,7 @@
 // In this frame +u points west along the Walkway. The entrance to the
 // library teaching wing and the gallery occupy different levels.
+import {lectureRooms,breakoutRooms} from './studyPlan.js';
+
 export function sherfieldGuide(level){
   const b=level(0),g=level(1),two=level(2),three=level(3),four=level(4),five=level(5);
   b('h-bar','h-bar',[142.32,-5.83,156,-7.12,-.12],
@@ -68,7 +70,8 @@ export function sherfieldGuide(level){
     'The stair has a glazed inner rail. Follow the turn down to the lawn entrance and the dining rooms.','shAccess',
     [112.063,117.195,-13.782,-7.815],'Stairs','steps','stair',2);
 
-  for(const [n,l,r,x]of [[322,27.3,45.3,36.3],[323,73.3,90.3,81.8],[324,90.3,107.6,98.95]]){
+  for(const {n,l,r} of lectureRooms){
+    const x=(l+r)*.5;
     three('sherfield-'+n,n+' · Lecture theatre',[x,-9.112,x-1,-16.009,-.147,7.899],
       'The rear aisle overlooks the teaching wall. Go down the shallow steps between the banks of seats or use the ramp at the side.',n,
       [l,r,-16.202,-8.361],String(n),'lt lecture theatre business school classroom','class',4);
@@ -105,7 +108,8 @@ export function sherfieldGuide(level){
   three('sherfield-link','Passage to S303A and S303B',[128.04,-19.019,128,-25.376,-.1],
     'Go through the narrow link. The angled teaching wing belongs to the Library building and has a separate approach from the reading rooms.','link',
     [126.796,129.184,-26.685,-18.266],'S303','asl 303 teaching library','link',3);
-  for(const [n,l,r,x]of [['322W1',56.167,65.602,60.566],['324W1',110.65,116.684,113.232]]){
+  for(const {n,l,r} of breakoutRooms){
+    const x=(l+r)*.5-(n==='322W1'?.12:.435);
     three('sherfield-'+n.toLowerCase(),n+' · Breakout',[x,-10.714,x+.046,-15.361,-.137],
       'Both ends of this shared space open onto corridors. Take a seat between classes or continue through to the other side.','teaching',
       [l,r,-16.201,-8.364],n,'study seats');

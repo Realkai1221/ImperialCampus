@@ -84,9 +84,11 @@ export function openPlan(canvas,plan,level,player){
   }
   g.fillStyle=INK;g.textAlign='center';
   g.font='500 12px -apple-system,sans-serif';
-  if(foot>20)g.fillText(current===level||!Object.hasOwn(plan.levels,current)?
-    'Tap a room to visit':'You’re on Level '+current+' · Tap a room to visit',W/2,H-16,W-16);
-  canvas.setAttribute('aria-label',plan.building+', Level '+level+'. Choose a room or doorway to visit.');
+  const action=player.preview?'preview':'visit';
+  const location=current===level||!Object.hasOwn(plan.levels,current)?'':
+    (player.preview?'Guide on Level ':'You’re on Level ')+current+' · ';
+  if(foot>20)g.fillText(location+'Tap a room to '+action,W/2,H-16,W-16);
+  canvas.setAttribute('aria-label',plan.building+', Level '+level+'. Choose a room or doorway to '+action+'.');
   return (tx,tz)=>{
     if(tz*H<head-6||tz*H>H-foot)return;
     const a=x+(tx*W-left)/k,b=y+(tz*H-head)/k;

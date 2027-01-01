@@ -3,7 +3,7 @@
 // Return a single floor only when it can fill the entire frame by itself.
 import * as THREE from 'three';
 import {exteriorInView} from './visibility.js';
-import {libFrame,sherFrame,teachingBlock,centreLine,theatres,apron,mainStair,
+import {libFrame,sherFrame,teachingBlock,centreLine,theatres,lectureRooms,apron,mainStair,
   backStair,labStair,bridge,atrium,foyerStair,cores,sherStair,rearStair,westPlatform} from './studyPlan.js';
 
 function librarySight(){
@@ -24,7 +24,7 @@ function librarySight(){
 function sherfieldSight(){
   const view=portals=>exteriorInView(sherFrame.at,portals);
   const hall=view([-12.793,-20.884].map(z=>[131.4,z-1.15,131.4,z+1.15,3.77,6.67]));
-  const rooms=[[27.3,45.3],[73.3,90.3],[90.3,107.6]].map(([a,b])=>({
+  const rooms=lectureRooms.map(({l:a,r:b})=>({
     a,b,exit:view([a+1.136,b-1.136].map(x=>[x-.78,-16.2,x+.78,-16.2,7.47,10.1]))
   }));
   const pair=theatres.map(t=>{

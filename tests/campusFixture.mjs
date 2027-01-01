@@ -1,6 +1,7 @@
 // Exercise the full set of campus landmarks against the actual walking model.
 // Only the browser canvas and decorative planting are unnecessary in Node.
 import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
 const page = new URL('../web/index.html', import.meta.url);
@@ -46,5 +47,21 @@ campus.updateMatrixWorld(true);
 const player = new Player(world, DEFAULT_LOOK);
 const stand = {moveX:0, moveY:0, consume:()=>false};
 const at = id => guideLanding(world,places.find(p=>p.id===id));
+
+// Drive the ordinary player at 60 Hz. A clear line of sight alone misses
+// collisions at the elbows of narrow passages and the lips of steps.
+export function walkPoints(points,level){
+  const [sx,sz]=points[0],forward={...stand,moveY:1};
+  player.place(sx,sz,world.surfaceAt(sx,sz,level));
+  for(const [x,z] of points.slice(1)){
+    const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);
+    const limit=Math.ceil(distance()/3.4*60)+35;
+    for(let i=0;i<limit && distance()>.09;i++){
+      player.update(1/60,forward,Math.atan2(player.pos.x-x,player.pos.z-z));
+      assert.ok(player.onGround,'lost footing near '+player.pos.toArray());
+    }
+    assert.ok(distance()<=.09,'blocked towards '+[x,z]+' at '+player.pos.toArray());
+  }
+}
 
 export {page,THREE,World,ringOf,data,world,campus,player,stand,at,places,readView,guideLanding,landing,streetViewURL};

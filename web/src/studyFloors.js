@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {studyKit} from './studyKit.js';
 import {roomSight,wingCulling} from './studySight.js';
 import {libFrame,sherFrame,libraryLevels,sherfieldLevels,libraryHeights,sherfieldHeights,LIBRARY,SHERFIELD,
-  except,mainStair,backStair,bridge,cores,sherStair,entry,atrium,theatreVoids} from './studyPlan.js';
+  except,mainStair,backStair,bridge,cores,sherStair,entry,atrium,theatreVoids,lectureRooms} from './studyPlan.js';
 
 export function floorSection(world,library,build){
   const frame=library?libFrame:sherFrame,{local,at}=frame;
@@ -185,7 +185,7 @@ export function upperDeck(f){
   const holes=cores.map(sherStair);
   const halls=l===3?[]:theatreVoids();
   deck(f,rects,l===5?[...holes,...halls]:holes,['','','','#66696b','#595d63','#666a73'][l]);
-  const omit=l===3?[[27.3,45.3,-16.2,-8.36],[73.3,107.6,-16.2,-8.36],
+  const omit=l===3?[...lectureRooms.map(({l,r})=>[l,r,-16.2,-8.36]),
     [47.65,68.25,-5.88,-2.1],[76.45,86.8,-5.88,-2.1],[43,63.6,-22.45,-18.68]]:
     l===5?[[74,108,-16.2,-8.52],[40,67,-16.2,-8.52],[131.5,156.93,-18.27,-6.43]]:[];
   lid(f,rects,l===5?[]:[...holes,...halls],f.y+f.h,omit);

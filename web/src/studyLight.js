@@ -7,7 +7,7 @@ import {groundTexture} from './surfaces.js';
 
 export const finishes=['paint','stone','timber','oak','carpet','ceiling','steel','cloth',
   'gloss','whiteboard','glass','lamp','books','screen','slats','mesh','frost','terrazzo','contact',
-  'tower','fleck','parquet'];
+  'tower','fleck','parquet','perforated','ribbed'];
 
 // A single original frame of the simulator, looking across Queen's Lawn.
 // Shared by the lectern previews and the large projection screens.
@@ -39,16 +39,19 @@ export function lightField({library,low,level,y,cabin}){
       for(let i=i0;i<i1;i++){
         const x=x0+(i+.5)*step-u,ax=Math.abs(c*x-s*t)-dx,az=Math.abs(s*x+c*t)-dz;
         const k=j*nx+i,m=4*k+channel;
-        if(wall&&ax<step*.45&&az<step*.45)mask[k]=1;
+        if(wall&&ax<step*.45&&az<step*.45)mask[k]=Math.max(mask[k],wall);
         const a=Math.max(ax,0),b=Math.max(az,0),dd=(a*a+b*b)/(blur*blur);
         if(dd<1)pixels[m]=Math.max(pixels[m],Math.min(255,255*strength*(1-dd)*(1-dd)));
       }
     }
   }
-  function obstruction(u,v,w,d,lo,hi,a){
+  function obstruction(u,v,w,d,lo,hi,a,glazed=false){
     if(lo>y+1.1||hi<y+.22)return;
     const full=hi>y+1.95;
-    paint(u,v,w,d,a,full?0:2,full?.87:.74,full?1.18:.63,full&&Math.max(w,d)>1.4);
+    // Frames cast a short contact but borrow daylight from the room
+    // beyond the glass. An opaque pier always wins at a glazed corner.
+    const barrier=full&&Math.max(w,d)>1.4?(glazed?1:2):0;
+    paint(u,v,w,d,a,full?0:2,glazed?.49:full?.87:.74,glazed?.51:full?1.18:.63,barrier);
   }
   function shade(u,h,v,w,d,p=.48,a=0){
     if(Math.abs(y-h)>.12)return false;
@@ -60,10 +63,10 @@ export function lightField({library,low,level,y,cabin}){
     // receives bounced skylight only. The archive has no outside windows.
     const stepL=Math.exp(-step/(library&&level<4?5.1:6.68));
     function trace(k,n,stride,strength){
-      let light=strength,blocked=false;
+      let light=strength,blocked=0;
       for(let i=0;i<n;i++,k+=stride){
         const m=k*4+1;
-        if(mask[k]&&!blocked&&i*step>1.32)light*=.34;
+        if(mask[k]>blocked&&i*step>1.32)light*=mask[k]===1?.76:.34;
         pixels[m]=Math.min(255,pixels[m]+light);
         light*=stepL;
         blocked=mask[k];
@@ -239,7 +242,28 @@ const diffuse=`
   vec3 R=reflect(-eye,n);
   vec2 spot=grid(p.xz+R.xz*(H-h)/max(R.y,.049));
   float reflection=exp(-spot.x*spot.x*17.-spot.y*spot.y*1.37)*smoothstep(.03,.3,R.y);
-  if(k>20.5){
+  if(k>22.5){
+    // Etched bands on the group-room glazing. Fade the fine flutes to
+    // their average before they are too small to resolve on a phone.
+    float du=vRoomUV.x*vFace.x;
+    float line=1.-smoothstep(.003,.009,abs(mod(du+.164,.328)-.164));
+    float fine=cos(du*412.)*(1.-smoothstep(.003,.012,fwidth(du)));
+    diffuseColor.rgb*=.875+.078*fine-.18*line+.174*vRoomUV.y;
+    gloss=warm*.118*reflection+vec3(.08,.101,.11)*day;
+    diffuseColor.a=.61+.24*line+.12*fres;
+  }else if(k>21.5){
+    // Staggered perforations in the portable dividers. A blended sheet
+    // is cheaper than drawing a circle for every hole in the aluminium.
+    vec2 uv=vRoomUV*vFace*vec2(84.,97.);
+    float footprint=max(fwidth(uv.x),fwidth(uv.y));
+    uv.x+=.5*mod(floor(uv.y),2.);
+    float radius=length(fract(uv)-.5);
+    float aa=clamp(footprint*.43,.015,.31);
+    float sheet=smoothstep(.325-aa,.325+aa,radius);
+    diffuseColor.a=mix(sheet,.675,smoothstep(.31,.93,footprint));
+    diffuseColor.rgb*=.97+.21*grain;
+    gloss=warm*(.075+.34*reflection+.093*fres);
+  }else if(k>20.5){
     // Squares of short, alternating parquet fingers.
     vec2 unit=st/.324;
     vec2 boards=mod(floor(unit.x)+floor(unit.y),2.)<.5?unit.xy:unit.yx;
@@ -268,7 +292,7 @@ const diffuse=`
     diffuseColor.a=.37*(1.-smoothstep(.13,.5,max(edge.x,edge.y)));
   } else if(k<.5) {
     diffuseColor.rgb*=.983+.096*grain;
-    diffuse+=warm*(.064+.165*pool)*smoothstep(.15,1.36,h);
+    diffuse+=warm*(.041+.145*pool)*smoothstep(.15,1.36,h);
   } else if(k<1.5 || k>16.5) {
     float joint=seam(st/(k>16.5?1.25:.601),vec2(.0024));
     diffuseColor.rgb*=.99+grain*(k>16.5?.37:.12)-.26*joint;
@@ -291,15 +315,31 @@ const diffuse=`
     diffuseColor.rgb*=.903+.122*code(floor(carpet))+.047*direction+.229*line+.42*grain-.147*seam(carpet,vec2(.004));
   } else if(k<5.5) {
     vec2 uv=st/.6;
-    diffuseColor.rgb*=.948+.188*grain-.461*seam(uv,vec2(.0079));
-    diffuse=warm*(.564+.304*pool+.084*code(floor(uv))+.218*day)*occlusion;
+    if(arrivalFloor>.5&&p.z<(p.x< -4.5?-11.73:-12.48)){
+      // The coffered slab at the entrance sits behind the service runs.
+      // Darken the return where each of the concrete ribs meets the slab.
+      vec2 rib=abs(mod(st+.45,.9)-.45);
+      float inset=smoothstep(.038,.243,min(rib.x,rib.y));
+      diffuse=warm*(.212+.191*inset+.164*pool+.19*day)*occlusion;
+      diffuseColor.rgb*=.95+.293*grain+.14*code(floor(st/.9));
+    }else{
+      diffuseColor.rgb*=.952+.26*grain-.516*seam(uv,vec2(.0061));
+      diffuse=warm*(.47+.316*pool+.092*code(floor(uv))+.205*day)*occlusion;
+      // Small return shadow at the housings of the suspended strip lights.
+      float casing=exp(-78.*q.x*q.x-3.31*max(0.,abs(q.y)-.993));
+      diffuse*=1.-.22*casing;
+    }
   } else if(k<6.5) {
     float band=.5+.5*sin(5.7*dot(n,eye)+st.x*4.14-1.43*st.y+R.z*1.4);
     float brushed=texture2D(roomGrain,st*vec2(.331,5.4)).r-.5;
     diffuseColor.rgb*=.65+.194*brushed+.432*band+.266*fres;
     gloss=vec3(.147,.155,.16)*(pow(band,6.)+reflection+.27*day);
   } else if(k<7.5){
-    diffuseColor.rgb*=.974+.41*grain+.4*fres;
+    vec2 warp=st*vec2(347.,460.);
+    float weave=sin(6.283*warp.x)*sin(6.283*warp.y);
+    weave*=1.-smoothstep(.18,.58,max(fwidth(warp.x),fwidth(warp.y)));
+    float nap=texture2D(roomGrain,st*vec2(.382,.746)).b-.5;
+    diffuseColor.rgb*=.955+.453*grain+.213*nap+.109*weave+.44*fres;
   } else if(k<9.5) {
     gloss=vec3(.093,.108,.117)*(.84*reflection+.31*max(0.,R.y)+fres);
     if(k>8.5)diffuse=vec3(.927,.915,.888);
@@ -337,7 +377,7 @@ const diffuse=`
 // Backface culling on the thin panes keeps a single reflection per sheet.
 export function studyMaterial(f,field,glass=false){
   const mat=new THREE.MeshBasicMaterial({transparent:glass,depthWrite:!glass});
-  mat.customProgramCacheKey=()=>'reading-hall-v3';
+  mat.customProgramCacheKey=()=>'reading-hall-v4';
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{roomAO:{value:field.map},roomRect:{value:field.rect},
       roomNight:f.night,roomHeight:{value:new THREE.Vector2(f.y,f.h)},roomGrain:groundTexture,

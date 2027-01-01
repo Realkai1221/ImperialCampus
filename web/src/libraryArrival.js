@@ -159,13 +159,16 @@ function cafe(f){
     box('#ab724d',u,y+.724,v+Math.cos(a)*.181,.421,.447,.056,'timber',{ry:a});
     for(const dx of [-.155,.155])for(const dz of [-.141,.141])round(graphite,u+dx,y+.229,v+dz,.016,.458);
   }
+  // Stop the first run one place short to keep the level turn clear
+  // where the café passage meets the end of the raised-floor divider.
   for(let j=0;j<5;j++){
-    const u=-18.32-j*4.14;
-    box('#b88b61',u,y+1.022,-5.419,3.885,.061,.628,'oak');
-    block(u,-5.672,3.85,1.384,y-.08,y+1.023);
-    for(const s of [-1,1])box(graphite,u+s*1.76,y+.517,-5.394,.047,1.031,.388,'steel');
-    for(let j=0;j<4;j++){
-      const x=u+(j-1.5)*.93;
+    const places=j?4:3,w=places*.93+.165;
+    const u=-18.32-j*4.14-(4-places)*.465;
+    box('#b88b61',u,y+1.022,-5.419,w,.061,.628,'oak');
+    block(u,-5.672,w-.035,1.384,y-.08,y+1.023);
+    for(const s of [-1,1])box(graphite,u+s*(w/2-.1825),y+.517,-5.394,.047,1.031,.388,'steel');
+    for(let i=0;i<places;i++){
+      const x=u+(i-(places-1)/2)*.93;
       round('#d5ae7a',x,y+.717,-6.018,.211,.077,'oak');
       for(const du of [-.138,.138])round(graphite,x+du,y+.355,-6.018,.017,.688);
       box(graphite,x,y+.233,-6.03,.311,.022,.026,'steel');

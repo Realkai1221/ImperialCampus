@@ -48,7 +48,9 @@ const entries={
   ...studySearch,
 };
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'')
-  .replace(/[^a-z0-9]+/g,' ').replace(/\b(lt|l|level) *(\d)/g,(_,w,n)=>(w==='lt'?'lt':'l')+n)
+  .replace(/[^a-z0-9]+/g,' ').replace(/\b(lt|l|level|floor) *(\d)/g,(_,w,n)=>(w==='lt'?'lt':'l')+n)
+  .replace(/\b(lift|stair|elevator)s?\b/g,'$1')
+  .replace(/\b(lift|stair|elevator) ([0-6])\b/g,'$1 l$2')
   .replace(/\b([1-4]|[hs]?\d{3}) +([a-d])\b/g,'$1$2').trim();
 
 const rooms=Object.entries(entries).flatMap(([building,list])=>list.map(([id,label,aliases=''])=>{
@@ -75,7 +77,8 @@ export function roomSearch(overlay,map,visit){
   const query=get('room-query'),results=get('room-results'),count=get('room-count');
   const render=()=>{
     const list=findRooms(query.value,map.plan?.title,map.level);
-    count.textContent=list.length?list.length+(list.length===1?' place':' places')+' · Select to visit':
+    const action=map.player?.preview?'preview':'visit';
+    count.textContent=list.length?list.length+(list.length===1?' place':' places')+' · Select to '+action:
       'No matches. Try a room number, building or study area.';
     results.replaceChildren(...list.map(({building,p,name})=>{
       const b=document.createElement('button'),sub=document.createElement('small');

@@ -1029,8 +1029,17 @@ export class CampusGuide {
       this.routes.blur();
     };
     this.menu = get('guide-places');
+    let group;
     for (const [i,p] of places.entries()) {
-      this.menu.add(new Option(p.name, String(i)));
+      const label=studyStop(p.id)?.group;
+      if(label&&group?.label!==label){
+        group=document.createElement('optgroup');
+        group.label=label;
+        this.menu.add(group);
+      }
+      const option=new Option(p.name,String(i));
+      if(label)group.append(option);
+      else this.menu.add(option);
     }
     this.menu.onchange = () => { this.select(Number(this.menu.value), this.aerial); this.menu.blur(); };
     get('guide-prev').onclick = () => this.step(-1);
@@ -1160,6 +1169,10 @@ export class CampusGuide {
       this.metre=metre;
       get('guide-counter').textContent=metre+' / '+Math.round(this.walk.length)+' m';
       this.track.setAttribute('aria-valuetext',metre+' metres · '+p.name);
+      if(studyStop(this.walk.id)){
+        const floor=this.world.libraryLevel(p)??this.world.sherfieldLevel(p);
+        get('guide-ground').textContent=floor==null?'Street':'Level '+floor;
+      }
     }
     if(reset || this.chapter!==p.section){
       this.chapter=p.section;

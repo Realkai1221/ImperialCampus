@@ -1,18 +1,17 @@
 // Level 3, in the Walkway frame. The three shallow rakes and their two
-// circulation routes follow the general plan. The east room is shifted
-// towards EEE to clear the existing east stair. Step heights, finishes
-// and fitted furniture are estimates.
+// circulation routes follow the general plan. Step heights, finishes
+// and fitted furniture are estimates. Leave the east stair beside 322.
+import {lectureRooms,breakoutRooms} from './studyPlan.js';
+
 const PI=Math.PI,R=PI/2,sides=[-1,1];
 const ink='#222b32',steel='#a3a9aa',ash='#d9b787',chalk='#ecebe6',navy='#16314e';
 const front=-16.2,rear=-8.36,rowStart=-13.80,going=.819,step=.138;
 // Suspended hexagons, deep green rear curtains and white reporting
 // panels appear in all three Imperial AV panoramas. Banks are split by
 // two stepped aisles. One desk place is omitted at the front of 322.
-const theatres=[
-  {n:322,l:27.3,r:45.3,seats:6,centre:14,pitch:.466,gap:1.061},
-  {n:323,l:73.3,r:90.3,seats:5,centre:10,pitch:.54,gap:1.146},
-  {n:324,l:90.3,r:107.6,seats:5,centre:10,pitch:.551,gap:1.16},
-].map(t=>({...t,cloth:'#405753',accent:'#758579',wall:'#27443e',floor:'#696969',wood:'#f3f2ef'}));
+const theatres=lectureRooms.map(t=>({...t,seats:5,centre:t.n===322?12:10,
+  pitch:t.n===322?.424:.466,gap:1.036,cloth:'#405753',accent:'#758579',
+  wall:'#27443e',floor:'#696969',wood:'#f3f2ef'}));
 
 function rosette(f,x,b,v,r,lamp){
   if(lamp)f.hex('#fffbea',x,b,v,r,.049,'lamp');
@@ -158,7 +157,7 @@ function lectern(f,t){
 function teachingWall(f,t){
   const {y,h,box,low}=f,{l,r,n,wall,accent,wood}=t,c=(l+r)/2;
   const z=front+.096;
-  box('#eeedea',c,y+1.49,z,11.914,2.965,.078,'paint');
+  box('#eeedea',c,y+1.49,z,10.95,2.965,.078,'paint');
   for(const s of sides){
     const x=c+2.673*s;
     box('#12171a',x,y+1.754,z+.076,3.622,2.089,.103);
@@ -188,12 +187,12 @@ function teachingWall(f,t){
         f.beam('#bd653e',[a,yy(j),z+.167],[a+.296,yy(j+1),z+.167],.017,'paint');
       }
     }
-    const u=c+5.336*s;
+    const u=c+4.838*s;
     box(ink,u,y+2.168,z+.147,.249,.524,.221);
     box('#45494c',u,y+2.166,z+.264,.222,.483,.017,'cloth');
     if(!low)for(let j=0;j<6;j++)box(ink,u,y+2.022+.061*j,z+.275,.199,.011,.009);
     for(let i=0;i<5;i++){
-      box(wood,c+s*(5.614+i*.069),y+1.504,z+.066,.042,2.838,.072,'timber');
+      box(wood,c+s*(5.1+i*.069),y+1.504,z+.066,.042,2.838,.072,'timber');
     }
   }
   box(steel,c,y+1.547,z+.125,1.342,1.531,.07,'steel');
@@ -202,7 +201,7 @@ function teachingWall(f,t){
   for(const [i,col] of [navy,ink,accent].entries())box(col,c-.492+.172*i,y+.833,z+.226,.14,.023,.023);
   box(ink,c,y+2.561,z+.116,.33,.149,.128);
   f.round('#5e6e78',c,y+2.549,z+.198,.053,.099,'gloss',{rx:R});
-  for(const x of [c-4.69,c,c+4.69]){
+  for(const x of [c-3.72,c,c+3.72]){
     box('#454948',x,y+h-.072,front+.65,3.324,.075,.122);
     box('#fcf7e6',x,y+h-.114,front+.65,3.282,.017,.082,'lamp');
   }
@@ -247,7 +246,7 @@ function theatre(f,t,shared){
   box('#171a1c',m,top-.04,v+.667,w-.496,.071,len-1.568);
   box('#ecece6',m,top-.086,front+.746,w-.258,.153,1.41);
   for(let i=0;i<7;i++){
-    const x=m+(i-3)*2.467;
+    const x=m+(i-3)*2.168;
     f.round('#fff9e7',x,top-.168,front+.696,.084,.018,'lamp');
   }
   if(!low)for(let i=0;i<11;i++){
@@ -256,7 +255,7 @@ function theatre(f,t,shared){
   for(let row=0;row<3;row++){
     const z=-13.61+row*1.973;
     for(let k=0;k<9;k++){
-      const x=m+(k-4)*1.81+.242*(row%2);
+      const x=m+(k-4)*1.585+.242*(row%2);
       rosette(f,x,top-.272-.028*((row+k)%3),z,.713,(row+k)%2===1);
     }
   }
@@ -634,26 +633,26 @@ function northWindows(f){
 
 // Plant, service and WC banks stay outside all teaching rooms and lift
 // approaches. The closed leaves in the public corridors are the boundary.
-function service(f,l,r,title){
+function service(f,l,r,title,other=title){
   const {box,y}=f,m=(l+r)/2,w=r-l;
   for(const s of sides){
     const v=s>0?rear:front,side=(w-1.27)*.5,a=s>0?0:PI;
-    f.door(m,v,a,1.27,s>0?title:'WC','#915b45',false);
+    f.door(m,v,a,1.27,s>0?title:other,'#915b45',false);
     for(const d of sides){
       const x=m+d*(side*.5+.635);
       f.partition(x,v,side,.119);
       box('#c39769',x,y+1.493,v+.074*s,side-.06,2.711,.029,'timber');
       for(let i=1;i<4;i++)box('#9b704e',x+(i-2)*side*.25,y+1.493,v+.091*s,.009,2.707,.013);
     }
-    f.sign(s>0?title:'WC',m+.99,y+1.632,v+.122*s,.478,.194,a);
+    f.sign(s>0?title:other,m+.99,y+1.632,v+.122*s,.478,.194,a);
   }
 }
 
 // Informal group booths adjoining the theatre cores. Both ends are glazed,
 // with a level, open route from either spine.
-function breakout(f,l,r,group,wide){
+function breakout(f,{l,r,n:group}){
   const {y}=f,m=(l+r)/2,width=1.596;
-  const enter=m-(wide?.319:.435);
+  const small=r-l<5,enter=m-(small?.12:.435);
   f.floor(l+.056,r-.056,front+.059,rear-.059,y+.002,'#505a60','carpet',.008);
   f.label(l,r,front,rear,'Sherfield · '+group);
   for(const s of sides){
@@ -665,14 +664,12 @@ function breakout(f,l,r,group,wide){
   }
   for(const [i,v] of [-14.214,-10.387].entries()){
     const col=i===0?berry:teal;
-    f.pod(r-1.408,v,PI,{ink:col,screen:i===0?'#955860':'#637e87',seed:r+v});
-    if(wide){
-      f.sofa(l+.842,v,R,3,i===0?teal:berry,true);
-      roundTable(f,l+1.821,v,false,i===0);
-    }
+    f.pod(r-(small?1.015:1.408),v,PI,{ink:col,screen:i===0?'#955860':'#637e87',
+      places:small?4:6,seed:r+v});
+    if(small)f.sofa(l+.591,v,R,3,i===0?teal:berry,true);
   }
-  if(wide){
-    planters(f,l+.85,-12.305,1.167);
+  if(small){
+    planters(f,l+.68,-12.305,1.167);
     f.sign('Breakout',l+.095,y+1.912,-12.274,1.482,.233,R,teal);
   }else{
     f.desk(l+.557,-12.296,R,5,{ink:'#506c74',pitch:1.182,carrel:true,wood:true});
@@ -692,7 +689,7 @@ function corridor(f,x,z,towardsWest,towardsEast){
 export function sherfieldTeaching(f){
   partitions(f,[42.6,47.65,57.95,68.25,76.45,86.8,91.05,95.3,99.55,103.8,108.05,112.3,117.638,124.65],north,-2.1);
   partitions(f,[43,53.3,63.6,111.16,124.36],-22.45,south);
-  partitions(f,[56.167,65.602,70.45,110.65,116.684,121.158],front,rear);
+  partitions(f,[27.3,32.16,41.6,45.3,breakoutRooms[0].r,breakoutRooms[1].l,breakoutRooms[1].r,121.158],front,rear);
   for(const [i,t] of theatres.entries())theatre(f,t,i===2);
   for(const args of classrooms)classroom(f,...args);
   computerRoom(f);
@@ -701,15 +698,16 @@ export function sherfieldTeaching(f){
   northWindows(f);
   mba(f);
   southWindows(f);
-  service(f,23.6,27.3,'Services');
-  service(f,65.602,70.45,'WC');
-  service(f,116.684,121.158,'WC');
-  breakout(f,56.167,65.602,'322W1',true);
-  breakout(f,110.65,116.684,'324W1',false);
+  service(f,23.6,27.3,'Services','WC');
+  service(f,27.3,32.16,'WC');
+  service(f,32.16,41.6,'317');
+  service(f,41.6,45.3,'WC');
+  service(f,breakoutRooms[1].r,121.158,'WC');
+  for(const room of breakoutRooms)breakout(f,room);
   corridor(f,43.64,-7.129,'300 – 312','313   •   Computers');
   corridor(f,69.33,-7.129,'300 – 309','311 – 313');
   corridor(f,111.536,-7.129,'300 – 302   •   Lifts','303 – 313');
-  corridor(f,44.158,-17.434,'319 – 320   •   323 – 325','318   •   322');
-  corridor(f,69.848,-17.434,'323 – 325   •   S303','318 – 320   •   322');
+  corridor(f,44.158,-17.434,'319 – 320   •   322 – 325','317   •   318');
+  corridor(f,74.74,-17.434,'323 – 325   •   S303','318 – 320   •   322');
   corridor(f,109.964,-17.434,'325   •   S303','322 – 324');
 }

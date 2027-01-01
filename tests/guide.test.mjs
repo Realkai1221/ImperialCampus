@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {page,THREE,World,ringOf,data,world,campus,player,stand,at,places,readView,guideLanding,landing,streetViewURL} from './campusFixture.mjs';
+import {page,THREE,World,ringOf,data,world,campus,player,stand,at,places,readView,guideLanding,landing,streetViewURL,walkPoints} from './campusFixture.mjs';
 
 const {
   CampusWalk,walkRoute,grandRoute,minesRoute,forumRoute,royalRoute,wolfsonRoute,crossRoute,
@@ -429,12 +429,19 @@ test('every guided walk actually launches, seeks and resumes from the route menu
     if(!elements.has(id))elements.set(id,{add(){},setAttribute(){},removeAttribute(){},blur(){},firstChild:{}});
     return elements.get(id);
   }
-  const env={document:{getElementById},Option:class{},matchMedia:()=>({matches:false}),addEventListener(){}};
+  const groups=[];
+  const env={document:{getElementById,createElement:tag=>{
+    assert.equal(tag,'optgroup');
+    const g={items:[],append(item){this.items.push(item);}};
+    groups.push(g);return g;
+  }},Option:class{},matchMedia:()=>({matches:false}),addEventListener(){}};
   const before=Object.keys(env).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);
   let current;
   try {
     Object.assign(globalThis,env);
     const guide=new CampusGuide(world,{addEventListener(){}},{url:url=>{current=url;}});
+    assert.equal(groups.length,14);
+    assert.equal(groups.reduce((sum,g)=>sum+g.items.length,0),192);
     for(const [id] of walks) {
       guide.routes.value=id;
       guide.routes.onchange();
@@ -448,6 +455,14 @@ test('every guided walk actually launches, seeks and resumes from the route menu
       assert.equal(guide.touring,false);
       getElementById('guide-tour').onclick();
       assert.equal(guide.touring,true);
+      if(id==='library-inside-walk'||id==='sherfield-bar-walk'){
+        guide.track.value=String(guide.walk.length);
+        guide.track.oninput();
+        assert.equal(getElementById('guide-ground').textContent,id==='library-inside-walk'?'Level 2':'Level 0');
+        guide.track.value='0';
+        guide.track.oninput();
+        assert.equal(getElementById('guide-ground').textContent,'Level 1');
+      }
       if(id==='gabor-walk'||id==='restaurant-walk') {
         const references=id==='gabor-walk'?
           [[0,'www.google.com'],[9.5,'www.accessable.co.uk','#7CC049B5'],[11.5,'www.accessable.co.uk','#DA08D512']]:
@@ -501,18 +516,8 @@ for(const [id,route,count] of walks) {
 
   test(id+' is walkable in both directions',()=>{
     for(const points of [route,[...route].reverse()]) {
-      const [sx,sz,,,,start]=points[0];
-      player.place(sx,sz,world.surfaceAt(sx,sz,studyStop(start)?.feet??northLevel(world,start)));
-      const forward={...stand,moveY:1};
-      for(const [x,z] of points.slice(1)){
-        const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);
-        const limit=Math.ceil(distance()/3.4*60)+35;
-        for(let i=0;i<limit && distance()>.09;i++){
-          player.update(1/60,forward,Math.atan2(player.pos.x-x,player.pos.z-z));
-          assert.ok(player.onGround,'lost footing near '+player.pos.toArray());
-        }
-        assert.ok(distance()<=.09,'blocked towards '+[x,z]+' at '+player.pos.toArray());
-      }
+      const start=points[0][5];
+      walkPoints(points,studyStop(start)?.feet??northLevel(world,start));
     }
   });
 

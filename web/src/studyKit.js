@@ -146,7 +146,7 @@ export function studyKit(f) {
     batch.insert(col,matrix,Math.max(0,ix));
   }
   function box(col,u,alt,v,w,b,d,kind='paint',angle){
-    const glazing=kind==='glass'||kind==='frost'||kind==='contact';
+    const glazing=kind==='glass'||kind==='frost'||kind==='contact'||kind==='perforated'||kind==='ribbed';
     const grouped=movingPart||f.cabin||Math.max(w,b,d)>9;
     part(glazing?panes:grouped?boxes:region(u,v).boxes,col,u,alt,v,w,b,d,kind,angle);
   }
@@ -163,14 +163,14 @@ export function studyKit(f) {
     rotation.setFromUnitVectors(up,to.normalize());
     round(col,(start[0]+end[0])*.5,(start[1]+end[1])*.5,(start[2]+end[2])*.5,r,len,kind,rotation);
   }
-  function block(u,v,w,d,lo,hi,a=0){
+  function block(u,v,w,d,lo,hi,a=0,glazed=false){
     if(f.outline&&hi>y+.392&&lo<y+1.32&&Math.max(w,d)>.283){
       f.outline.push([u,v,w,d,a,hi>y+1.967?'wall':'desk']);
     }
     const c=Math.cos(a),s=Math.sin(a);
     world.addCollider([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
       at(u+(c*i*w+s*j*d)*.5,v+(c*j*d-s*i*w)*.5)),lo,hi);
-    light.obstruction(u,v,w,d,lo,hi,a);
+    light.obstruction(u,v,w,d,lo,hi,a,glazed);
   }
   function wall(u,v,w,d,lo,hi,col='#f2f0e9',kind='paint'){
     box(col,u,(lo+hi)/2,v,w,hi-lo,d,kind);
@@ -224,14 +224,14 @@ export function studyKit(f) {
       }
     }
   }
-  function glaze(u,v,a,width){
+  function glaze(u,v,a,width,finish='glass'){
     const put=span(u,v,a);
     const n=Math.max(1,Math.ceil(width/1.53));
-    block(u,v,width,.112,y-.078,y+h,a);
-    put('#a6c1c7',0,y+h*.5,0,width,h,.018,'glass');
+    block(u,v,width,.112,y-.078,y+h,a,true);
+    put(finish==='ribbed'?'#aac1be':'#a6c1c7',0,y+h*.5,0,width,h,.018,finish);
     for(let j=0;j<=n;j++)put('#596167',width*(j/n-.5),y+h*.5,0,.049,h,.087,'steel');
     for(const b of [.052,h-.05])put('#525d60',0,y+b,0,width,.101,.098,'steel');
-    for(const b of [.962,1.043,1.495])put('#d8e2e2',0,y+b,0,width,.031,.022,'frost');
+    if(finish==='glass')for(const b of [.962,1.043,1.495])put('#d8e2e2',0,y+b,0,width,.031,.022,'frost');
   }
   function finish(){
     const field=light.finish(),main=studyMaterial(f,field),glass=studyMaterial(f,field,true);

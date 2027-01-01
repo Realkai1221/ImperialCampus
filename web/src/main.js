@@ -247,6 +247,14 @@ async function main() {
   let state = 'title';
   let returnTo = 'title';
   const big = new BigMap($('bigmap'), $('mapcanvas'), mapImg, (x, z, room) => {
+    // In the guide, a map selection is a preview. It must not move the
+    // player, leave a bike behind or cancel an active Lecture Dash.
+    if(big.player?.preview){
+      const distance=p=>Math.hypot(p.x-x,p.z-z)+(p.level!=null?18:0);
+      const spot=room??places.reduce((a,b)=>distance(a)<distance(b)?a:b);
+      openGuide({index:places.findIndex(p=>p.id===spot.id),aerial:!room&&guide.aerial});
+      return;
+    }
     const at = room?guideLanding(world,room):landing(world, x, z);
     if (!at) { closeMap(); toast('Try a spot on open ground'); return; }
     const {x:fx, z:fz, y} = at;
@@ -286,7 +294,8 @@ async function main() {
     },
   });
   function openGuide(view) {
-    if (state !== 'guide') guideReturn = state === 'title' ? 'title' : 'play';
+    if (state !== 'guide' && !(state==='map'&&big.player?.preview))
+      guideReturn = state === 'title' ? 'title' : 'play';
     if (!view && guideReturn === 'play') {
       const level=mapImg.planAt(player.pos)?.floor(player.pos);
       const dist = p => p.id === 'tower-gallery' ? (onGallery() ? 0 : Infinity)
@@ -323,10 +332,20 @@ async function main() {
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && state === 'play') { lockMenuAt = performance.now(); setState('menu'); }
   });
-  function openMap() { setState('map'); big.open(player, dash.target); }
-  function closeMap() { setState('play'); }
+  function openMap() {
+    const preview=state==='guide';
+    // Draw the direction of the guided camera, including where the
+    // visitor has dragged the view away from the line of travel.
+    const marker=preview?{pos:guide.spot??guide.place,yaw:guide.yaw+Math.PI,preview}:player;
+    setState('map');
+    $('map-guide').classList.toggle('hidden',preview);
+    $('map-hint').textContent=preview?'Tap for the nearest guide stop':'Tap a spot to travel';
+    $('map-close').textContent=preview?'Back':'Close';
+    big.open(marker,preview?null:dash.target);
+  }
+  function closeMap() { setState(big.player?.preview?'guide':'play'); }
   addEventListener('resize',()=>{
-    if(state==='map')big.open(player,dash.target,big.zoom,big.level,big.plan);
+    if(state==='map')big.open(big.player,big.target,big.zoom,big.level,big.plan);
   });
 
   // ------------------------------------------------------------ time of day
@@ -407,7 +426,8 @@ async function main() {
       return;
     }
     if (a === 'guide') {
-      if (state === 'play' || state === 'title' || state === 'map') openGuide();
+      if(state==='map'&&big.player?.preview)closeMap();
+      else if (state === 'play' || state === 'title' || state === 'map') openGuide();
       else if (state === 'guide') guide.events.close();
       return;
     }
@@ -418,7 +438,7 @@ async function main() {
       return;
     }
     if (a === 'map') {
-      if (state === 'play') openMap();
+      if (state === 'play'||state==='guide') openMap();
       else if (state === 'map') closeMap();
       return;
     }
@@ -478,6 +498,7 @@ async function main() {
   $('explore').onclick = () => openGuide();
   $('hud-guide').onclick = () => openGuide();
   $('map-guide').onclick = () => openGuide();
+  $('guide-map').onclick = openMap;
   $('map-close').onclick = closeMap;
   $('custom').addEventListener('click', () => { returnTo = 'title'; openAvatar(); });
   $('minimap').addEventListener('click', () => { if (state === 'play') openMap(); });

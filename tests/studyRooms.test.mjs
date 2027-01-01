@@ -2,11 +2,11 @@
 // the older ground-floor foyers, the Walkway and outdoor collision data.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {THREE,world,player,stand,at,places,guideLanding} from './campusFixture.mjs';
+import {THREE,world,player,stand,at,places,guideLanding,walkPoints} from './campusFixture.mjs';
 
 const {studyMaps}=await import('../web/src/studyMaps.js');
 const {studyZones,studyStop,studyReferences,studyPlaces,studyRoutes}=await import('../web/src/studyIndex.js');
-const {libFrame,sherFrame,libraryLevels,sherfieldLevels,westHalf,teachingBlock}=await import('../web/src/studyPlan.js');
+const {libFrame,sherFrame,libraryLevels,sherfieldLevels,westHalf,teachingBlock,lectureRooms}=await import('../web/src/studyPlan.js');
 const {banks}=await import('../web/src/studyLifts.js');
 const {findRooms}=await import('../web/src/roomSearch.js');
 const {CampusWalk}=await import('../web/src/walk.js');
@@ -57,6 +57,27 @@ test('library and Sherfield resolve all destinations on the selected floor, incl
   assert.equal(sherfield.floor(at('pippard-stage')),5);
 });
 
+function roundTrip(frame,y,waypoints){
+  const route=waypoints.map(([u,v])=>frame.at(u,v));
+  walkPoints(route,y);
+  walkPoints([...route].reverse(),y);
+}
+
+test('the Library café is accessible beside the window bar from the entrance lobby',()=>{
+  roundTrip(libFrame,-.582,[[0,-6.32],[-2,-6.14],[-15.45,-6.14],[-16.56,-6.17],
+    [-16.66,-7.82],[-17.28,-7.82],[-24,-7.82],[-35.7,-7.82]]);
+});
+
+test('the waiting area connects around the east stair to the Level 1 corridor',()=>{
+  roundTrip(sherFrame,sherfieldLevels[1],[[49.65,-10.545],[49.65,-8.25],[56.54,-8.25],
+    [56.54,-17.61],[46.37,-17.61],[46.37,-12.255],[44.111,-12.54],[29,-12.54]]);
+});
+
+for(const {n,l,r} of lectureRooms)test('Sherfield '+n+' has a clear circuit via the side ramp and steps',()=>{
+  roundTrip(sherFrame,sherfieldLevels[3],[[76.92,-7.2],[76.92,-17.45],[r-1.136,-17.45],
+    [r-1.136,-14.45],[r-1,-9.11],[l+1,-9.11],[l+1.136,-14.45],[l+1.136,-17.45]]);
+});
+
 test('portrait and landscape room taps respect sloping walls, separate wings and the two upper links',()=>{
   for(const [i,name]of teachingBlock.codes.entries()){
     const {along}=teachingBlock;
@@ -71,6 +92,10 @@ test('portrait and landscape room taps respect sloping walls, separate wings and
     assert.equal(tap(0,79,-14),undefined,'gap between basements');
     assert.equal(tap(3,143,-12),undefined,'upper volume of the Great Hall');
     assert.equal(tap(3,128,-21.8),'sherfield-link');
+    assert.equal(tap(3,62,-12),'sherfield-322');
+    assert.equal(tap(3,73.5,-12),'sherfield-322w1');
+    assert.equal(tap(3,85,-12),'sherfield-323');
+    assert.equal(tap(3,100,-12),'sherfield-324');
     assert.equal(tap(5,136,-23.9),'blyth-gallery');
     assert.equal(tap(5,137,-12.35),'read');
     assert.equal(tap(5,152,-12.35),'pippard');
@@ -86,6 +111,8 @@ test('room number, active building, punctuation and exact names disambiguate sim
     ['h-bar','h-bar'],['1 c','library-1c'],['Study Room 2A','library-2a'],
     ['library cafe','library-cafe'],['Wolfson suite','library-wolfson'],['Bloomberg','library-finance'],
     ['Library lift','library-lifts-4','Library',4],['lifts level 0','sherfield-east-lift-0'],
+    ['Library lifts 1','library-lifts-1','Sherfield',3],['ASL stairs 3','library-stair-3'],
+    ['Sherfield west elevator 5','sherfield-west-lift-5'],['Library lifts floor 2','library-lifts-2'],
     ['Student space','student-space'],['read','read'],['salc 10','salc-10'],['blyth 9','blyth-9'],
     ['wellbeing','library-wellbeing'],['library 4 B','library-4b'],['410W1','sherfield-410w1'],
   ])assert.equal(findRooms(q,b,l)[0]?.p.id,expected,q);
@@ -136,7 +163,7 @@ test('turning back to a door or across a stairwell restores the view on the same
   }
   for(const [u,v,y,tx,tz,dx,dz,floor] of [
     [144.9,-20,5.57,159,-12,131.4,-20.88,2], // Great Hall, then side doors
-    [81.8,-11,9.2,81.8,-8.36,74.436,-16.2,3], // 323, then corridor
+    [85.56,-11,9.2,85.56,-8.36,79.106,-16.2,3], // 323, then corridor
   ]){
     const inside=()=>view(sherFrame,u,v,y,tx,tz);
     assert.deepEqual(inside(),{outside:false,floors:[floor]});

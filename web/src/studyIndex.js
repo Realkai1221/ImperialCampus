@@ -55,7 +55,7 @@ function building(title,frame,levels,doc){
     studyPlaces.push([id,name,area,...at,note,level]);
     studyReferences.push([id,ref]);
     studySections[id]=[name,note];
-    stops.set(id,{feet,at,level,ref});
+    stops.set(id,{feet,at,level,ref,group:area});
     if(rect){
       zones[level].push({id,rect,short,kind,priority});
       studySearch[title].push([id,name,terms+(title==='Library'?' ASL Abdus Salam Central':' SHF building')]);
@@ -65,12 +65,29 @@ function building(title,frame,levels,doc){
 
 libraryGuide(building('Library',libFrame,libraryLevels,'Abdus-Salam-Library-GEEP.pdf'));
 sherfieldGuide(building('Sherfield',sherFrame,sherfieldLevels,'Sherfield-Building-GEEP..pdf'));
+// Mid-flight captions have no landing or desk to show in the room list.
+for(const [id,name,note]of [
+  ['library-back-3','Back stair · Levels 3 to 4','The stair turns back on itself. At the top of this flight you can see through to the whispering study floor.'],
+  ['library-back-4','Back stair · Levels 4 to 5','One more flight to the music scores. Follow the ends of the bookcases to the glazed study bay.']
+]){
+  studySections[id]=[name,note];
+  studyReferences.push([id,refs.libAccess]);
+}
 export const studyRoutes=itineraries.map(({id,title,area,points,note,source})=>{
   const {ref,feet,level}=stops.get(source),at=points[0].slice(0,5);
   studyPlaces.push([id,title,area,...at,note,level]);
   studyReferences.push([id,ref]);
   studySections[id]=[title,note];
-  stops.set(id,{feet,at,level,ref});
+  stops.set(id,{feet,at,level,ref,group:'Library and Sherfield walks'});
   return [id,title,points];
 });
 export const studyStop=id=>stops.get(id);
+// Keep lift and stair landings with their floor, including when using
+// Next and Previous. Retain the surveyed order within each group.
+const groups=new Map();
+for(const p of studyPlaces){
+  const {group}=studyStop(p[0]);
+  if(!groups.has(group))groups.set(group,groups.size);
+}
+const groupIndex=p=>groups.get(studyStop(p[0]).group);
+studyPlaces.sort((a,b)=>groupIndex(a)-groupIndex(b));

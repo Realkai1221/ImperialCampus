@@ -15,14 +15,26 @@ export function roundTable(f,x,z,r,n,index=0,pc=false){
   shade(x,y+.007,z,r*2.71,r*2.71,.68);
   for(let i=0;i<n;i++){
     const a=i*2*pi/n+.157*index;
-    chair(x+(r+.243)*Math.sin(a),z+(r+.243)*Math.cos(a),a,seat[index%5],index%2?'sled':'task');
+    const shell=f.library&&f.level===1;
+    // A few chairs have been pulled back or turned towards a neighbour.
+    const radius=r+.246+(shell?.072*Math.sin(i*1.7+x*4.82):0);
+    const yaw=a+(shell?.231*Math.sin(2.24*i+z*1.632):0);
+    chair(x+radius*Math.sin(a),z+radius*Math.cos(a),yaw,seat[index%5],shell?'shell':index%2?'sled':'task');
   }
   block(x,z,r*2+.692,r*2+.692,y-.134,y+.894);
   if(pc){
     box(charcoal,x,y+.91,z-.123,.051,.334,.057,'steel');
     box(charcoal,x,y+1.126,z-.082,.682,.391,.058);
     box(white,x,y+1.128,z-.05,.642,.351,.01,'screen');
-    box('#787675',x,y+.768,z+.362,.458,.028,.165);
+    box('#d0ceca',x,y+.768,z+.362,.458,.028,.165);
+    box('#38393c',x+.367,y+.772,z+.347,.059,.036,.098,'gloss',{ry:-.235});
+    if(!f.low){
+      for(let i=0;i<5;i++)for(let j=0;j<2;j++)
+        box('#404147',x+(j?.168:-.042),y+.785,z+.302+i*.028,j?.092:.302,.008,.019);
+      f.beam(charcoal,[x+.382,y+.754,z+.306],[x+.26,y+.754,z-.034],.003);
+      f.beam(charcoal,[x+.26,y+.754,z-.034],[x+.025,y+.754,z-.101],.003);
+      shade(x,y+.756,z+.367,.526,.263,.41);
+    }
   }else round(chrome,x,y+.757,z,.055,.016,'steel');
 }
 
@@ -109,7 +121,7 @@ function groupRooms(f) {
     const name='1'+String.fromCharCode(65+i);
     partition(x-2.548,-48.838,.124,6.324);
     if(!i)partition(r,-48.838,.124,6.324);
-    glaze(x-1.486,b,0,2.121);
+    glaze(x-1.486,b,0,2.121,'ribbed');
     door(x+.368,b,0,1.587,'Study room '+name);
     partition(x+1.866,b,1.354,.125,y,h,i%2?scarlet:lemon);
     f.floor(x-2.487,x+2.487,-51.934,b-.086,y+.003,'#595860','carpet',.01);
@@ -119,7 +131,10 @@ function groupRooms(f) {
     box('#edefe8',x+2.368,y+1.547,-49.09,.018,1.041,1.876,'screen');
     const colour=i%2?'#dd5133':'#547593';
     f.desk(x,-49.143,0,3,{pitch:.87,double:true,ink:colour,seed:601+i});
-    sign(name,x+1.943,y+1.495,b+.091,.779,.382,0,'#f3f2eb','#3e4441');
+    sign(name,x+1.981,y+1.648,b+.091,.734,.396,0,'#f3f2eb','#3e4441');
+    box('#3f4547',x+1.433,y+1.32,b+.097,.25,.354,.065);
+    box('#c9dbd8',x+1.433,y+1.32,b+.135,.208,.316,.012,'gloss');
+    for(let j=0;j<4;j++)box(j===0?'#437f8a':'#839794',x+1.433,y+1.438-j*.059,b+.144,.164,.021,.007);
     f.label(x-2.48,x+2.48,-51.87,b,'Library · Study room '+name);
   }
 }
@@ -130,8 +145,9 @@ function wallBooth(f,x,z){
   // Half-round orange backs punctuate the run of windows in the fit-out.
   for(let j=0;j<n;j++){
     const a=(j+.5)*pi/n-half,d=Math.cos(a),s=Math.sin(a);
-    box('#d75b0a',x-d*1.684,y+.771,z+s*1.684,.125,1.453,5.37/n,'gloss',{ry:a});
-    box('#9a4817',x-d*1.593,y+.105,z+s*1.593,.149,.209,5.13/n,'timber',{ry:a});
+    box('#d75b0a',x-d*1.684,y+.831,z+s*1.684,.125,1.333,5.44/n,'gloss',{ry:a});
+    box('#b5530d',x-d*1.593,y+.105,z+s*1.593,.149,.209,5.24/n,'timber',{ry:a});
+    if(!f.low)box('#cb652d',x-d*1.684,y+1.505,z+s*1.684,.129,.018,5.49/n,'timber',{ry:a});
     box('#d85818',x-d*1.342,y+.397,z+s*1.342,.594,.182,4.341/n,'cloth',{ry:a});
   }
   round(white,x-.059,y+.741,z,.739,.05,'gloss');
@@ -147,7 +163,7 @@ function groupStudy(f){
     [-24.796,-15.496],[-29.977,-15.496],[-32.18,-21.843],[-32.18,-28.359],[-32.18,-34.864],
     [-32.18,-41.14],[-28.341,-48.178],[-33.021,-48.178],[-36.319,-48.178]];
   locations.forEach(([x,z],j)=>{
-    if([2,3,6,12].includes(j))desk(x,z,0,2,{pc:true,ink:seat[j%2],double:true,seed:j*1.33});
+    if([2,3,6,12].includes(j))desk(x,z,0,2,{pc:true,ink:seat[j%2],double:true,seed:j*1.33,chair:'shell'});
     else roundTable(f,x,z,.954,6,j%4===1?1:0,j%3===0);
   });
   // Stagger the central panels rather than walling off the rear stair.
@@ -155,13 +171,19 @@ function groupStudy(f){
     const a=-.381;
     for(const s of [-1,1]){
       const x=u+s*.673*Math.sin(a),z=v+s*.673*Math.cos(a);
-      box('#c0c0b9',x,y+1.006,z,.07,1.826,1.331,'mesh',{ry:a});
-      block(x,z,.116,1.328,y-.092,y+1.885,a);
+      const put=f.span(x,z,a);
+      put('#b7b8b4',0,y+1.006,0,.014,1.787,1.294,'perforated');
+      for(const t of [-1,1]){
+        put('#d1ceca',0,y+1.006,t*.652,.039,1.824,.032,'steel');
+        put('#d1ceca',0,y+1.006+t*.898,0,.039,.034,1.325,'steel');
+      }
+      block(x,z,.116,1.328,y-.092,y+1.885,a,true);
       round(chrome,x,y+.059,z,.156,.103);
+      f.shade(x,y+.006,z,.904,.904,.54);
     }
   }
-  desk(-12.516,-38.812,0,6,{double:true,pitch:1.16,ink:orange,seed:22});
-  desk(-12.516,-42.286,0,6,{double:true,pitch:1.16,ink:orange,seed:44});
+  desk(-12.516,-38.812,0,6,{double:true,pitch:1.16,ink:orange,seed:22,chair:'shell'});
+  desk(-12.516,-42.286,0,6,{double:true,pitch:1.16,ink:orange,seed:44,chair:'shell'});
   f.label(-38.42,-20.763,-51.98,-11.878,'Library · Group study');
   groupRooms(f);
 }
@@ -203,6 +225,10 @@ function wolfson(f){
     }
   }
   sign('Bloomberg',18.466,y+1.693,-39.403,2.631,.415,pi,'#252a30','#f0b04e');
+  // Two terminal banks wrap round the Enterprise Lab stair enclosure.
+  // Mark the split on the library side, above the skirting.
+  sign('Business and Finance Zone',5.775,y+1.705,-41.148,2.219,.241,0,'#252a30','#f0b04e');
+  sign('←     Bloomberg terminals     →',5.775,y+1.447,-41.148,2.219,.228,0,'#343b44');
   f.label(-4.439,21.34,-48.1,-39.34,'Business and Finance Zone');
   partition(-4.5,-33.129,.138,30.242);
 }

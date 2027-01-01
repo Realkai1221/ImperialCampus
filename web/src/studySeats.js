@@ -56,7 +56,27 @@ function seat({box,roll,low},ink,style,raise=0,loose=false){
     }
     return;
   }
-  const task=style==='task',y=.448+raise,b=task?.379:.312;
+  const shell=style==='shell',task=style==='task'||shell,y=.448+raise,b=task?.379:.312;
+  if(shell){
+    // The Library group seats have a thin, swept back on a chrome base.
+    // Fan the edges forward, narrowing the shell towards the shoulders.
+    box(ink,0,y,0,.449,.052,.398,'gloss');
+    box(ink,0,y+.201,.207,.277,.414,.036,'gloss',0,.175);
+    for(const s of sides){
+      box(ink,s*.175,y+.172,.184,.108,.374,.036,'gloss',s*.332,.163,s*.122);
+      if(!low)box(ink,s*.144,y+.368,.219,.072,.054,.032,'gloss',s*.184,.165,s*.228);
+    }
+    if(!low)roll(ink,0,y-.008,-.195,.024,.423,0,'gloss');
+    box(alloy,0,y*.5,0,.044,y-.031,.044,'steel');
+    box(grey,0,y-.056,0,.195,.061,.254);
+    for(let i=0;i<5;i++){
+      const a=i*PI*.4,x=Math.sin(a),z=Math.cos(a);
+      box(alloy,.118*x,.079,.118*z,.026,.027,.248,'steel',a,.156);
+      if(!low&&loose)roll(rubber,.23*x,.032,.23*z,.031,.047,a,'paint');
+      else box(rubber,.23*x,.032,.23*z,.049,.064,.058,'paint',a);
+    }
+    return;
+  }
   box(ink,0,y,0,.449,.069,.421,'cloth');
   box(ink,0,y+.282,.187,low?.418:.312,b,.053,'cloth',0,.121);
   if(!low){
@@ -245,7 +265,7 @@ export function studySeats(f){
       supplies(f,station,h,pitch,pc,id);
       const [cx,cz]=station.loc(.034*Math.sin(id*2.47),.564+.021*Math.cos(id));
       const turn=angle+.117*Math.sin(id*3.18);
-      seat(frame(f,cx,cz,turn),ink,h>.91?'sled':'task',h-.745);
+      seat(frame(f,cx,cz,turn),ink,options.chair??(h>.91?'sled':'task'),h-.745);
     }
     row.solid(width,two?2.56:1.26,h+(light?.633:pc?.51:carrel?.394:.22),two?0:.23);
   }
