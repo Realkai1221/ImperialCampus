@@ -1,8 +1,10 @@
 // Wells Way, between Huxley, Sherfield and the library service yard.
 import * as THREE from 'three';
-import {SURF,CYL} from './geom.js';
+import {SURF,CYL,part,mergeParts} from './geom.js';
 import {park} from './parking.js';
 import {surfaces} from './rooms.js';
+import {readingGlass,windowSheet} from './libraryWings.js';
+import {reflectWindows} from './reflections.js';
 const side=[-1,1],right=Math.PI/2;
 const iron='#272725',white='#e1dfd3',paving='#b6b1a8',gold='#d3a044',asphalt='#686568';
 
@@ -145,6 +147,7 @@ function libraryYard(f){
   const x=12.424,facade=16.067;
   for(let i=0;i<16;i++){
     const v=-130.536-i*1.532;
+    if(f.world.data?.libraryRooms&&Math.abs(v+144.881)<1.99)continue;
     box('#523d33',x,-.523,v,.191,1.847,1.536,brick);
     pane(x+.062,1.385,v,.155,2.286,1.511,0,'#25313b',false);
     for(const y of [.312,.972,1.991,2.472])box('#a09c90',x+.131,y,v,.121,.061,1.539);
@@ -152,7 +155,7 @@ function libraryYard(f){
     if(i%4===0)box('#363733',x+.158,.977,v+.721,.474,3.994,.457);
   }
   box('#888576',14.382,2.624,-142.247,4.403,.257,25.151);
-  shade(12.972,-142.363,5.351,35.312,.784);
+  shade(12.972,-142.363,5.351,f.world.data?.libraryRooms ? 25 : 35.312,.784);
   for(const v of [-134.114,-142.62,-151.51]){
     box('#494845',facade,1.013,v,.511,3.953,.587,stone);
     box('#4e4e4b',facade+.241,2.128,v,.176,.193,.23);
@@ -165,6 +168,7 @@ function libraryYard(f){
   }
   // Steps at the north end and the loading doors towards the south.
   for(const [v,text]of [[-131.882,'Library'],[-144.881,'College Library']]){
+    if(f.world.data?.libraryRooms&&v===-144.881)continue;
     for(const d of side){
       box('#72685e',12.731,.637,v+d*.781,.134,2.951,1.55);
       pane(12.819,.897,v+d*.77,.071,2.107,1.345,0,'#283538',false);
@@ -274,11 +278,15 @@ function accessRamp(f){
 
 export function wells(f){
   const {stone,box,rect,stripe,kerb,pane,shade,block,drain}=f;
+  const rooms=f.world.data?.libraryRooms;
   // Infill the road beneath the bridge, then carry the yellow lines
   // down either side to the existing granite crossing on College Road.
   rect(11.009,-100.607,24.178,-96.3,asphalt,SURF.asphalt,.081);
   rect(17.627,-190.134,22.241,-98.731,asphalt,SURF.asphalt,.086);
-  rect(11.936,-189.972,17.621,-106.114,paving,SURF.paving,.079);
+  if(rooms){
+    rect(11.936,-154.834,17.621,-106.114,paving,SURF.paving,.079);
+    rect(15.8,-189.972,17.621,-154.834,paving,SURF.paving,.079);
+  } else rect(11.936,-189.972,17.621,-106.114,paving,SURF.paving,.079);
   rect(21.891,-188.433,22.661,-114.532,paving,SURF.paving,.084);
   for(const x of [17.875,21.745]){
     const b=x>18?-105.005:-106.936;
@@ -320,40 +328,75 @@ export function wells(f){
   f.mirror(17.712,-104.693,17.712,-129.537,3.804,15.733,21);
   // The library service entrance is set back from Sherfield. The last
   // wing projects into the courtyard above a mint-coloured glazed plinth.
+  const sheets=[],faces=[];
+  const windowPane=rooms ? (x,y,z,d,h,w,a,col)=>{
+    sheets.push(part(windowSheet,col,{x:x+d/2,y,z,sx:w,sy:h,ry:right}));
+  } : pane;
   for(const [start,end,x]of [[-129.768,-154.808,15.948],[-154.834,-189.624,15.948]]){
     const n=Math.round((start-end)/1.388),size=(start-end)/n;
     for(let i=0;i<n;i++){
       const z=start-(i+.5)*size;
       if(end< -155){
-        box('#817f74',x-.051,.633,z,.259,4.076,size+.006);
+        if(rooms)box('#817f74',x-.051,-.876,z,.259,1.058,size+.006);
+        else box('#817f74',x-.051,.633,z,.259,4.076,size+.006);
         box('#c9c6ba',x+.061,-.859,z,.146,.881,size+.005,stone);
-        pane(x+.127,1.131,z,.071,2.957,size-.017,0,i%3?'#adbdbf':'#a9bbbd',false);
+        windowPane(x+.127,1.131,z,.071,2.957,size-.017,0,i%3?'#adbdbf':'#a9bbbd',false);
         box('#b6c5bd',x+.152,.721,z+.49*size,.037,3.904,.028);
         for(const h of [-.351,2.587])box('#7f8c82',x+.198,h,z,.075,.036,size+.007);
         if(i%4===1)box(white,x+.235,2.712,z,.156,.093,.594);
       }
       // Pale uprights between recessed, narrow vertical lights.
       if(i%3===0){
-        box('#c4bfb2',x+.095,8.424,z,.361,11.391,size+.039,stone);
+        if(rooms){
+          const w=(size+.039-.381)/2;
+          for(const d of side)box('#c4bfb2',x+.095,8.424,z+d*(w+.381)/2,.361,11.391,w,stone);
+          for(const [a,b] of [[2.7285,3.1135],[6.4085,6.7265],[10.0215,10.3395],[13.6345,14.1195]])
+            box('#c4bfb2',x+.095,(a+b)/2,z,.361,b-a,.381,stone);
+        }else box('#c4bfb2',x+.095,8.424,z,.361,11.391,size+.039,stone);
         for(let k=0;k<3;k++){
-          pane(x+.288,4.761+k*3.613,z,.042,3.295,.381,0,'#364e55',false);
+          windowPane(x+.288,4.761+k*3.613,z,.042,3.295,.381,0,'#364e55',false);
           box(iron,x+.321,4.761+k*3.613,z+.194,.119,3.311,.041);
         }
       }
       if(i%3!==0)box('#c2bdb0',x+.121,8.404,z,.368,11.349,size+.038,stone);
       for(let j=0;j<2;j++){
-        pane(x+.317,15.43+j*2.764,z,.163,2.669,size-.014,0,'#526b6c',i%4!==2);
+        windowPane(x+.317,15.43+j*2.764,z,.163,2.669,size-.014,0,'#526b6c',i%4!==2);
         box('#9fa9a6',x+.411,15.457+j*2.767,z+.488*size,.037,2.694,.048);
       }
     }
-    f.mirror(x+.382,start,x+.382,end,14.136,19.583,29);
+    faces.push(f.mirror(x+.382,start,x+.382,end,14.136,19.583,29));
     for(const h of [2.659,14.023,16.81,19.565])box('#b9b6af',x+.207,h,(start+end)/2,.632,.195,start-end,stone);
     if(end< -155)block(x+.116,(start+end)/2,.352,start-end,-1.569,3.634);
   }
-  f.mirror(16.111,-154.834,16.111,-189.624,-.367,2.604,14);
-  f.mirror(12.551,-129.813,12.551,-154.512,.298,2.526,13);
+  faces.push(f.mirror(16.111,-154.834,16.111,-189.624,-.367,2.604,14));
+  faces.push(f.mirror(12.551,-129.813,12.551,-154.512,.298,2.526,13));
   oldWall(f);
-  libraryYard(f);
+  libraryYard({...f,pane:windowPane});
+  if(rooms){
+    // The mapped roof stops at the recessed delivery entrance. Extend it
+    // to the projecting curtain wall, tucked below the original membrane.
+    box('#a29d95',13.969,19.65,-159.696,5.04,.174,59.856);
+    box('#b9b6af',15.826,9.574,-189.571,1.293,20.342,.116,stone);
+    // Return the top-storey end above the shorter Sherfield screen and
+    // close the joint where the two runs of curtain wall meet.
+    box('#b9b6af',13.954,17.432,-129.82,4.99,4.449,.111,stone);
+    box('#9fa9a6',16.205,11.126,-154.821,.317,16.91,.066);
+    // On the upper levels the reveals run across the service canopy.
+    // Align the inside edge with the rooms, the outer lip with each rail.
+    const angle=1.694-Math.PI/2-.115;
+    for(const [inner,z,length] of [[11.49,-142.43,25.4],[14.85,-172.38,34.5]]){
+      for(const y of [2.659,6.568,10.181,14.023,16.81])
+        box('#aca99f',(inner+16.06)/2,y,z,16.06-inner,.154,length,stone,angle);
+    }
+    const mat=readingGlass(f.low,`
+      light=throughWindowOn(vPane,N,light,vec2(0.));
+      light*=.49+.23*fres;
+      if(diffuseColor.g>.384)light=mix(uSkyHorizon*.24,light,.33+.26*fres);
+    `);
+    const glass=new THREE.Mesh(mergeParts(sheets),reflectWindows(mat,faces));
+    glass.name='Library · Wells Way windows';
+    f.group.add(glass);
+  }
   accessRamp(f);
 }
 

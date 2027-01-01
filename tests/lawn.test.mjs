@@ -110,7 +110,13 @@ test('the canopy faces the terrace and the recessed doors face south, around the
     assert.equal(back.object.name, 'Glazing');
     assert.ok(back.distance - sign.distance > 6.1);
     const innerDoors = ray([-72.72, h + 1.68, -16.59], [-0.122, 0, -0.9925]);
-    assert.ok(innerDoors.distance > 10.4 && innerDoors.distance < 11);
+    // The inner pair is now open. Both leaves are held against the
+    // side returns, leaving the centre clear through to the concourse.
+    assert.ok(!innerDoors||innerDoors.distance>11);
+    for(const s of [-1,1]){
+      const side=ray([-73.88+2.26*s,h+1.68,-26-.279*s],[-.122,0,-.9925]);
+      assert.ok(side&&side.distance>.96&&side.distance<1.57);
+    }
     const height = ray([-72.72, h + 1.68, -16.59], [0, 1, 0]).point.y - h;
     assert.ok(height > 3 && height < 3.22);
   }
@@ -166,7 +172,8 @@ test('walk from both plaza paths, turn right into the foyer and walk back betwee
   assert.ok(world.solidAt(-73.36, -21.75, 3.1));
   assert.ok(!world.solidAt(-66, 2, 0.98));
   assert.ok(world.solidAt(-66, 2, 3.1));
-  assert.ok(world.solidAt(-74.2, -28.65, 0.98));
+  assert.ok(!world.solidAt(-74.2,-28.65,.98));
+  assert.ok(world.solidAt(-74.2,-28.65,3.19));
 });
 
 test('the three glass tiers turn both corners, with open gaps over the recessed glazing', () => {

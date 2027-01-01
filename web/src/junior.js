@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CYL, part } from './geom.js';
 import { swingDoors } from './doors.js';
 import { contacts } from './contact.js';
+import {endWall} from './diningLink.js';
 
 export const juniorBounds=[22.455,47.832,17.42];
 const [E,W,D]=juniorBounds;
@@ -97,6 +98,10 @@ export function junior(f,aisle){
   box('#c7ac88',mid,-.079,midV,w,.158,depth+.05);
   box(PAPER,mid,2.965,midV,w,.161,depth+.22);
   for(const s of [-1,1]){
+    if(s===1){
+      endWall(f,W,midV,depth+.16,'#deddd4',2.91,-1);
+      continue;
+    }
     box('#deddd4',mid+s*w*.5,1.448,midV,.128,2.91,depth+.16);
     box(DARK,mid+s*(w*.5-.08),.072,midV,.058,.144,depth);
   }
@@ -328,6 +333,16 @@ function counters(f,block,shade){
   counter(24.342,-14.272,4.737,Math.PI/2,'The Bakery','#865234');
   counter(45.956,-13.784,5.033,-Math.PI/2,'Kimiko','#222427');
   counter(44.573,-7.38,4.987,Math.PI,'Feast','#47532c');
+  // The west return is the door into the lift lobby. Move the small
+  // seating group to a recess at the back, out of the through route.
+  if(f.world.data.libraryRooms){
+    box('#74746b',40.667,.294,-16.816,2.387,.513,.894);
+    box('#86897d',40.677,.598,-17.139,2.39,.674,.232);
+    box('#e4cfb2',40.68,.421,-15.88,1.103,.072,.513);
+    box('#848580',40.68,.204,-15.88,.153,.408,.153);
+    block(40.681,-16.456,2.402,1.724);
+    return;
+  }
   // An upholstered corner and a cluster of low tables.
   box('#74746b',46.889,.294,-9.486,1.427,.513,1.801);
   box('#86897d',47.391,.598,-9.479,.322,.674,1.805);

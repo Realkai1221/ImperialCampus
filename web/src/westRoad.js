@@ -6,6 +6,7 @@ import { addWolfson, laboratoryGlass, prepareWolfson } from './wolfson.js';
 import { masonryMaterial } from './queenstower.js';
 import { addAlexandra, prepareAlexandra } from './alexandra.js';
 import { roomPane, sashGlass } from './glazing.js';
+import { readingGlass, windowSheet } from './libraryWings.js';
 
 export function prepareWestRoad(data) {
   prepareWolfson(data);
@@ -217,7 +218,7 @@ function libraryPaving(world) {
 // Across Imperial College Road the laboratory rises six storeys then
 // drops one level at the Chemistry link. Intersect a reflected sightline
 // with that glass wall and its 32 bays in the frame used by wolfson.js.
-const libraryReflection=/* glsl */ `
+const libraryReflection=interior=>/* glsl */ `
   vec2 libD=vPane.xz-vec2(-88.2,43.95);
   vec2 libN=vec2(.12299,.99241);
   float wallDepth=dot(libD,libN);
@@ -243,7 +244,7 @@ const libraryReflection=/* glsl */ `
                *(1.-smoothstep(25.84,26.1,h+3.998*eastEnd));
     light=mix(light,opposite,mask);
     opacity=clamp(opacity+.12,0.,1.);
-    if(vPane.y<2.64){
+    if(!${interior} && vPane.y<2.64){
       // Parallax of the study lights behind the lower windows.
       vec2 inward=vec2(dot(R.xz,vec2(libN.y,-libN.x)),R.y)/facing;
       float depth=(2.38-vPane.y)/max(.001,inward.y);
@@ -267,6 +268,7 @@ const libraryReflection=/* glsl */ `
 function libraryGround(ctx,f,half,bottom) {
   const {at,trim,pane,solid}=f;
   const left=half-6.1, count=21,step=(half+left)/count, low=ctx.world.quality==='low';
+  const open=ctx.world.data?.libraryRooms;
   const head=bottom-.653;
   trim('#382e2b',0,bottom-.346,.097,half*2,.637,.132);
   trim('#191b1b',0,bottom-.642,.166,half*2,.077,.119);
@@ -294,7 +296,13 @@ function libraryGround(ctx,f,half,bottom) {
     trim('#777468',u,g+.148,.176,.349,.325,.208);
   }
   const door=half-3.97,level=ctx.world.heightAt(...at(door,.42))+.11;
-  for(let i=0;i<6;i++){
+  if(open) {
+    // Leave only the jambs and head of the timber surround behind the
+    // door lights. The street door itself stays closed.
+    for(const [a,b] of [[left,door-1.04],[door+1.04,half-2.55],[half-1.09,half]])
+      trim('#413230',(a+b)/2,level+1.9,.139,b-a,4.082,.116);
+    trim('#312724',half-3.058,level+3.41,.139,3.95,1.025,.116);
+  } else for(let i=0;i<6;i++){
     const u=left+(i+.5)*6.1/6;
     trim(['#413230','#312724','#443535'][i%3],u,level+1.9,.139,6.1/6-.015,4.082,.116);
     if(!low)for(let k=0;k<4;k++)trim('#493b36',u+.23*Math.cos(i+k),level+.41+k*.735,
@@ -302,7 +310,11 @@ function libraryGround(ctx,f,half,bottom) {
   }
   const oak='#ab7847', graphite='#212627';
   for(const [u,w] of [[door,2.09],[half-1.819,1.474]]){
-    trim(graphite,u,level+1.447,.217,w,2.904,.05);
+    if(open) {
+      trim(graphite,u,level+.12,.217,w,.248,.05);
+      trim(graphite,u,level+2.35,.217,w,.187,.05);
+      trim(graphite,u,level+2.875,.217,w,.057,.05);
+    } else trim(graphite,u,level+1.447,.217,w,2.904,.05);
     pane(roomPane('#35424a',false),u,level+2.645,.252,w-.141,.417,.028);
     for(const s of [-1,1]){
       trim('#574741',u+s*(w/2-.013),level+1.451,.26,.116,2.908,.148);
@@ -407,7 +419,13 @@ function libraryGarden(ctx) {
 // Queen's Lawn. Use that wing's datum, even as the road climbs to the west.
 function library(ctx) {
   const panels=[], low=ctx.world.quality==='low';
-  const f=frame({...ctx,stone:panels},-88.2,43.95,Math.atan2(5.9,47.6));
+  const angle=Math.atan2(5.9,47.6);
+  const f=frame({...ctx,stone:panels},-88.2,43.95,angle);
+  const sheets=ctx.world.data?.libraryRooms ? [] : null;
+  if(sheets) f.pane=(tint,u,y,v,sx,sy,d)=>{
+    const [x,z]=f.at(u,v+d/2);
+    sheets.push(part(windowSheet,tint,{x,y,z,ry:angle,sx,sy}));
+  };
   const {trim,pane,stone}=f;
   const y0=ctx.world.surfaceAt(-64.45,1.8);
   const roof=19.75, bottom=y0+3.95, middle=y0+8.95, glass=y0+14;
@@ -415,7 +433,7 @@ function library(ctx) {
   const length=Math.hypot(47.6,5.9), half=length/2;
   const count=28,bay=length/count;
   const tones=['#d5cbbb','#e1d8c6','#dcd4c9','#ded7c9','#dbd3c5'];
-  trim('#343638',0,9.31,.045,length,20.71,.083);
+  if(!sheets)trim('#343638',0,9.31,.045,length,20.71,.083);
   // Return the exposed edges over the corner joints in the two wall frames.
   for(const d of [-1,1]) {
     trim(dark,d*(half+.073),bottom-2.125,.11,.31,4.25,.302);
@@ -477,6 +495,11 @@ function library(ctx) {
   const mesh=new THREE.Mesh(mergeParts(panels),concrete());
   mesh.name='Library · Imperial College Road precast panels';
   ctx.group.add(mesh);
+  if(sheets) {
+    const glass=new THREE.Mesh(mergeParts(sheets),readingGlass(low,libraryReflection(true)));
+    glass.name='Library · Imperial College Road windows';
+    ctx.group.add(glass);
+  }
 }
 
 function plaque(ctx,f,u,y,v,w,h,lines,light=false) {
@@ -575,7 +598,8 @@ export function buildWestRoad(world) {
   gates(ctx);
   addAlexandra(ctx,frame,plaque);
   world.addShrubs(ctx.bushes);
-  const mat=sashGlass(new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffce89',emissiveIntensity:0}),low,libraryReflection);
+  const mat=sashGlass(new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffce89',emissiveIntensity:0}),low,
+    world.data?.libraryRooms ? '' : libraryReflection(false));
   world.nightHooks.push(n=>{mat.emissiveIntensity=.44*n;});
   const bars=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial(),ctx.bars.length);
   ctx.bars.forEach(([hex,m],i)=>{bars.setMatrixAt(i,m); bars.setColorAt(i,new THREE.Color(hex));});
@@ -585,7 +609,7 @@ export function buildWestRoad(world) {
     [ctx.stone,masonryMaterial(false,'queens-tower-stone-v2')],[ctx.detail,world.propMat],[ctx.glass,mat]]) {
     group.add(new THREE.Mesh(mergeParts(batch),material));
   }
-  for(const mesh of group.children){mesh.castShadow=!low && mesh.material!==mat; mesh.receiveShadow=true;}
+  for(const mesh of group.children){mesh.castShadow=!low && mesh.material!==mat && !mesh.material.transparent; mesh.receiveShadow=true;}
   const reflection=new THREE.Mesh(mergeParts(ctx.mirror),laboratoryGlass(low));
   reflection.name='Wolfson · library reflection';
   reflection.receiveShadow=true;

@@ -1,7 +1,8 @@
 // The two façades meeting at the west end of Dangoor Plaza. Dimensions and sources in docs/lawn.md.
 import * as THREE from 'three';
 import { buildLibraryScreen } from './libraryScreen.js';
-import { LIBRARY_GLASS } from './libraryWings.js';
+import { LIBRARY_GLASS, readingGlass } from './libraryWings.js';
+import { openingFrame } from './openings.js';
 import { buildLibraryEntrance, libraryArtwork, prepareLibraryEntrance } from './libraryEntrance.js';
 import { BOX, BuildingBuilder, mergeParts, part, rgb } from './geom.js';
 import {
@@ -28,6 +29,25 @@ export function prepareLawn(data) {
   prepareSherfieldEntrance(data, b, atGround(data, SHERFIELD));
   prepareLibraryEntrance(data, b);
   b.r = [r.slice(0, i - 2).concat([-78.2, -18.94, -74.9, 7.8], r.slice(i + 16)), ...b.r.slice(1)];
+}
+
+// Only remove the vertical lining behind the individually modelled façades.
+// Keep the solid returns, the roof membrane and all three rooftop volumes.
+// The low café and the reader gates open through the setback at v = -10.9.
+const windowCuts = openingFrame(-64.65,1.8,1.694,[
+  [-4.76,-11.08,15.78,-10.85,-1.16,2.68],
+  [-4.79,-10.96,-4.59,-4.5,-.79,2.659],
+  [-4.68,-10.94,22.22,-10.86,4.24,19.27],
+  [-38.92,-4.60,-4.71,-4.33,-.37,19.27],
+  [-38.96,-52.51,-38.91,-4.59,-.24,19.27],
+  [-38.91,-52.90,-4.16,-52.50,-.35,19.54],
+  [-4.23,-48.92,20.83,-48.51,.28,19.54],
+]).cuts;
+export function libraryWindows(data) {
+  const b = atGround(data,LIBRARY);
+  if (!b || !atGround(data,SHERFIELD)) return;
+  const cuts = b.openings ??= [];
+  if (!cuts.includes(windowCuts[0])) cuts.push(...windowCuts);
 }
 
 // Both fascias, window notices, foyer signs and entrance floor share one texture.
@@ -172,11 +192,17 @@ function frame(batch, x, y, z, a) {
       batch.uv.push((x0 + 2 + i * (w - 4)) / 1024, 1 - (y0 + 2 + (1 - j) * (b - 4)) / 1024);
     }
   }
-  return { box, slab, glass, at, sign, a };
+  // Append clear panes together, after the opaque Sherfield and fin-tower
+  // glass. Both ranges can then share the same geometry and local datum.
+  const pane = batch.windows && ((colour,u,h,v,w,height,depth = 0) => {
+    batch.windows.push(() => glass(u-w/2,u+w/2,h-height/2,h+height/2,v+depth/2,1,colour));
+  });
+  return { box, slab, glass, pane, at, sign, a };
 }
 
 function libraryWing(f, left, right, north, top, low) {
-  const { box, glass, slab } = f;
+  const { box, pane, slab } = f;
+  const glass = pane ? (a,b,y,t,v,n,colour) => pane(colour,(a+b)/2,(y+t)/2,v,b-a,t-y) : f.glass;
   const mid = (left + right) / 2, width = right - left;
   const bays = north ? 13 : 18, step = width / bays;
   const cap = north ? 13.4 : 14, glassBase = north ? 16.55 : cap;
@@ -185,33 +211,47 @@ function libraryWing(f, left, right, north, top, low) {
   // The northern ground-storey wall is hidden behind the low café and
   // the lobby. The glazed wall along the planted walk is on the south.
   if (!north) {
-    band('#2e2927', 1.85, .03, 4.07, .14);
-    band(LIBRARY_GLASS, 1.831, .124, 3.033, .027);
+    if (!pane) {
+      band('#2e2927', 1.85, .03, 4.07, .14);
+      band(LIBRARY_GLASS, 1.831, .124, 3.033, .027);
+    }
     band(bronze, 3.636, .136, .611, .205);
     band('#201f1e', 3.32, .15, .072, .153);
     band('#514941', .164, .13, .329, .14);
     band('#897d6e', .337, .151, .037, .242);
     // Two secondary closed doors interrupt the rhythm of the lights.
     // Preserve the walkable route to the rounded entrance on the right.
+    let edge = left;
+    const lights = end => pane(LIBRARY_GLASS,(edge+end)/2,1.831,.124,end-edge,3.033,.027);
     for (let i = 0; i <= bays; i++) {
       const u = left + step * i;
-      box(gasket, u, 1.835, .17, .064, 3.05, .098);
-      if (!low) box('#726865', u - .018, 1.819, .222, .011, 3.028, .015);
+      const sill = pane && i===9 ? 2.49 : .31;
+      box(gasket,u,(sill+3.36)/2,.17,.064,3.36-sill,.098);
+      if (!low) box('#726865',u-.018,(sill+3.328)/2,.222,.011,3.338-sill,.015);
       if (i !== 9 && i !== 12) continue;
       const pair = i === 12, cx = u + (pair ? .5 : .09) * step;
       const w = pair ? step - .075 : 1.113;
-      box(bronze, cx, 1.249, .176, w, 2.495, .137);
+      if (pane) {
+        lights(cx-w/2);
+        edge=cx+w/2;
+        pane(LIBRARY_GLASS,cx,2.92,.1375,w,.85);
+        box(bronze,cx,2.417,.176,w,.155,.137);
+        box(bronze,cx,.136,.176,w,.272,.137);
+      } else box(bronze, cx, 1.249, .176, w, 2.495, .137);
       box('#a29b8f', cx, .083, .223, w, .128, .083);
       box('#1c1d1d', cx, 2.496, .217, w + .093, .127, .096);
       for (let k = 0; k < (pair ? 2 : 1); k++) {
         const span = pair ? .5 * w : w, sign = k ? 1 : -1;
         const x = pair ? cx + sign * .25 * w : cx;
-        box(LIBRARY_GLASS, x, pair ? 1.707 : 1.307, .253, span - .115, pair ? 1.274 : 2.069, .027);
+        if (pane) for (const d of [-1,1])
+          box(bronze,x+d*(span/2-.029),1.249,.176,.058,2.495,.137);
+        (pane || box)(LIBRARY_GLASS, x, pair ? 1.707 : 1.307, .253, span - .115, pair ? 1.274 : 2.069, .027);
         if (pair) box('#4b433b', x, .601, .249, span - .121, .852, .036);
         box('#a3a7a1', x, 1.073, .288, span - .13, .052, .045);
         box('#bbbcb2', x - sign * (span / 2 - .081), 1.197, .304, .026, .49, .044);
       }
     }
+    if (pane) lights(right);
   }
   // Narrow vertical slots recessed behind coarse, pale precast panels.
   // Keep the glazing in two storeys so its reflected sky, transoms and
@@ -472,13 +512,15 @@ function forecourt(world, f, batch) {
 
 function sherfield(batch, world, b) {
   const base = world.surfaceAt(-46, -21);
-  const { box, glass, slab, at, a } = frame(batch, -72, base, -19.7, SHERFIELD_ANGLE);
+  const face=frame(batch,-72,base,-19.7,SHERFIELD_ANGLE);
+  const { box, slab, at, a, pane }=face;
+  const glass=pane?(l,r,b,t,v)=>pane('#708891',(l+r)*.5,(b+t)*.5,v,r-l,t-b):face.glass;
   const length = Math.hypot(97.4, 12), mid = length / 2;
   const top = Math.max(...world.data.buildings.filter(p => p.fs === b.fs && p.m && p.m < b.h)
     .map(p => p.h + (p.b || 0)), (b.b || 0) + b.h);
   const cap = top - base;
   // The stepped raster outline of the upper storey is set behind a straight curtain wall.
-  box('#74777a', mid, cap - 1.99, -1.75, length, 4.14, 3.49);
+  if (!world.data.libraryRooms) box('#74777a', mid, cap - 1.99, -1.75, length, 4.14, 3.49);
   box('#a5a5a1', mid, cap - 0.056, -2, length, 0.14, 4.45);
   slab('#cac7bc', mid, cap - 0.36, 0.09, length, 0.77, 0.45);
   const head = cap - 0.72, sill = 8.26, step = (head - sill) / 3;
@@ -503,7 +545,7 @@ function sherfield(batch, world, b) {
     0.85, 0.16, 1.3, 1.6);
   // Projecting ribbon windows over the existing recessed colonnade. The lower ventilators open out.
   const start = bay * 4, w = length - start, m = start + w / 2;
-  box('#686964', m, 6.1, 0.31, w, 4.08, 0.74);
+  if(!pane)box('#686964', m, 6.1, 0.31, w, 4.08, 0.74);
   glass(start, length, 4.19, 4.97, 0.698, 60);
   glass(start, length, 5.54, 7.99, 0.7, 60);
   slab('#bfbaae', m, 8.18, 0.53, w, 0.53, 1.18);
@@ -533,6 +575,7 @@ export function buildLawn(world, data) {
   const b = atGround(data, LIBRARY), sh = atGround(data, SHERFIELD);
   if (!b || !sh) return group;
   const batch = { solid: [], stone: [], lights: [], glass: new BuildingBuilder(), positions: [], uv: [] };
+  if (data.libraryRooms) batch.windows = [];
   const low = world.quality === 'low';
   const base = world.surfaceAt(-64.45, 1.8), top = (b.b || 0) + b.h - base;
   const bay = frame(batch, -64.65, base, 1.8, 1.694);
@@ -562,7 +605,14 @@ export function buildLawn(world, data) {
   const lamp = new THREE.MeshLambertMaterial({ color: '#e2dfd2', emissive: '#ffebbe' });
   add('Window frames, fins and benches', mergeParts(batch.solid), finish, true);
   add('Aggregate panels', mergeParts(batch.stone), concrete(), true);
-  add('Glazing', batch.glass.geometry(), world.buildingMat, false);
+  const count = batch.glass.vertexCount;
+  if (batch.windows) for (const append of batch.windows) append();
+  const glazing = batch.glass.geometry();
+  if (batch.windows) {
+    glazing.addGroup(0,count,0);
+    glazing.addGroup(count,batch.glass.vertexCount-count,1);
+  }
+  add('Glazing', glazing, batch.windows ? [world.buildingMat, readingGlass(low)] : world.buildingMat, false);
   add('Library and Sherfield signs', geo, text, false);
   add('Colonnade lighting', mergeParts(batch.lights), lamp, false);
   world.nightHooks.push(n => {

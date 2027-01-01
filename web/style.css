@@ -326,3 +326,29 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border: 1p
   #room-search header { padding-block:3px; }
   #room-count { margin-block:8px; }
 }
+
+/* Passenger lift controls */
+#floor-lift { margin: auto; width: min(408px, calc(100vw - 28px)); max-height: calc(100dvh - 28px - var(--st) - var(--sb));
+  border: 1px solid var(--line); border-radius: 21px; padding: 20px; color: white;
+  background: #0c1b34f5; box-shadow: 0 14px 66px #0207186b; overflow-y: auto; touch-action: pan-y; }
+#floor-lift::backdrop { background: #060f235c; }
+#floor-lift header { display:flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 18px; }
+#lift-instructions { margin: 0 0 4px; text-transform: uppercase; font-size: 11px; letter-spacing: .13em; color: var(--accent); }
+#lift-heading { margin: 0; font-size: 21px; font-weight: 600; }
+#floor-lift button { display: flex; align-items: center; background: #ffffff0c; color: #fcfcfd;
+  border: 1px solid #ffffff24; border-radius: 12px; padding: 8px 12px; }
+#floor-lift header button { justify-content: center; width: 40px; height: 40px; font-size: 23px; }
+#floor-lift button:enabled:hover { background: #365079; }
+#floor-lift button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lift-levels { display: grid; gap: 6px; }
+.lift-levels button { gap: 12px; line-height: 1.35; font-size: 14px; text-align: left; }
+.lift-levels b { flex: none; background: #f2f4fa; color: #0b1b37; display: grid;
+  place-content: center; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; }
+#floor-lift button:disabled { cursor: default; background: transparent; border-color: transparent; color: #c0c7d3; }
+.lift-levels button:disabled b { background: var(--accent); }
+.lift-levels small { margin-left: auto; color: var(--accent); }
+@media(max-height: 450px) and (min-width: 620px) {
+  #floor-lift { width: min(94vw, 750px); padding: 14px; }
+  #floor-lift header { margin-bottom: 10px; }
+  .lift-levels { grid-template-columns: 1fr 1fr; }
+}

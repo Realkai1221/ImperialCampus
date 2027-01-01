@@ -8,6 +8,7 @@ import { prepareCampus, buildLandmarks } from './landmarks.js';
 import { Env, londonMonth, seasonFor, fmtMinutes, londonNowMinutes, sunTimes } from './env.js';
 import { Player, CameraRig, LOOKS, DEFAULT_LOOK, randomLook } from './player.js';
 import { Input } from './input.js';
+import { floorChooser } from './floorChooser.js';
 import { MapImage, MiniMap, BigMap } from './map.js';
 import { LectureDash, fmt } from './dash.js';
 import { Multiplayer } from './net.js';
@@ -152,7 +153,9 @@ async function main() {
   env.weatherMode = settings.weather;
   let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
   const player = new Player(world, look);
-  const lifts=[world.huxleyLift,world.blackettLift,world.bessemerLift,world.bessemerPassengerLift,world.flemingLift,world.chemistryLift,world.businessLift].filter(Boolean);
+  const lifts=[world.studyLift,world.libraryPlatform,world.sherfieldPlatform,world.huxleyLift,
+    world.blackettLift,world.bessemerLift,world.bessemerPassengerLift,world.flemingLift,
+    world.chemistryLift,world.businessLift].filter(Boolean);
   const liftPrompt=()=>{
     for(const car of lifts) {
       const message=car.prompt(player.pos);
@@ -173,6 +176,12 @@ async function main() {
   };
   const rig = new CameraRig(camera, world);
   const input = new Input(canvas);
+  const picker=$('floor-lift');
+  const chooseFloor=floorChooser(picker,level=>{
+    if(state!=='lift')return;
+    if(level!=null)world.studyLift.go(player,level,still,rig);
+    setState('play');
+  });
   const mapImg = new MapImage(world);
   const mini = new MiniMap($('minimap'), mapImg);
   mini.northUp = settings.northUp;
@@ -281,15 +290,16 @@ async function main() {
     if (!view && guideReturn === 'play') {
       const level=mapImg.planAt(player.pos)?.floor(player.pos);
       const dist = p => p.id === 'tower-gallery' ? (onGallery() ? 0 : Infinity)
-        : Math.hypot(p.x-player.pos.x,p.z-player.pos.z)+(level&&p.level!==level?24:0);
+        : Math.hypot(p.x-player.pos.x,p.z-player.pos.z)+(level!=null&&p.level!==level?24:0);
       const nearest = places.reduce((a,b)=>dist(a)<dist(b)?a:b);
-      view = {index:places.indexOf(nearest), aerial:state === 'map'&&!level};
+      view = {index:places.indexOf(nearest), aerial:state === 'map'&&level==null};
     }
     guide.select(view?.index ?? guide.index, view?.aerial ?? false);
     setState('guide');
   }
   function setState(s) {
     state = s;
+    if(s!=='lift'&&picker.open)picker.close();
     guide.setActive(s === 'guide');
     if (s === 'play') hudTimer = 0;
     player.object.visible = !(s === 'guide' || (s === 'time' && timeReturn === 'guide'));
@@ -415,6 +425,16 @@ async function main() {
     if (state !== 'play') return;
     if (a === 'photo') { snapRequested = true; return; }
     if (a === 'act' || a === 'bike') {
+      if (a==='act'){
+        const call=world.studyLift?.call(player.pos);
+        if(call){
+          setState('lift');
+          input.keys.clear();
+          chooseFloor(call);
+          return;
+        }
+      }
+      if (lifts.some(car=>car.inside))return;
       if (a === 'act' && lifts.some(car=>car.start(player,still))) return;
       if (a === 'act' && nearTowerBase()) {
         player.setRiding(false);
@@ -593,7 +613,7 @@ async function main() {
       rig.look(dx, dy, settings.invert);
       const w = input.takeWheel();
       if (w) rig.zoom(w);
-      if (!lifts.some(car=>car.update(player,dt))) player.update(dt, input, rig.yaw);
+      if (!lifts.some(car=>car.update(player,dt,rig))) player.update(dt, input, rig.yaw);
       rig.update(player);
       const done = dash.update(dt, player, rig.yaw);
       if (done) {

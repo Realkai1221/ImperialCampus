@@ -19,6 +19,8 @@ import { buildBeit } from './beit.js';
 import { prepareDyson } from './dyson.js';
 import { preparePlaza, buildPlaza } from './plaza.js';
 import { prepareLawn } from './lawn.js';
+import { prepareStudy } from './studyPlan.js';
+import { buildStudyRooms } from './studyRooms.js';
 import { prepareConsortFrontages, buildConsortFrontages } from './consortFrontages.js';
 import { prepareQueensGateRoad, buildQueensGateRoad } from './queensGateRoad.js';
 import { prepareQueensGateNorth, buildQueensGateNorth } from './queensGateNorth.js';
@@ -109,6 +111,7 @@ export function prepareCampus(data) {
   prepareDalby(data);
   prepareHuxley(data);
   prepareLawn(data);
+  prepareStudy(data);
   prepareImperialRoad(data);
   prepareWestRoad(data);
   prepareRoyalMusic(data);
@@ -170,6 +173,7 @@ export function buildLandmarks(world, data) {
   group.add(buildMinesHall(world,data));
   group.add(buildEngineering(world,data));
   group.add(buildBlackettLink(world,data));
+  group.add(buildStudyRooms(world,data));
   group.add(buildCallendar(world));
   group.add(buildArmstrong(world,data));
   group.add(buildScience(world,data));

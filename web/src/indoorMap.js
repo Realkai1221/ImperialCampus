@@ -1,6 +1,7 @@
 // Plans are drawn in local metres. Each room and each text label picks
 // a known landing on the selected floor, even over a lower room.
 import {places} from './guide.js';
+import {pointInRing} from './geom.js';
 export const TEAL='#0a696a',INK='#133451',PAPER='#f1f4f3',LINE='#6b879a';
 
 export function labelWriter(g,size,labels){
@@ -17,7 +18,10 @@ export function labelWriter(g,size,labels){
 export function roomPicker(options){
   return (l,x,z)=>{
     let closest,best=1.155;
-    for(const [a,b,e,f,id] of options[l]){
+    for(const [a,b,e,f,id,ring] of options[l]){
+      // Huxley uses the sixth field for its printed room number.
+      // Only plans with a polygon override the rectangular footprint.
+      if(Array.isArray(ring)&&!pointInRing(x,z,ring))continue;
       const d=Math.hypot(Math.max(a-x,0,x-e),Math.max(b-z,0,z-f));
       if(d<best) {best=d;closest=id;}
       if(!d)break;
@@ -30,6 +34,7 @@ export function roomPicker(options){
 // usable on a narrow phone. Return the inverse transform for taps.
 export function openPlan(canvas,plan,level,player){
   const dpr=Math.min(2,window.devicePixelRatio||1);
+  if(plan.portrait && innerHeight>innerWidth+70)plan=plan.portrait;
   const {x,y,w,h}=plan.levels[level];
   const short=innerHeight<450,margin=short?8:16,head=short?48:58,foot=short?9:27;
   const k=Math.min((innerWidth-32-margin*2)/w,Math.max(85,innerHeight-(short?86:105)-head-foot)/h,692/h);
@@ -45,7 +50,7 @@ export function openPlan(canvas,plan,level,player){
   g.fillStyle='#fff';g.textBaseline='middle';
   g.font='600 17px -apple-system,sans-serif';g.fillText(plan.title,17,25);
   g.fillStyle='#bbe4e1';g.font='500 14px -apple-system,sans-serif';
-  g.fillText('Level '+level,101,26);
+  g.fillText(plan.levels[level].title||'Level '+level,101,26,W-158);
   g.save();
   g.translate(W-32,25);g.rotate(plan.angle);
   g.fillStyle='#ffffff';
@@ -78,7 +83,9 @@ export function openPlan(canvas,plan,level,player){
     g.fillStyle='#1154c4';g.strokeStyle='white';g.lineWidth=2;g.stroke();g.fill();g.restore();
   }
   g.fillStyle=INK;g.textAlign='center';
-  g.font='500 12px -apple-system,sans-serif';if(foot>20)g.fillText(!current||current===level?'Tap a room to visit':'You’re on Level '+current+' · Tap a room to visit',W/2,H-16);
+  g.font='500 12px -apple-system,sans-serif';
+  if(foot>20)g.fillText(current===level||!Object.hasOwn(plan.levels,current)?
+    'Tap a room to visit':'You’re on Level '+current+' · Tap a room to visit',W/2,H-16,W-16);
   canvas.setAttribute('aria-label',plan.building+', Level '+level+'. Choose a room or doorway to visit.');
   return (tx,tz)=>{
     if(tz*H<head-6||tz*H>H-foot)return;

@@ -2,6 +2,7 @@
 import { ringOf, centroidOf, pointInRing } from './geom.js';
 import {huxleyMap} from './huxleyMap.js';
 import {blackettMap} from './blackettMap.js';
+import {studyMaps} from './studyMaps.js';
 import {openPlan} from './indoorMap.js';
 import {roomSearch} from './roomSearch.js';
 import { WALKWAY_DOOR, WALKWAY_ROUTE } from './dalby.js';
@@ -19,10 +20,10 @@ const MAP_LABELS = [
 ];
 
 export class MapImage {
-  planAt(pos){ return this.plans.find(p=>p.floor(pos)); }
+  planAt(pos){ return this.plans.find(p=>Object.hasOwn(p.levels,p.floor(pos))); }
   constructor(world) {
     const d = world.data;
-    this.plans=[blackettMap(world),huxleyMap(world)].filter(Boolean);
+    this.plans=[blackettMap(world),huxleyMap(world),...studyMaps(world)].filter(Boolean);
     const [x0, z0, x1, z1] = d.bounds;
     const pad = 30;
     this.x0 = x0 - pad;
@@ -163,7 +164,7 @@ export class MiniMap {
   draw(player, camYaw, target, others = []) {
     const g = this.g, W = this.c.width, R = W / 2;
     const plan=this.img.planAt(player.pos),level=plan?.floor(player.pos);
-    const k = R / ((level ? 18 : 115) * this.img.s);
+    const k = R / ((plan ? 18 : 115) * this.img.s);
     const rot = this.northUp ? 0 : camYaw;
     g.save();
     g.clearRect(0, 0, W, W);
@@ -174,7 +175,7 @@ export class MiniMap {
     g.fillRect(0, 0, W, W);
     g.translate(R, R);
     g.rotate(rot);
-    if(level){
+    if(plan){
       const [x,z]=plan.loc(player.pos);
       g.rotate(-plan.angle);
       g.scale(k*this.img.s,k*this.img.s);
@@ -186,7 +187,7 @@ export class MiniMap {
       g.drawImage(this.img.canvas, -px, -pz);
     }
     g.restore();
-    if(level){
+    if(plan){
       g.fillStyle='#133451';g.font='700 22px -apple-system,sans-serif';
       g.textAlign='center';g.textBaseline='middle';
       g.fillText('L'+level,R,R+R*.71);
@@ -260,13 +261,13 @@ export class BigMap {
     this.g = canvas.getContext('2d');
     this.img = img;
     this.toggle=overlay.querySelector('#map-scale');
-    this.toggle.onclick=()=>this.open(this.player,this.target,this.level?true:!this.zoom,0);
+    this.toggle.onclick=()=>this.open(this.player,this.target,this.plan?true:!this.zoom,0,null);
     if(img.plans.length){
       this.switchFloor=overlay.querySelector('#map-floor');
       const choices=[];
       for(const plan of img.plans)for(const n of Object.keys(plan.levels)){
         const index=choices.push([plan,+n]);
-        this.switchFloor.add(new Option(plan.title+' · L'+n,index));
+        this.switchFloor.add(new Option(plan.title+' · '+(plan.levels[n].short||'L'+n),index));
       }
       this.switchFloor.hidden=false;
       this.switchFloor.onchange=()=>{
@@ -291,18 +292,18 @@ export class BigMap {
     });
   }
 
-  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target)),level,plan=this.img.planAt(player.pos)) {
+  open(player, target, zoom=insideCampus(player.pos) && (!target || insideCampus(target)),level,plan=target?null:this.img.planAt(player.pos)) {
     this.player=player;
     this.target=target;
     this.zoom=zoom;
     this.pickRoom=null;
     this.plan=plan;
-    this.level=level??(target?0:plan?.floor(player.pos)??0);
+    this.level=level??plan?.floor(player.pos);
     if(this.switchFloor){
       this.switchFloor.selectedIndex=1+this.choices.findIndex(([p,l])=>p===plan&&l===this.level);
-      this.overlay.classList.toggle('indoor',!!this.level);
+      this.overlay.classList.toggle('indoor',!!plan);
     }
-    if(this.level){
+    if(plan){
       this.toggle.textContent='Campus map';
       this.pickRoom=openPlan(this.c,plan,this.level,player);
       this.overlay.classList.remove('hidden');

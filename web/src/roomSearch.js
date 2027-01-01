@@ -1,6 +1,7 @@
 // Use the same landings as the guide. A point on the floor plan alone
 // cannot distinguish the entrances to LT1 from the rooms beneath them.
 import {places} from './guide.js';
+import {studySearch} from './studyIndex.js';
 
 const entries={
   Blackett:[
@@ -43,23 +44,25 @@ const entries={
     ['huxley-upper',null,'elevators'],
     ['huxley-walkway','Walkway entrance','sherfield'],
     ['huxley-308'],['huxley-311'],['huxley-340'],['huxley-341']
-  ]
+  ],
+  ...studySearch,
 };
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'')
   .replace(/[^a-z0-9]+/g,' ').replace(/\b(lt|l|level) *(\d)/g,(_,w,n)=>(w==='lt'?'lt':'l')+n)
-  .replace(/(\d{3}) +([a-c])\b/g,'$1$2').trim();
+  .replace(/\b([1-4]|[hs]?\d{3}) +([a-d])\b/g,'$1$2').trim();
 
 const rooms=Object.entries(entries).flatMap(([building,list])=>list.map(([id,label,aliases=''])=>{
   const p=places.find(t=>t.id===id),name=label||p.name;
   const tokens=clean([building,'room',name,aliases,'level',p.level,'L'+p.level].join(' ')).split(' ');
-  return {building,name,p,tokens};
+  return {building,name,p,tokens,slug:clean(id)};
 }));
 
 // An exact number wins over a prefix (219 before 219A). Ties favour
 // the floor that's open, then other floors of the same building.
 export function findRooms(query,building,level){
-  const terms=clean(query).split(' ').filter(Boolean);
+  const search=clean(query),terms=search.split(' ').filter(Boolean);
   const weight=r=>(r.building===building?(level===r.p.level?3:2):0)
+    +(r.slug===search?1:0)
     +4*terms.filter(t=>r.tokens.includes(t)).length;
   return rooms.filter(r=>terms.every(t=>r.tokens.some(w=>w.startsWith(t))))
     .sort((a,b)=>weight(b)-weight(a));
@@ -73,7 +76,7 @@ export function roomSearch(overlay,map,visit){
   const render=()=>{
     const list=findRooms(query.value,map.plan?.title,map.level);
     count.textContent=list.length?list.length+(list.length===1?' place':' places')+' · Select to visit':
-      'No matches in Blackett or Huxley. Try a room number.';
+      'No matches. Try a room number, building or study area.';
     results.replaceChildren(...list.map(({building,p,name})=>{
       const b=document.createElement('button'),sub=document.createElement('small');
       b.textContent=name;

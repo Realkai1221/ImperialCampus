@@ -1603,7 +1603,7 @@ export class World {
   // Where the original LiDAR terrain was cut out, walking, camera
   // obstruction and map landings all follow the same occupied level.
   basementFloor(x,z,y){
-    return this.blackettFloor?.(x,z,y) ?? this.huxleyHeight?.(x,z,y) ?? this.forumFloor?.(x,z,y);
+    return this.studyFloor?.(x,z,y) ?? this.blackettFloor?.(x,z,y) ?? this.huxleyHeight?.(x,z,y) ?? this.forumFloor?.(x,z,y);
   }
 
   groundAt(x, z, y) {

@@ -2,7 +2,8 @@
 // supplies its own stops, travel, orientation, gate geometry and approach.
 import * as THREE from 'three';
 
-export function platformRide({at,local,shaft,car,Y,rise,platform,move,endAt,upperStop,lowerStop,label,street}) {
+export function platformRide({at,local,shaft,car,Y,rise,platform,move,endAt,upperStop,lowerStop,label,street,
+  position=()=>(platform.position.y-Y)/rise}) {
   let trip=null;
   function pose(player,u,v,h) {
     const [px,pz]=at(u,v);
@@ -12,6 +13,7 @@ export function platformRide({at,local,shaft,car,Y,rise,platform,move,endAt,uppe
   }
   const ease=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b);
   return {
+    get inside(){return !!trip&&trip.t>1.15&&trip.t<7.18;},
     prompt(pos) {
       if(trip)return label+' platform lift';
       const end=endAt(pos);
@@ -28,7 +30,7 @@ export function platformRide({at,local,shaft,car,Y,rise,platform,move,endAt,uppe
         pose(player,shaft,up?upperStop:lowerStop,up?1:0);
       } else {
         const [u,v]=local(player.pos.x,player.pos.z);
-        trip={up,u,v,t:0,last:player.pos.clone(),from:(platform.position.y-Y)/rise};
+        trip={up,u,v,t:0,last:player.pos.clone(),from:position()};
       }
       return true;
     },

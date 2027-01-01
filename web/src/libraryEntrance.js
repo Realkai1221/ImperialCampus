@@ -134,7 +134,6 @@ function entranceCollision(world,f) {
   floor(7.1,-.62,0);
   floor(8,BACK,-4.5);
   block(0,0,7.12,.127);
-  block(0,BACK,8.41,.26);
   for (const side of [-1,1]) {
     const point = i => {
       const t=i*Math.PI/8;
@@ -144,7 +143,6 @@ function entranceCollision(world,f) {
       const [u,v]=point(i), [x,z]=point(i+1);
       world.addCollider([plan(u,v),plan(x,z),plan(x-side*.12,z-.093),plan(u-side*.12,v-.093)],y-.18,y+3.21);
     }
-    block(side*4.07,-7.23,.27,5.66);
     for (const dir of [-1,1]) {
       const edge = dir>0 ? -.66 : -4.49;
       const limit = AXIS+dir*.635;
@@ -153,9 +151,9 @@ function entranceCollision(world,f) {
     block(side*2.52,INNER,3.38,.154);
     block(side*(HALF+.52),AXIS-side*.98,.19,.16,1.09);
   }
-  // Counter, side screen and card gates are the interior limits of this model.
-  block(1.55,-7.99,3.6,1.22,1.14);
-  block(-2.06,-7.92,3.94,.79);
+  // A low returns unit is beside the turn. The actual reader gates
+  // are part of the raised library, beyond the six approach steps.
+  block(1.65,-8.06,1.354,.814,1.174);
   world.libraryEntranceContains = (x,z) => {
     const u=(x+64.65)*C-(z-1.8)*S, v=(x+64.65)*S+(z-1.8)*C;
     return Math.abs(u)<HALF && v<0 && v>BACK &&
@@ -281,59 +279,24 @@ function shadedPanel({batch,f,low},ceiling) {
     const spot=Math.exp(-2.1*(lampU*lampU+light*light));
     const corner=.28*Math.exp(-4.9*edge);
     const door=.19*Math.exp(-4.6*Math.abs(v-INNER))*Math.min(1,x*x);
-    const desk=v<-6.26 ? .41*Math.exp(-2.9*Math.abs(v+7.56)) : 0;
+    const desk=.36*Math.exp(-3.4*Math.abs(v+8.06)-3.1*Math.abs(x-1.65));
     const k=.9-corner-door+(ceiling ? .53*spot:.12*spot-desk);
     colour.setXYZ(i,colour.getX(i)*k,colour.getY(i)*k,colour.getZ(i)*k);
   }
   batch.solid.push(g);
 }
 
-// Internal welcome area, ending at the card gates and a timber counter.
-// The remainder of the library is represented by the original building.
+// The bay opens into a lower foyer. Leave both returns open to the
+// library café, stairs and platform lift in libraryArrival.
 function welcome(ctx) {
   const {f,batch,plane,low}=ctx;
   const {box,at}=f;
-  box('#d0ccc3',0,1.77,BACK,8.42,3.56,.2);
-  for(const d of [-1,1]) {
-    box('#e5e0d6',d*4.095,1.802,-7.237,.212,3.726,5.491);
-    box(BRONZE,d*3.973,.187,-7.237,.066,.145,5.49);
-    const wall=plane(d*3.964,-6.10,-d*Math.PI/2);
-    wall.glass(-1.376,1.376,.345,2.897,0,3,'#324653');
-    for(const n of [-1.38,-.46,.46,1.38]) wall.box(FRAME,n,1.604,.082,.061,2.649,.12);
-    for(const h of [.321,.941,2.444,2.912]) wall.box(FRAME,0,h,.082,2.796,.067,.124);
-  }
-  // Transom across the inner end of the entrance and the first two
-  // glass card lanes to the left, with the shallow desk opposite.
-  f.glass(-3.97,-.078,.132,2.708,-9.807,4,'#485964');
-  for(const u of [-3.947,-2.986,-2.017,-1.048,-.088])
-    box(FRAME,u,1.448,-9.774,.065,2.654,.119);
-  box(BRONZE,-2.02,2.75,-9.713,3.897,.221,.23);
-  notice(batch,f,'library',-2.02,2.77,-9.579,1.045,.247);
-  for(const u of [-3.493,-2.424,-1.321,-.4]) {
-    box('#888e8e',u,.674,-7.944,.154,1.097,.764);
-    box('#474c50',u,1.228,-7.944,.17,.073,.795);
-    box('#223b4b',u,1.073,-7.544,.131,.154,.053);
-    box('#61c4ac',u,1.126,-7.512,.083,.022,.009);
-    if(u<-.5) {
-      box('#659398',u+.507,.794,-7.925,.904,.345,.053);
-      box('#9caea5',u+.507,.967,-7.925,.904,.019,.056);
-    }
-  }
-  box('#1f344a',1.783,1.97,-9.749,3.675,1.884,.136);
-  notice(batch,f,'welcome',1.783,2.236,-9.665,1.773,.423);
-  box('#b38758',1.55,.626,-8.033,3.579,1.144,1.08);
-  box('#564739',1.55,.214,-7.484,3.52,.17,.033);
-  if(!low) for(let i=0;i<34;i++) box('#7b5a3b',-.126+i*.101,.721,-7.486,.016,.843,.02);
-  box('#dddcd7',1.55,1.186,-8.044,3.68,.074,1.206);
-  for(const u of [.654,2.341]) {
-    box(BRONZE,u,1.357,-8.184,.07,.289,.065);
-    box('#3a4042',u,1.554,-8.184,.597,.359,.096);
-    box('#666d70',u,1.559,-8.129,.187,.104,.022);
-    if(!low) {
-      box('#414443',u,1.232,-8.172,.354,.018,.206);
-      for(let j=0;j<5;j++) box('#171d1d',u+.185+.018*j,1.414,-8.132,.009,.05,.018);
-    }
-  }
+  box('#294478',1.65,.683,-8.06,1.354,1.116,.814);
+  box('#d9d7d2',1.65,1.248,-8.06,1.391,.072,.848);
+  box('#384953',1.65,.973,-7.632,.916,.216,.039);
+  box('#101720',1.65,.976,-7.607,.797,.118,.032);
+  box('#77838b',1.65,.888,-7.583,.875,.03,.13);
+  notice(batch,f,'library',1.65,.604,-7.642,.74,.19);
   for(const side of [-1,1]) {
     const rear = plane(side*HALF,AXIS,-side*Math.PI/2);
     rear.box('#333639',0,2.82,.206,.632,.273,.099);

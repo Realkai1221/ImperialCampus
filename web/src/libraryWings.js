@@ -1,3 +1,7 @@
+import * as THREE from 'three';
+import { buildingUniforms } from './geom.js';
+import { sashGlass } from './glazing.js';
+
 // Marker colour in the existing window-frame batch. Only the east-facing
 // ground panes use the library view. The glass in the Sherfield doors has
 // a different tint and its own projection in sherfieldEntrance.js.
@@ -5,7 +9,7 @@ export const LIBRARY_GLASS = '#0000f0';
 
 // Coordinates in metres. vPorch is centred on the Sherfield canopy, with
 // positive X towards the lawn and positive Z along the library café.
-export const libraryGlassShader = `
+const reflectedLawn = `
 uniform float uNight;
 uniform vec3 uSkyTop;
 
@@ -77,7 +81,10 @@ vec3 lawnView(vec2 uv, float h, vec3 ray) {
   scene = mix(scene,mix(vec3(.211,.206,.194),vec3(.139,.188,.118),lawn),ground);
   return scene*mix(vec3(.81,.9,.95),vec3(.056,.068,.113),uNight);
 }
+`;
 
+// Retain the projected room only for a stand-alone exterior.
+export const libraryGlassShader = reflectedLawn + `
 vec3 libraryPane(vec2 uv, float h, vec3 ray, float facing) {
   vec2 slope = vec2(dot(ray.xz,vec2(.12223,.9925)),ray.y)/facing;
   // Repeated chairs, a dark counter and bright suspended strip lights
@@ -124,3 +131,51 @@ vec3 libraryPane(vec2 uv, float h, vec3 ray, float facing) {
   return mix(room*(.47+.88*uNight),lawnView(uv,h,ray),reflection)*vec3(.78,.945,.99);
 }
 `;
+
+// A single sheet at the outside face of the old windows. The lawn keeps
+// the reflected tower and trees, while the road and service court use
+// their own views. At close range the actual reading rooms show through.
+export const windowSheet = new THREE.PlaneGeometry(1,1);
+export function readingGlass(low, reflection = null) {
+  const mat = new THREE.MeshLambertMaterial({
+    vertexColors:true, transparent:true, side:THREE.DoubleSide, depthWrite:false, forceSinglePass:true,
+  });
+  const lawn = reflection === null;
+  if (!lawn) sashGlass(mat,low,reflection);
+  const finish = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => 'library-reading-glass-1-' + low + '-' + reflection;
+  mat.onBeforeCompile = (shader,renderer) => {
+    if (lawn) {
+      Object.assign(shader.uniforms,buildingUniforms);
+      const varying = 'varying vec3 vPane;\n';
+      shader.vertexShader = varying + shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vPane=(modelMatrix*vec4(transformed,1.)).xyz;`);
+      shader.fragmentShader = varying + 'uniform vec3 uSkyHorizon;\n' + reflectedLawn + shader.fragmentShader;
+    } else finish.call(mat,shader,renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float edge = 1.-clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
+      // Fade to reflection before distant floors are hidden in studyFloors.
+      float farGlass = smoothstep(10.,${low ? '32.' : '59.'},length(vViewPosition));
+      if (gl_FrontFacing) {
+        ${lawn ? `
+          vec2 p=vPane.xz+vec2(72.,19.7);
+          vec2 uv=vec2(dot(p,vec2(.99250,-.12223)),dot(p,vec2(.12223,.99250)));
+          vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+          // The short café return faces the sheltered porch.
+          vec3 reflected = inverseTransformDirection(normal,viewMatrix).x>.8
+            ? lawnView(uv,vPane.y+.576,ray)
+            : mix(.064*uSkyHorizon,.22*uSkyTop,max(ray.y,0.));
+          outgoingLight=reflected*vec3(.69,.83,.89)+vec3(.008,.018,.022);
+        ` : ''}
+        diffuseColor.a=mix(.31+.42*edge*edge-.13*uNight,.96,max(farGlass,smoothstep(.5,.92,edge)));
+      } else {
+        // Only a light tint and grazing reflection when looking outside.
+        outgoingLight=vec3(.061,.102,.119)*(.22+.78*uSkyHorizon);
+        diffuseColor.a=.095+.31*edge*edge;
+      }
+      #include <opaque_fragment>
+    `);
+  };
+  return mat;
+}

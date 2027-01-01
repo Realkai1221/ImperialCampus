@@ -1,4 +1,5 @@
 import {frontStairs,northSections,northRoutes,northLevel} from './northWalks.js';
+import {studyRoutes,studySections,studyStop} from './studyIndex.js';
 
 // A continuous walk in metres east and south of Queen's Tower. The second
 // pair is a sightline, followed by elevation (radians) and optional chapter
@@ -1128,6 +1129,7 @@ const sections={
   'blackett-walk':['Blackett to Huxley','Enter Physics, take the red stair on the left to Level 3 and cross into Huxley beside the lecture theatre.'],
   'blackett-front':['Physics entrance','Climb the step below the scientific relief. Go through the doors on the right.'],
   ...northSections,
+  ...studySections,
   'blackett-corridor':['Laboratory corridor','Continue south through the plum-coloured double doors.'],
   'blackett-turn':['Turn for Huxley','Turn left at the end, then follow the short return to the right.'],
   'blackett-south':['Southern passage','Look through the timber doors towards the darker blue Huxley carpet.'],
@@ -1310,6 +1312,7 @@ function compile(title,points,pace){
 }
 const walks=new Map([
   ...northRoutes.map(([id,title,points])=>[id,compile(title,points,1.2)]),
+  ...studyRoutes.map(([id,title,points])=>[id,compile(title,points,1.2)]),
   ['faculty-walk',compile('Faculty Building to Sherfield',facultyRoute,1.947)],
   ['eastside-walk',compile('Eastside',eastsideRoute,2.36)],
   ['gabor-walk',compile('Gabor Hall and reception',gaborRoute,1.13)],
@@ -1372,7 +1375,7 @@ export class CampusWalk {
     this.distance=0;
     this.floors=[];
     const first=this.route[0];
-    let y=world.surfaceAt(first.x,first.z,northLevel(world,first.section));
+    let y=world.surfaceAt(first.x,first.z,studyStop(first.section)?.feet??northLevel(world,first.section));
     for(let i=0;i<=Math.ceil(this.length*10);i++) {
       const p=sample(this.route,i/10);
       y=world.groundAt(p.x,p.z,y);

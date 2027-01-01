@@ -80,12 +80,14 @@ export const entrancePanel = id => panels[id];
 // From the library bay to the turn into the recess. The sill, return
 // glazing and window at the far end all meet the underside of the fascia.
 function cafe(front, side) {
-  const { box } = front;
+  const { box, pane } = front;
   // The two entrance paths pass into the centre of the old café block.
   // Only the shallow closing wall and the roof continue behind the lobby.
   const start = 4.21, end = 15.84, width = end - start, mid = start + width / 2;
-  box(DARK, 5.57, 1.81, -10.45, 20.54, 4.14, 0.94);
-  box(DARK, mid, 1.81, -7.79, width, 4.14, 6.23);
+  if (!pane) {
+    box(DARK, 5.57, 1.81, -10.45, 20.54, 4.14, 0.94);
+    box(DARK, mid, 1.81, -7.79, width, 4.14, 6.23);
+  }
   box('#797976', 5.57, 3.86, -7.74, 20.54, 0.16, 6.36);
   // Bronze lintel, narrow shadow line and angled cap over a deep plinth.
   box('#392e2c', mid, 3.482, -4.55, width, 0.87, 0.29);
@@ -96,7 +98,7 @@ function cafe(front, side) {
   box('#201e1d', mid, 0.124, -4.486, width, 0.162, 0.041);
   box('#897d6e', mid, 0.68, -4.492, width, 0.043, 0.164);
   box('#423936', mid, 0.717, -4.514, width, 0.034, 0.113);
-  box(LIBRARY_GLASS, mid, 1.861, -4.613, width, 2.4, 0.024);
+  (pane || box)(LIBRARY_GLASS, mid, 1.861, -4.613, width, 2.4, 0.024);
   for (let i = 0; i <= 7; i++) {
     const u = start + i * width / 7;
     box(BLACK, u, 1.86, -4.562, 0.056, 2.38, 0.123);
@@ -107,7 +109,8 @@ function cafe(front, side) {
     }
   }
   side.box(BLACK, 2.06, 0.29, -6.45, 4.27, 0.67, 0.19);
-  side.glass(0, 4.2, 0.6, 3.05, -6.365, 3, '#2b3b43');
+  if (side.pane) side.pane('#2b3b43',2.1,1.825,-6.365,4.2,2.45);
+  else side.glass(0, 4.2, 0.6, 3.05, -6.365, 3, '#2b3b43');
   for (let i = 0; i <= 3; i++) side.box(BLACK, i * 1.4, 1.83, -6.34, 0.081, 2.48, 0.12);
   side.box(BRONZE, 2.08, 0.62, -6.31, 4.3, 0.065, 0.18);
 }
@@ -220,18 +223,17 @@ function doors(f, low) {
 
 function foyer(batch, f, east, west, exit, low) {
   const { box, at, sign } = f;
-  // Short return to the inner doors. The rest of the concourse and
-  // functions upstairs are beyond the playable part of this reconstruction.
-  box('#d9d8d2', AXIS, 1.643, -7.934, 6.44, 3.35, 0.163);
+  // An open pair of doors connects the lawn lobby with the concourse.
+  box('#d9d8d2', AXIS, 2.779, -7.934, 6.44, 1.078, 0.163);
   box('#dddcd3', AXIS, 3.154, -5.062, 6.447, 0.22, 5.881);
   box('#edebe3', AXIS, 2.712, -2.27, 6.347, 0.676, 0.147);
   exit.sign('exit', -AXIS, 2.709, 2.357, 0.53, 0.248);
   for (const d of [-1, 1]) {
-    const x = AXIS + d * 0.69;
-    box('#a5a8a6', x, 1.155, -7.757, 1.374, 2.341, 0.208);
-    box('#00575c', x, 1.21, -7.646, 1.208, 2.06, 0.046);
-    for (const y of [0.913, 1.471]) box('#c0d2d5', x, y, -7.609, 1.189, 0.059, 0.047);
-    box(SILVER, AXIS + d * 0.153, 1.12, -7.539, 0.043, 0.61, 0.076);
+    const x=AXIS+d*2.31;
+    box('#d9d8d2',x,1.16,-7.934,1.67,2.32,.163);
+    box('#597574',AXIS+d*1.441,1.147,-7.934,.093,2.293,.23);
+    box('#04847b',x,1.14,-7.81,1.35,2.258,.082);
+    for(const y of [.913,1.471])box('#c0d2d5',x,y,-7.763,1.254,.059,.047);
     const wall = d > 0 ? 2.04 : -4.146;
     box('#e6e6dc', wall, 1.516, -4.87, 0.185, 3.065, 6.093);
     box('#68635a', wall - 0.11 * d, 0.057, -4.89, 0.082, 0.144, 6.061);
@@ -303,7 +305,7 @@ function floor(world, batch, f) {
     plan(u + w / 2, v + d / 2), plan(u - w / 2, v + d / 2),
   ], centre.y - 0.3, centre.y + h);
   for (const d of [-1, 1]) solid(AXIS + d * 2.085, -2.224, 2.24, 0.983);
-  solid(AXIS, -7.776, 6.29, 0.335);
+  for (const d of [-1,1]) solid(AXIS+d*2.31,-7.776,1.67,.194);
   solid(1.94, -5.165, 0.43, 5.272);
   solid(-3.821, 3.686, 0.677, 2.715, 1.14);
   solid(-3.51, 0.65, 0.534, 0.534, 1.431);

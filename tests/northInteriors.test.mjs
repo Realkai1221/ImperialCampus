@@ -60,9 +60,9 @@ test('room search distinguishes exact numbers, names, buildings and active floor
   assert.equal(first('room 998'),undefined);
 });
 
-test('every room search result lands on the floor in its label',()=>{
+test('every Blackett and Huxley search result lands on the floor in its label',()=>{
   const plans={Blackett:blackettMap(world),Huxley:huxleyMap(world)};
-  const rooms=findRooms('');
+  const rooms=findRooms('').filter(r=>Object.hasOwn(plans,r.building));
   assert.equal(new Set(rooms.map(r=>r.p.id)).size,40);
   for(const {building,p}of rooms){
     const plan=plans[building],pt=at(p.id);

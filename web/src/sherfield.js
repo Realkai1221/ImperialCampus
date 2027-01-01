@@ -8,6 +8,7 @@ import { reflectWindows, elevation } from './reflections.js';
 import { lightModel, walkSurface, walkPanes } from './walkwayLight.js';
 import { seniorRoom, aceSteps, penney, labLevel, roomBounds, labCuts } from './walkwayRooms.js';
 import { junior, foodHall, juniorBounds } from './junior.js';
+import {doorNear,doorFar} from './diningLink.js';
 import {
   walkPrints, walkwayFittings, westGallery, lowBridge, tilted, galleryLevels, curvedFront, merchandise,
   GALLERY_DROP, EEE_LIP, EEE_BASE, NARROWS,
@@ -502,32 +503,25 @@ function sherfieldLobby(f,entry) {
   put('#535657',0,-.063,mid,width,.125,len);
   put('#d4d3c9',0,2.782,mid,width,.14,len);
   for(const s of [-1,1]) {
-    if(s===-1) put('#ede5d5',s*(LOBBY+.058),1.55,mid,.116,3.1,len);
+    if(s===-1&&f.world.data.libraryRooms){
+      for(const [a,b]of [[2.66,-doorNear],[-doorFar,REAR]]) {
+        put('#ede5d5',s*(LOBBY+.058),1.55,(a+b)/2,.116,3.1,b-a);
+        put('#555b5a',s*(LOBBY-.012),.073,(a+b)/2,.03,.146,b-a);
+      }
+    }else if(s===-1) put('#ede5d5',s*(LOBBY+.058),1.55,mid,.116,3.1,len);
     else {
-      // A glazed screen exposes the first flight and its dark handrails.
-      // The stairs remain behind the screen and do not change the floor.
-      const left=7.73,right=11.41,centre=(left+right)/2;
-      for(const [a,b] of [[2.66,left],[right,REAR]]) {
+      // Keep a sidelight overlooking the real stairs. The inner side
+      // of the lobby now opens directly into the landing.
+      const left=7.33,right=9.33;
+      for(const [a,b] of [[2.66,left],[right,REAR]]){
         put('#ede5d5',LOBBY+.058,1.55,(a+b)/2,.116,3.1,b-a);
       }
-      put('#8c9c9e',LOBBY+.033,1.26,centre,.027,2.52,right-left,glass);
-      put('#c2c0b7',LOBBY+.058,2.63,centre,.113,.244,right-left);
-      for(const d of [left,centre,right]) put('#2f484f',LOBBY+.028,1.25,d,.087,2.5,.086);
-      for(const h of [.94,1.42]) put('#bcbfb8',LOBBY+.009,h,centre,.021,.032,right-left);
-      put('#d6d0c2',4.61,1.376,centre,.101,2.751,3.91);
-      for(const d of [left,right]) put('#c9c4ba',3.094,1.376,d,3.05,2.751,.117);
-      put('#99968d',3.094,-.064,centre,3.05,.129,3.86);
-      put('#dfddd5',3.094,2.769,centre,3.05,.147,3.86);
-      put('#fff3dc',3.175,2.658,centre,.25,.075,1.225,glow);
-      for(let i=0;i<9;i++) {
-        const d=8.62+i*.295,h=.163*(i+1);
-        put('#555658',3.68,h/2,d,1.81,h,.296);
-        put('#d3cfc0',3.68,h,d-.12,1.818,.015,.054);
-        if(i%2===0) put('#293438',2.856,h+.426,d,.042,.9,.042);
-      }
-      f.walls.push(part(BOX,'#20282c',{...f.at(u+2.856,1.615,-9.8),ry:f.a,rx:.505,sx:.062,sy:.064,sz:3.013}));
+      put('#d6d0c2',LOBBY+.058,2.451,(left+right)/2,.115,.62,right-left);
+      for(const d of [left,right])put('#2f484f',LOBBY+.028,1.101,d,.125,2.2,.088);
+      board('Stairs',LOBBY-.036,2.376,(left+right)/2,.964,.167,BLUE,-Math.PI/2);
     }
-    put('#555b5a',s*(LOBBY-.012),.073,mid,.03,.146,len);
+    if(s<0&&!f.world.data.libraryRooms)put('#555b5a',s*(LOBBY-.012),.073,mid,.03,.146,len);
+    if(s>0)for(const [a,b] of [[2.66,7.33],[9.33,REAR]])put('#555b5a',LOBBY-.012,.073,(a+b)/2,.03,.146,b-a);
     if(!low) {
       put('#bdbeb5',s*(LOBBY-.009),2.67,mid,.028,.074,len);
       for(let i=1;i<3;i++) put('#adaea5',s*.6*i,2.706,mid,.018,.014,len);
@@ -597,28 +591,31 @@ function sherfieldLobby(f,entry) {
 
   // The second screen opens onto a short cream-panelled lift lobby.
   // Keep the directory visible through the first set of glazed sidelights.
-  put('#ede5d5',0,1.39,REAR,width,2.78,.178);
-  put('#4a5157',0,1.144,REAR-.101,1.56,2.288,.127);
-  put('#333b41',0,1.038,REAR-.198,.019,2.076,.016);
-  put('#abb1ae',0,.009,REAR-.243,1.241,.018,.161);
-  for(const s of [-1,1]) {
-    put('#a7a9a7',s*.302,1.041,REAR-.171,.595,2.08,.043);
-    put('#c5c5be',s*.697,1.1,REAR-.2,.133,2.207,.185);
-    put('#8e928f',s*.61,1.1,REAR-.224,.029,2.2,.145);
-    if(!low) for(let i=0;i<9;i++) {
-      const d=3.72+i*.94;
-      if(s<0 || d<7.73 || d>11.41) put('#e1d9c9',s*(LOBBY-.012),1.4,d,.027,2.53,.016);
+  if(!f.world.data.libraryRooms){
+    put('#ede5d5',0,1.39,REAR,width,2.78,.178);
+    put('#4a5157',0,1.144,REAR-.101,1.56,2.288,.127);
+    put('#333b41',0,1.038,REAR-.198,.019,2.076,.016);
+    put('#abb1ae',0,.009,REAR-.243,1.241,.018,.161);
+    for(const s of [-1,1]) {
+      put('#a7a9a7',s*.302,1.041,REAR-.171,.595,2.08,.043);
+      put('#c5c5be',s*.697,1.1,REAR-.2,.133,2.207,.185);
+      put('#8e928f',s*.61,1.1,REAR-.224,.029,2.2,.145);
+      if(!low) for(let i=0;i<9;i++) {
+        const d=3.72+i*.94;
+        if(s<0 || d<7.33 || d>9.33) put('#e1d9c9',s*(LOBBY-.012),1.4,d,.027,2.53,.016);
+      }
     }
+    put('#c3c5c0',0,2.188,REAR-.197,1.49,.18,.17);
+    put(DARK,0,2.194,REAR-.29,.347,.122,.03);
+    board('↑  2',0,2.19,REAR-.309,.223,.096,DARK);
+    put(ALLOY,.965,1.065,REAR-.131,.142,.376,.1);
+    board(east?'East lifts   ↑':'West lifts   ↑',0,2.442,REAR-.097,1.144,.192);
+    for(const h of [.995,1.135]) put(h===.995?DARK:'#f6b46a',.965,h,REAR-.192,.057,.057,.024,glow);
+    board(21,-1.14,1.45,REAR-.097,.575,.88);
   }
-  put('#c3c5c0',0,2.188,REAR-.197,1.49,.18,.17);
-  put(DARK,0,2.194,REAR-.29,.347,.122,.03);
-  board('↑  2',0,2.19,REAR-.309,.223,.096,DARK);
-  put(ALLOY,.965,1.065,REAR-.131,.142,.376,.1);
-  board(east?'East lifts   ↑':'West lifts   ↑',0,2.442,REAR-.097,1.144,.192);
-  for(const h of [.995,1.135]) put(h===.995?DARK:'#f6b46a',.965,h,REAR-.192,.057,.057,.024,glow);
-  board(21,-1.14,1.45,REAR-.097,.575,.88);
   board(21,LOBBY-.038,1.45,4.526,.691,1.049,BLUE,-Math.PI/2);
   board(0,-LOBBY+.035,1.446,4.524,.596,.893,BLUE,Math.PI/2);
+  if(f.world.data.libraryRooms)return;
   if(!east) board(22,-LOBBY+.036,1.45,10.244,.815,.93,BLUE,Math.PI/2);
   // Timber door and vision panel opposite the stairwell.
   put('#644b3d',-LOBBY+.027,1.113,8.835,.065,2.227,1.094);
@@ -786,9 +783,21 @@ export function buildWalkway(world,Y) {
       for(let k=0;k<n;k++) {
         const x=A[0]+c*d*k/n-.45*s,z=A[1]+s*d*k/n+.45*c;
         const h=ctx.Y-.43-b.b;
+        // The old regular support spacing put a pier in the middle of
+        // the Ayrton Road door. Carry the span on its two side jambs.
+        if(world.data.libraryRooms){
+          const p=f.at(119.925,0,2.54);
+          if(Math.hypot(p.x-x,p.z-z)<1.48)continue;
+        }
         ctx.walls.push(part(BOX,CREAM,{x,y:b.b+h*.5,z,ry:Math.atan2(-s,c),sx:.5,sy:h,sz:.5}));
       }
     }
+  }
+  // Continue the four JCR supports through the newly hollow ground floor.
+  if(world.data.libraryRooms)for(const u of [32.481,37.799])for(const v of [-6.015,-13.293]){
+    const q=([i,j])=>{const {x,z}=f.at(u+i*.243,0,v+j*.243);return [x,z];};
+    world.addCollider([[-1,-1],[1,-1],[1,1],[-1,1]].map(q),-.8,3.34);
+    box(CREAM,u,-2.557,v,.486,4.05,.486);
   }
   world.inSherfieldLobby=(x,z)=>ctx.lobbies.some(inside=>inside(x,z));
   world.sherfieldHeight=galleryLevels(f,ctx.path,labLevel);

@@ -2,6 +2,7 @@
 // subject of the photograph. Pitch is upward from eye level, in radians.
 import * as THREE from 'three';
 import {physicsPlaces,labPlaces} from './northWalks.js';
+import {studyPlaces,studyReferences,studyStop} from './studyIndex.js';
 import { CampusWalk } from './walk.js';
 
 export const places = [
@@ -34,7 +35,7 @@ export const places = [
   ['library-lobby', 'Library vestibule', 'Inside the glass entrance', -67.191,2.115,-73.6,2.91,.034,
     'The inner doors lead to the reader gates and desk. The two outer doors connect the café and garden paths.'],
   ['library-welcome', 'Library welcome desk', 'Ground floor', -70.49,2.52,-73.32,1.29,.025,
-    'Turn back through the glass doors to return to the lawn. The model ends at the desk and reader gates.'],
+    'Walk up the six steps to the reader gates. Continue through to the Information Hub or follow the windows to the café.'],
   ['library-south', 'Library south doors', 'Garden side', -65.67,11.52,-66.9,6,.147,
     'Look through the vestibule to the opposite entrance, or turn around to follow the garden wall to the road.'],
   ['library-garden', 'Library garden path', 'West side of Queen’s Lawn', -65.17,18.45,-63,37,.048,
@@ -45,6 +46,7 @@ export const places = [
     'The dark doors beside the crossing are separate from the main entrance on Queen’s Lawn.'],
   ['library-road', 'Library south wing', 'Imperial College Road', -90.6,54.3,-79,42,.372,
     'Look above the birches for a deep band of concrete between the study windows and two glazed floors.'],
+  ...studyPlaces,
   ['dangoor-plaza', 'Dangoor Plaza', 'Queen’s Tower steps', -2.5, -25.5, -.5, -7.9, .17,
     'Two stone lions flank the steps to the tower. The covered way to Dalby Court is east of the plaza.'],
   ['tower-gallery', 'Tower gallery', 'Queen’s Tower · 66 m', -.27, -5.75, -27, -247, -.30,
@@ -819,6 +821,7 @@ const hxPlan=['Level 3 plan','https://www.imperial.ac.uk/media/migration/faculty
 const mathsPlan=['Level 2 plan','https://www.imperial.ac.uk/media/migration/faculty-of-engineering/1031_floorplan--tojpeg_1538064029069_x2.jpg'];
 const hxRefs=(ids,ref)=>ids.split(' ').map(id=>[id,ref]);
 const references=new Map([
+  ...studyReferences,
   ...hxRefs('engineering-walk chemical-turn acex-offices',aceGuide),
   ...hxRefs('chemical-foyer acex-break acex-seats',['Imperial directions','https://www.imperial.ac.uk/engineering/study/current/teaching-spaces/rodh-252/']),
   ...hxRefs('bone-link bone bone-south bone-north roderic-ramp',hxPhoto('bone-building')),
@@ -988,7 +991,7 @@ export function guideLanding(world, place) {
       /^(?:mines|grand|bessemer)-/.test(place.id)?world.minesLevels:
       place.id.startsWith('forum-')?world.businessLevels:
       place.id.startsWith('wolfson-')?world.wolfsonLevels:world.huxleyLevels;
-    return landing(world, place.x, place.z, levels?.[place.level]);
+    return landing(world, place.x, place.z, studyStop(place.id)?.feet??levels?.[place.level]);
   }
   const tower = world.data.landmarks.queensTower;
   if (!Number.isFinite(tower?.galleryY)) return null;
@@ -1129,7 +1132,7 @@ export class CampusGuide {
     this.pitch=aerial ? .69:-p.pitch;
     this.distance=index===0?188:143;
     const gallery = p.id === 'tower-gallery';
-    get('guide-ground').textContent=gallery?'Gallery':p.level?'Level '+p.level:p.area?.startsWith('Blackett · Entrance')?'Entrance':p.id==='blackett-flight'?'Stairs':'Street';
+    get('guide-ground').textContent=gallery?'Gallery':p.level!=null?'Level '+p.level:p.area?.startsWith('Blackett · Entrance')?'Entrance':p.id==='blackett-flight'?'Stairs':'Street';
     if(aerial && gallery) this.focus.set(x,y,z);
     else if(aerial) this.focus.set(p.tx,12,p.tz);
     else this.focus.set(x,y+1.72,z);

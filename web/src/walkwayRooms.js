@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BOX, CYL, part, mergeParts } from './geom.js';
 import { automaticDoor, swingDoors } from './doors.js';
 import { contacts } from './contact.js';
+import {endWall,doorNear,doorFar} from './diningLink.js';
 
 export const roomBounds=[61.4,93.99,15.07];
 const DUSK='#28343d', ALLY='#b2b6ad', DARK='#292c31', BLUE='#1e395f', WHITE='#e5e3dd';
@@ -242,10 +243,7 @@ export function seniorRoom(f,aisle) {
   // aisle in front of the tables and a path down to the catering counter.
   box('#897e75',mid,-.065,centre,w,.13,depth+.15);
   box('#e5e3df',mid,2.918,centre,w,.129,depth+.28);
-  for(const x of [a,b]){
-    box('#dbd5c9',x,1.425,centre,.137,2.892,depth+.15);
-    box('#423e3b',x+(x===a?.073:-.073),.056,centre,.041,.112,depth);
-  }
+  for(const x of [a,b])endWall(f,x,centre,depth+.15,'#dbd5c9',2.892,x===a?1:-1);
   box('#dcdbd6',mid,1.475,-d,w,2.947,.125);
   box('#464341',mid,.071,.082-d,w,.141,.051);
   box('#d3d3ce',mid,2.824,-2.706,w,.637,.222);
@@ -303,9 +301,10 @@ export function seniorRoom(f,aisle) {
   for(let i=0;i<5;i++){
     const x=62.328+i*7.445;
     box('#cbc9bd',x,2.781,centre,.423,.196,depth);
-    box('#d4cfc4',x,1.345,-8.949,.55,2.69,.551);
-    box('#545450',x,.075,-8.949,.588,.15,.574);
-    block(f,x,-8.949,.56,.553);
+    const post=i===0&&world.data.libraryRooms?-8.161:-8.949;
+    box('#d4cfc4',x,1.345,post,.55,2.69,.551);
+    box('#545450',x,.075,post,.588,.15,.574);
+    block(f,x,post,.56,.553);
     shade(x,-8.949,1.75,1.726,.56);
   }
   for(let j=0;j<5;j++)for(let i=0;i<11;i++){
@@ -372,6 +371,7 @@ export function seniorRoom(f,aisle) {
   // between doors and the counter. A few table caddies pick up the light.
   for(let i=0;i<3;i++){
     const v=-5.844-3.23*i;
+    if(i===1&&world.data.libraryRooms)continue;
     box('#665848',b-.108,1.625,v,.081,1.225,.978);
     box('#e7ded1',b-.163,1.625,v,.044,1.181,.941);
     sign(3+i,b-.19,1.625,v,.688,.919,BLUE,-Math.PI/2);
@@ -390,7 +390,7 @@ export function seniorRoom(f,aisle) {
   // A short servery by the end of the carpet. Brown trays, a pan shelf
   // and separate stainless bases sit beneath a circular recessed soffit.
   for(let i=0;i<2;i++){
-    const v=-6.65-5.214*i;
+    const v=world.data.libraryRooms?-6.079-6.486*i:-6.65-5.214*i;
     box('#605f58',63.348,.444,v,1.285,.881,4.382);
     box('#898b84',63.423,.492,v,1.204,.693,4.324);
     box('#a9aaa2',63.464,.925,v,1.357,.086,4.48);
@@ -411,6 +411,9 @@ export function seniorRoom(f,aisle) {
   sign('SCR Restaurant',65.15,2.36,-9.176,2.642,.324,'#353837',Math.PI/2);
   box('#2f3231',65.111,2.364,-9.176,.066,.353,2.716);
   for(const v of [-8.21,-10.11])box(ALLY,65.102,2.578,v,.025,.194,.026);
-  block(f,61.757,-9.183,.663,11.91);
+  if(world.data.libraryRooms){
+    for(const [a,b]of [[-15.128,doorFar],[doorNear,-3.216]])
+      block(f,61.757,(a+b)/2,.663,b-a);
+  }else block(f,61.757,-9.183,.663,11.91);
   f.group.add(shadows.mesh('Senior Common Room · contact shadows'));
 }

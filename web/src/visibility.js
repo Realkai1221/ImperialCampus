@@ -10,7 +10,7 @@ export function prepareInteriors(rooms,camera){
   const active=link?null:rooms.find(room=>room.enclosed(p,camera));
   for(const room of rooms){
     room.group.visible=link?!!room.inLink:!active||active===room;
-    if(room.group.visible)room.prepare?.(p);
+    if(room.group.visible)room.prepare?.(p,camera);
   }
   return !link&&!active;
 }
@@ -182,6 +182,7 @@ export function campusVisibility(scene, world, env) {
   // Three updates the camera, lights and targets before the scene callback,
   // then uploads the instance attributes and draws the shadow maps.
   scene.onBeforeRender = (renderer, scene, camera) => {
+    for(const room of world.interiors??[])if(room.group.visible)room.cull?.(camera);
     if (!world.group.visible) return;
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const map = renderer.shadowMap;

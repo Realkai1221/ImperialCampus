@@ -1,19 +1,8 @@
-// Exercise the full set of campus landmarks against the actual walking model.
-// Only the browser canvas and decorative planting are unnecessary in Node.
 import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {page,THREE,World,ringOf,data,world,campus,player,stand,at,places,readView,guideLanding,landing,streetViewURL} from './campusFixture.mjs';
 
-const page = new URL('../web/index.html', import.meta.url);
-const aliases = JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
-registerHooks({resolve(s,c,next) { return next(aliases[s] ? new URL(aliases[s],page).href : s,c); }});
-const THREE = await import('three');
-const {World} = await import('../web/src/world.js');
-const {ringOf} = await import('../web/src/geom.js');
-const {Player, DEFAULT_LOOK} = await import('../web/src/player.js');
-const {prepareCampus, buildLandmarks} = await import('../web/src/landmarks.js');
-const {places, readView, guideLanding, landing, streetViewURL} = await import('../web/src/guide.js');
 const {
   CampusWalk,walkRoute,grandRoute,minesRoute,forumRoute,royalRoute,wolfsonRoute,crossRoute,
   flemingRoute,armstrongRoute,flowersRoute,callendarRoute,blackettRoute,engineeringRoute,
@@ -22,40 +11,7 @@ const {
   huxleyRoute,concourseRoute,computingRoute,
 }=await import('../web/src/walk.js');
 const {lectureRoute,studyRoute,theatresRoute,roomsRoute,labsRoute,teachingRoute,westRoute,northLevel}=await import('../web/src/northWalks.js');
-const data = JSON.parse(readFileSync(new URL('data/world.json',page)));
-prepareCampus(data);
-const terrain = readFileSync(new URL('data/terrain.bin',page));
-const heights = new Int16Array(terrain.buffer,terrain.byteOffset,terrain.byteLength/2);
-const world = Object.assign(Object.create(World.prototype), {
-  data, bounds:data.bounds, quality:'high', platforms:[], nightHooks:[],
-  decks:data.decks.map(d => ({n:d.n,y:d.y,solid:d.s.map(ringOf),bridge:d.b.map(ringOf)})),
-  terrain:{...data.terrain,h:Float32Array.from(heights,x=>x/10)},
-  group:new THREE.Group(), propMat:new THREE.MeshLambertMaterial(),
-  buildingMat:new THREE.MeshLambertMaterial(), drapeMat:new THREE.MeshLambertMaterial(),
-  addShrubs(){}, addHedgePieces(){}, hideTrees(){},
-});
-const {levelConsortRoad}=await import('../web/src/consortRoad.js');
-levelConsortRoad(world.terrain);
-const {levelQueensGateRoad}=await import('../web/src/queensGateRoad.js');
-levelQueensGateRoad(world.terrain);
-const {levelWells}=await import('../web/src/callendar.js');
-levelWells(world.terrain);
-const {levelBeitCourt}=await import('../web/src/beit.js');
-levelBeitCourt(world.terrain);
-const {levelPrincesEast}=await import('../web/src/princesEast.js');
-levelPrincesEast(world.terrain);
-const {levelPrincesStreets}=await import('../web/src/princesStreets.js');
-levelPrincesStreets(world.terrain);
-world.buildColliders();
-world.buildDecks();
-const context = new Proxy({measureText:s=>({width:s.length*19})},{ get:(o,k)=>o[k]??(()=>{}) });
-globalThis.document = {createElement:()=>({getContext:()=>context})};
-const campus = buildLandmarks(world,data);
-delete globalThis.document;
-campus.updateMatrixWorld(true);
-const player = new Player(world, DEFAULT_LOOK);
-const stand = {moveX:0, moveY:0, consume:()=>false};
-const at = id => guideLanding(world,places.find(p=>p.id===id));
+const {studyRoutes,studyStop}=await import('../web/src/studyIndex.js');
 
 test('every guide location has unique street and aerial links',()=>{
   assert.equal(new Set(places.map(p=>p.id)).size, places.length);
@@ -450,6 +406,7 @@ const walks=[
   ['restaurant-walk',restaurantRoute,10],
   ['gardens-walk',gardensRoute,16],
   ['library-walk',libraryRoute,10],
+  ...studyRoutes.map(([id,,pts])=>[id,pts,new Set(pts.map(p=>p[5]).filter(Boolean)).size]),
   ['entrance-walk',walkRoute,9], ['sherfield-walk',sherfieldRoute,17],
   ['junior-walk',juniorRoute,7], ['common-room-walk',commonRoomRoute,7],
   ['beit-walk',beitRoute,8], ['sherfield-entrance-walk',sherfieldEntranceRoute,6],
@@ -511,10 +468,11 @@ test('every guided walk actually launches, seeks and resumes from the route menu
 });
 
 test('the three Sherfield approaches lead to the right floor',()=>{
-  for(const id of ['sherfield-doors','sherfield-foyer']) {
+  for(const [id,room] of [['sherfield-doors','Sherfield Building'],['sherfield-foyer','Sherfield · West foyer']]) {
     const spot=at(id);
-    assert.ok(spot.y<1);
-    assert.equal(world.placeAt(spot.x,spot.z,spot.y),'Sherfield Building');
+    assert.ok(Math.abs(spot.y-world.sherfieldLevels[1])<.001);
+    assert.equal(world.sherfieldLevel(spot),1);
+    assert.equal(world.placeAt(spot.x,spot.z,spot.y),room);
     assert.ok(world.sheltered({...spot,y:spot.y+1.72}));
   }
   for(const [id,x,z] of [['walkway-west',-77.834,-36.041],['walkway-east',-4.95,-44.384]]) {
@@ -544,7 +502,7 @@ for(const [id,route,count] of walks) {
   test(id+' is walkable in both directions',()=>{
     for(const points of [route,[...route].reverse()]) {
       const [sx,sz,,,,start]=points[0];
-      player.place(sx,sz,world.surfaceAt(sx,sz,northLevel(world,start)));
+      player.place(sx,sz,world.surfaceAt(sx,sz,studyStop(start)?.feet??northLevel(world,start)));
       const forward={...stand,moveY:1};
       for(const [x,z] of points.slice(1)){
         const distance=()=>Math.hypot(player.pos.x-x,player.pos.z-z);

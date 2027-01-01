@@ -13,6 +13,7 @@ const {prepareCampus}=await import('../web/src/landmarks.js');
 const {campusEntrances}=await import('../web/src/campus.js');
 const {ringOf}=await import('../web/src/geom.js');
 const {buildDecks,WALKWAY_ROUTE}=await import('../web/src/dalby.js');
+const {buildStudyRooms}=await import('../web/src/studyRooms.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const terrain=readFileSync(new URL('data/terrain.bin',page));
 const heights=new Int16Array(terrain.buffer,terrain.byteOffset,terrain.byteLength/2);
@@ -32,8 +33,11 @@ const text=new Set();
 const ctx=new Proxy({measureText:t=>({width:t.length*32}),fillText:t=>text.add(t)},{get:(o,k)=>o[k]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
 world.group.add(campusEntrances(world,data),buildDecks(world,data));
-world.group.updateMatrixWorld(true);
 delete globalThis.document;
+// The working lift doors and the north return of each lobby now
+// belong to the same floor meshes as the rooms beyond them.
+world.group.add(buildStudyRooms(world,data));
+world.group.updateMatrixWorld(true);
 const route=[[55,-60.49],...WALKWAY_ROUTE.slice(0,7)];
 const court=world.decks.find(d=>d.n==='Dalby Court').y,Y=court-.22;
 const at=(u,v=0)=>[43.5+(-165.55*u-18.95*v)/Math.hypot(165.55,18.95),-57.7+(18.95*u-165.55*v)/Math.hypot(165.55,18.95)];
