@@ -1004,6 +1004,14 @@ export function guideLanding(world, place) {
 const clamp = THREE.MathUtils.clamp;
 const get = id => document.getElementById(id);
 
+// Three.js fixes the vertical angle. At 390 × 844 the desktop lens
+// would show just 31° across, clipping both sides of a typical doorway.
+// Aim for 42° across a portrait walk, with a limit for very tall displays.
+export function walkingFov(aspect){
+  const halfWidth=Math.tan(21*Math.PI/180);
+  return Math.max(62,Math.min(81,360/Math.PI*Math.atan(halfWidth/aspect)));
+}
+
 // A preview camera leaves the player's multiplayer position, bike and race untouched.
 export class CampusGuide {
   constructor(world, canvas, events) {

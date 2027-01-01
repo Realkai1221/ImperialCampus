@@ -6,13 +6,17 @@
 
 Explore Imperial College London’s South Kensington campus on foot, by bike or from above. The model follows the street plan at roughly 1:1 scale. OpenStreetMap provides the footprints, roads and paths. Environment Agency LiDAR supplies the terrain, building heights, roof profiles and trees. Key façades were built by hand from photographs and street-level views.
 
-| [Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Huxley, Level 2](https://imperial-simulator.pages.dev/#huxley-walk) | [Huxley, Level 3](https://imperial-simulator.pages.dev/#concourse-walk) |
+| [Abdus Salam Library](https://imperial-simulator.pages.dev/#library-inside-walk) | [Sherfield · Great Hall](https://imperial-simulator.pages.dev/#great-hall-walk) | [Sherfield · Student Space](https://imperial-simulator.pages.dev/#student-space-walk) |
 | --- | --- | --- |
+| [![Orange booths, movable screens and group tables](docs/library-sherfield/library-group.jpg)](https://imperial-simulator.pages.dev/#library-group) | [![Stage curtains and timber ceiling in the former Great Hall](docs/library-sherfield/great-hall.jpg)](https://imperial-simulator.pages.dev/#great-hall) | [![Window booths along the Level 4 corridor](docs/library-sherfield/student-booths.jpg)](https://imperial-simulator.pages.dev/#student-booths) |
+| [Sherfield Walkway](https://imperial-simulator.pages.dev/#sherfield-walk) | [Huxley, Level 2](https://imperial-simulator.pages.dev/#huxley-walk) | [Huxley, Level 3](https://imperial-simulator.pages.dev/#concourse-walk) |
 | [![Union Shop and the open side of the Walkway](docs/walkway/sw-shop.jpg)](https://imperial-simulator.pages.dev/#walkway-gallery) | [![Looking down the centre steps in Clore](docs/huxley/clore.jpg)](https://imperial-simulator.pages.dev/#clore) | [![The seating in Room 386](docs/huxley/concourse.jpg)](https://imperial-simulator.pages.dev/#huxley-concourse) |
 | [Blackett foyer](https://imperial-simulator.pages.dev/#blackett-study-walk) | [Lecture Theatre 1](https://imperial-simulator.pages.dev/#blackett-lecture-walk) | [Huxley computing labs](https://imperial-simulator.pages.dev/#labs-walk) |
 | [![Looking down the granite steps at the Blackett memorial](docs/interiors/mem.jpg)](https://imperial-simulator.pages.dev/#blackett-steps) | [![Timber benches facing the boards and projection screen](docs/interiors/blackett-lt1.jpg)](https://imperial-simulator.pages.dev/#blackett-lt1) | [![Curved workstations inside Computing](docs/interiors/computing-ring.jpg)](https://imperial-simulator.pages.dev/#computing-ring) |
 | [Faculty Building](https://imperial-simulator.pages.dev/#faculty-walk) | [Gabor Hall](https://imperial-simulator.pages.dev/#gabor-walk) | [Eastside Restaurant and Bar](https://imperial-simulator.pages.dev/#restaurant-walk) |
 | [![The glass corner beside the Faculty doors](docs/faculty/doors-high.jpg)](https://imperial-simulator.pages.dev/#faculty-door) | [![The recessed entrance behind the steps](docs/princes/porch.jpg)](https://imperial-simulator.pages.dev/#gabor) | [![The bar with its evening lights on](docs/princes/bar-night.jpg)](https://imperial-simulator.pages.dev/#restaurant-bar) |
+
+[Open the Library and Sherfield floor guide without 3D](https://imperial-simulator.pages.dev/floors/) or [get the 13-page PDF](docs/library-sherfield/floors.pdf). Both include links to rooms and walks.
 
 Choose a name to start a walk or a picture to look around at that stop. The evening view at Eastside uses **21:50** in summer. Press **T** to set the time.
 
@@ -42,6 +46,25 @@ Choose a name to start a walk or a picture to look around at that stop. The even
 | [Beit Hall to the Union](https://imperial-simulator.pages.dev/#beit-walk) | 112 m | Prince Consort Road, the vaulted gateway, west residence steps and Beit Quad |
 | [Dangoor Plaza to Sherfield](https://imperial-simulator.pages.dev/#sherfield-entrance-walk) | 93 m | Queen’s Lawn terrace, library café, the covered turn and ground-floor foyer |
 | [Sherfield to Imperial College Road via the library](https://imperial-simulator.pages.dev/#library-walk) | 115 m | Library Café, the north doors, welcome desk, garden path and south wing |
+| [Library · Entrance to silent study](https://imperial-simulator.pages.dev/#library-inside-walk) | 85 m | Start in the glass entrance, pass the reader gates and Information Hub, then climb the main stair to the south windows. |
+| [Library · Wolfson Suite to Bloomberg](https://imperial-simulator.pages.dev/#library-wolfson-walk) | 65 m | Pass the lines of computers and turn into the Business and Finance Zone. |
+| [Library · Study rooms and books](https://imperial-simulator.pages.dev/#library-rooms-walk) | 62 m | Leave the teaching desks in 204, pass 2B and 2C and find the reading corner. |
+| [Library · Docks to physics](https://imperial-simulator.pages.dev/#library-physics-walk) | 83 m | Head back from the computer docks to the central stair, shelves and long tables. |
+| [Library · Group study to Wellbeing](https://imperial-simulator.pages.dev/#library-wellbeing-walk) | 99 m | Walk from 402 through the group pods, past the tea point and into the two quieter rooms. |
+| [Library · Reading room bridge](https://imperial-simulator.pages.dev/#library-bridge-walk) | 72 m | Climb from the south desks and cross the bridge between the shelves. |
+| [Library · Back stairs to music scores](https://imperial-simulator.pages.dev/#library-scores-walk) | 81 m | Leave the physics reading room and follow the rear stair to the glazed study bay. |
+| [Enterprise Lab · Wells Way to the Studio](https://imperial-simulator.pages.dev/#enterprise-walk) | 30 m | Enter separately from the lane, turn on the landing and walk through the shared workspace. |
+| [Sherfield · Queen’s Tower Rooms](https://imperial-simulator.pages.dev/#tower-rooms-walk) | 66 m | Enter from Ayrton Road and walk between tables set for a banquet facing the lawn. |
+| [Sherfield · West stair to h-bar](https://imperial-simulator.pages.dev/#sherfield-bar-walk) | 58 m | Descend past the platform landing, turn by Kokoro and walk round to the long bar. |
+| [Sherfield · South doors to the Great Hall](https://imperial-simulator.pages.dev/#great-hall-walk) | 95 m | Climb from the lawn and follow the centre aisle to the stage in the former hall. |
+| [Sherfield · Between the common rooms](https://imperial-simulator.pages.dev/#sherfield-dining-walk) | 75 m | Turn off the Walkway by the east lifts and cross the Senior Common Room to the Great Hall foyer. |
+| [Sherfield · Teaching rooms to 323](https://imperial-simulator.pages.dev/#sherfield-teaching-walk) | 84 m | Visit 309, cross the booths in 322W1 and take the side ramp to the back of 323. |
+| [Sherfield · Library teaching wing](https://imperial-simulator.pages.dev/#sherfield-link-walk) | 60 m | Take the passage by the west lifts and follow the angled wall into S303A. |
+| [Sherfield · Student Space](https://imperial-simulator.pages.dev/#student-space-walk) | 77 m | Follow the window desks past the PCs and lounge to the group rooms and booths. |
+| [Sherfield · Read and Pippard](https://imperial-simulator.pages.dev/#sherfield-theatres-walk) | 49 m | Climb the stepped aisle from the piano in Read and cross the landing to Pippard. |
+| [Sherfield · Careers and Student Hub](https://imperial-simulator.pages.dev/#sherfield-services-walk) | 35 m | Walk from Careers through the Student Support lobby to the public counters. |
+| [Blyth · Gallery and music rooms](https://imperial-simulator.pages.dev/#blyth-walk) | 67 m | Turn off the gallery for the grand piano in Practice Room 9 and the art studio. |
+| [SALC · Gallery to mezzanine](https://imperial-simulator.pages.dev/#salc-walk) | 74 m | Enter the seminar wing and climb the open stair to look back over the atrium. |
 | [Prince’s Gardens](https://imperial-simulator.pages.dev/#gardens-walk) | 488 m | Weeks Hall, Ethos, the north gate, the steps at Gabor Hall, the garden paths and Southside |
 | [Eastside](https://imperial-simulator.pages.dev/#eastside-walk) | 172 m | The corner by Essentials, Wilkinson Hall, Gabor’s stairs and ramp, the café terrace and the shared landing at Linstead |
 | [Gabor Hall and reception](https://imperial-simulator.pages.dev/#gabor-walk) | 37 m | The four steps, recessed door, two-height desk and return down the ramp beside the lightwell |
@@ -68,7 +91,9 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 [Compare both routes on the south side](docs/armstrong.md). At **40 m** on the Flowers walk, choose **Walk here** to take the stair on the left. The guided route passes underneath the landing.
 
-[Explore Blackett and the computing labs](docs/interiors.md). Press **M** or tap the minimap, choose **Floor plans** and pick a level. Select a room to visit it, or choose **Find room** to search 40 locations. Try **LT2**, **219B** or **311**. Both buildings have a Room 311.
+[Explore the Library and Sherfield floor by floor](docs/library-sherfield.md). Choose **Map** on a guided walk or press **M** to check your floor. Close the plan to return to the same point or select a room to look around. Choose **Walk here** for manual control. At a lift, press **E** or use the on-screen button to pick a level.
+
+[Explore Blackett and the computing labs](docs/interiors.md). The four buildings share **18 floor plans** and **212 searchable destinations**. Open the map and choose **Find room**. Try **219B**, **Blyth 9**, **S303A** or **311**. Results show the building and level, which helps when Blackett, Huxley and Sherfield share a room number.
 
 [Compare the north entrances, service courts and Western Gallery](docs/north.md). At **94 m** on the Blackett walk, look ahead to the open doorway. You enter Huxley at **98 m**. Try **Walk here** at the [Blackett lifts](https://imperial-simulator.pages.dev/#blackett-lifts). On Level 2, press **E** by the first lift for Level 3 or by the second for Level 1.
 
@@ -94,7 +119,7 @@ Pause or drag to look around, move the slider to revisit a section, or choose **
 
 ## Try the campus guide
 
-Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 408 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
+Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), look north from the [66 m gallery](https://imperial-simulator.pages.dev/#tower-gallery), or [fly over the campus](https://imperial-simulator.pages.dev/#flyover). Pick any of 600 stops, drag to look around, then select **Walk here** to start exploring in first person. **Play tour** advances every eight seconds. **Copy link** shares the selected stop and view mode.
 
 | [Main Entrance](https://imperial-simulator.pages.dev/#main-entrance) | [Royal School of Mines](https://imperial-simulator.pages.dev/#mines) | [Beit Quadrangle](https://imperial-simulator.pages.dev/#beit-quad) |
 | --- | --- | --- |
@@ -115,7 +140,7 @@ Start at [Queen’s Tower](https://imperial-simulator.pages.dev/#queens-tower), 
 - Explore the raised [Dalby Court](https://imperial-simulator.pages.dev/#dalby-court) and its walkways. Look for the scientific relief at [Blackett Laboratory](https://imperial-simulator.pages.dev/#blackett) and the stone arches along the [Dyson School](https://imperial-simulator.pages.dev/#dyson).
 - Cross to the [Royal Albert Hall](https://imperial-simulator.pages.dev/#albert-hall) and climb the South Steps to Door 12. Switch to [Aerial](https://imperial-simulator.pages.dev/#flyover/albert-hall) to see the ribs on the dome.
 
-The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. Most of the model covers the exterior of the campus. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. Blackett has three public levels in the model and connects to Huxley on Level 3. Huxley includes the computing labs, five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Other walks pass through the Forum, Bessemer, Mines, Gabor reception and Eastside Bar. Private floors and many other interiors are closed.
+The [reconstruction notes](docs/reconstruction.md) include the reference projects, photographic sources, dimensions, assumptions and checks for each area. The Library and Sherfield have separate public entrances, linked teaching wings and working lifts. The simulator shows the Great Hall, Read and Pippard before redevelopment. Some streets and less visible elevations use generated building styles. You can cross the Main Entrance foyer, pass through Beit and walk indoors between Sherfield, ACEX, Bone and Roderic Hill. Blackett has three public levels in the model and connects to Huxley on Level 3. Huxley includes the computing labs, five teaching rooms, the third floor concourse and the Maths Common Room. Four entrances on Imperial College Road lead into Fleming, Chemistry, Sir Ernst Chain and RCS1. Other walks pass through the Forum, Bessemer, Mines, Gabor reception and Eastside Bar. Private floors and many other interiors are closed.
 
 ## Free exploration
 
@@ -126,7 +151,7 @@ The [reconstruction notes](docs/reconstruction.md) include the reference project
 - Save a photo of the scene or share a guide link. On phones, use the touch controls and add the site to your home screen for full-screen play.
 - Choose High for shadows across the whole view, contact shading and live reflections on selected façades on supported displays. Medium keeps nearby shadows. Low reduces fine detail and switches off live shadows for phones.
 
-The site is about 3 MB and runs without a build step.
+The main game files total about 4.3 MB before compression. You can run the checked-in site locally without a build step.
 
 ## Play it on this Mac
 
@@ -164,6 +189,7 @@ Run `node --test tests/*.test.mjs` with Node 22.15 or later. The tests use the T
 
 The live site at [imperial-simulator.pages.dev](https://imperial-simulator.pages.dev) is a Cloudflare Pages project (`imperial-simulator`) connected to this repository. Every push to `main` publishes the prepared `web` folder. Cloudflare serves it as committed.
 
+- **After editing the Library or Sherfield**, run `node tools/floor_guide.mjs` to update the [single-page floor guide](docs/library-sherfield.md#checking-the-model). It works without WebGL or client-side scripts.
 - **Before a release**, run `python3 tools/stamp_versions.py`. When scripts change, this needs the esbuild command (tested with 0.28.2) on your PATH or its full path in `CAMPUS_ESBUILD`. Commit the generated `web/release/campus.js` and `web/index.html` alongside the edited files. The local server still runs the editable modules directly.
 - **Loading** uses one script download. The browser checks it against the page, retries a failed transfer once at a fresh address, then tries the individual modules if needed. The map and terrain each get a separate retry. A lost connection leaves your guide link intact.
 - **Pages settings:** these live in `wrangler.jsonc`. Keep its `compatibility_date` at a 2025 date. Newer dates currently make Cloudflare's final publish step fail with "Unknown internal error occurred".
@@ -221,6 +247,7 @@ The colours and window styles of individual buildings are in tables at the top o
 | World builder (Python) | `tools/fetch_osm.py`, `tools/build_world.py` |
 | LiDAR download and use | `tools/fetch_lidar.py`, `tools/lidar.py`, `tools/lidar_world.py`, `tools/requirements.txt` |
 | Local server without caching | `tools/serve.py` (used by `start.command`) |
+| Printable Library and Sherfield floor plans | `tools/floor_guide.mjs`, `tools/floor_guide.html`, `web/floors/index.html` |
 | Single script download, release checks and asset versions | `tools/stamp_versions.py`, `web/index.html` |
 | Cloudflare Pages settings | `wrangler.jsonc` |
 | Site icons and sharing address | `tools/make_icons.py`, `tools/set_site_url.py` |
@@ -232,11 +259,16 @@ The colours and window styles of individual buildings are in tables at the top o
 | Visible ground strips, seasonal trees and separate sun and mirror views | `web/src/visibility.js` |
 | Ground surfaces drawn in shaders (paving, asphalt, setts, gravel, grass) | `web/src/surfaces.js` |
 | Kerbs, steps, lawn edging, yellow lines, zebra crossings, Belisha beacons | `web/src/streets.js` |
-| Guide links, camera positions and 37 continuous walks | `web/src/guide.js`, `walk.js` |
+| Guide links, camera positions and 56 continuous walks | `web/src/guide.js`, `walk.js` |
 | Business School atrium, bridge, Forum, staircases, lifts and café | `web/src/forum.js` |
 | Reception, City & Guilds bridge, Skempton passage, Dangoor Plaza and the lawn terrace | `web/src/foyer.js`, `dalbyEast.js`, `lawnApproach.js`, `plaza.js` |
 | Queen’s Tower, Royal Albert Hall, Albert Memorial and Royal School of Mines | `web/src/landmarks.js`, `queenstower.js`, `albert.js`, `mines.js` |
 | Beit and Union, Exhibition Road, Library and Sherfield, Blackett and Dyson | `web/src/beit.js`, `exhibition.js`, `lawn.js`, `blackett.js`, `dyson.js` |
+| Library and Sherfield levels, connections, stairs, lifts and visibility | `web/src/studyPlan.js`, `studyFloors.js`, `studyLinks.js`, `studyStairs.js`, `studyLifts.js`, `studySight.js` |
+| Study furniture, materials, ceilings and lighting | `web/src/studySeats.js`, `studyKit.js`, `studyLight.js` |
+| Library study areas, Enterprise Lab, teaching rooms and Blyth | `web/src/libraryStudy.js`, `librarySilent.js`, `libraryUpper.js`, `libraryBasement.js`, `libraryNorth.js`, `blyth.js` |
+| Sherfield dining, theatres, Student Space and support desks | `web/src/sherfieldBar.js`, `sherfieldDining.js`, `greatHall.js`, `sherfieldTeaching.js`, `sherfieldStudents.js`, `upperWest.js` |
+| Library and Sherfield room locations, floor plans, references and walks | `web/src/studyIndex.js`, `studyMaps.js`, `studyWalks.js`, `libraryGuide.js`, `sherfieldGuide.js` |
 | Abdus Salam Library entrances, glass screen, study windows, paving and road elevation | `web/src/libraryEntrance.js`, `libraryScreen.js`, `libraryWings.js`, `libraryPaths.js`, `westRoad.js` |
 | Prince’s Gardens, residences, steps, gates and paths | `web/src/princesNorth.js`, `princesWest.js`, `princesEast.js`, `princesSouth.js`, `princesStreets.js`, `princesSquare.js`, `princesFurniture.js` |
 | Gabor reception, Eastside Restaurant and Bar | `web/src/eastsideRooms.js` |
@@ -278,7 +310,7 @@ To set up the Worker, create it in Cloudflare from this repository with the proj
 
 Cloudflare's free plan covers a small number of players. If many people play at once, the Workers Paid plan ($5 a month) lifts the limits.
 
-Three.js r180 is included in `web/vendor`, with its cascaded shadow maps add-on in `web/vendor/csm` (used on High). There's no build step: the browser loads the files as they are.
+Three.js r180 is included in `web/vendor`, with its cascaded shadow maps add-on in `web/vendor/csm` (used on High). The local preview loads these modules directly. The published site includes them in the release script.
 
 ## Not in this version yet
 
@@ -290,5 +322,5 @@ Three.js r180 is included in `web/vendor`, with its cascaded shadow maps add-on 
 - Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL). The generated `web/data/world.json` is derived from it, so it is shared under the ODbL too.
 - LiDAR © Environment Agency copyright and/or database right. All rights reserved. Used under the Open Government Licence v3.0. It shapes `web/data/world.json` and `web/data/terrain.bin`.
 - Weather from Open-Meteo.
-- The [reference log](docs/reconstruction.md) credits the photographs, architectural references and Street View observations behind the campus models. The game includes no photographic textures. The images above are rendered by the simulator.
+- The [reference log](docs/reconstruction.md) credits the photographs, architectural references and Street View observations behind the campus models. The [indoor reconstruction guide](docs/library-sherfield.md) links to the public diagrams, room photographs and panoramas used for comparison. The images above and the Queen’s Tower picture on classroom screens are simulator renders.
 - Three.js is MIT licensed (see `web/vendor/THREE-LICENSE.txt`).

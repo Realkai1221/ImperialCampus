@@ -29,7 +29,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="data-version" content="world=53fe60c0cc;terrain=c6dcc8070d">
-<link rel="stylesheet" href="style.css?v=3901a0aca1">
+<link rel="stylesheet" href="style.css?v=170ac85d64">
 <script type="importmap">
 {
   "imports": {
@@ -100,7 +100,7 @@
     "./src/glazing.js": "./src/glazing.js?v=dc2d5bed97",
     "./src/grating.js": "./src/grating.js?v=95fbf0e6d8",
     "./src/greatHall.js": "./src/greatHall.js?v=abeecdd5fe",
-    "./src/guide.js": "./src/guide.js?v=63a6fc3657",
+    "./src/guide.js": "./src/guide.js?v=8648845365",
     "./src/huxleyBoards.js": "./src/huxleyBoards.js?v=4f74989482",
     "./src/huxleyConcourse.js": "./src/huxleyConcourse.js?v=85349d6deb",
     "./src/huxleyDesks.js": "./src/huxleyDesks.js?v=3adc896259",
@@ -133,15 +133,15 @@
     "./src/libraryEntrance.js": "./src/libraryEntrance.js?v=925275e530",
     "./src/libraryGrid.js": "./src/libraryGrid.js?v=e175ac4dc4",
     "./src/libraryGroups.js": "./src/libraryGroups.js?v=613bdd651c",
-    "./src/libraryGuide.js": "./src/libraryGuide.js?v=f093e8d6c2",
+    "./src/libraryGuide.js": "./src/libraryGuide.js?v=587fa9fd7d",
     "./src/libraryNorth.js": "./src/libraryNorth.js?v=7cbf04bfd7",
     "./src/libraryPaths.js": "./src/libraryPaths.js?v=efa17af476",
     "./src/libraryScreen.js": "./src/libraryScreen.js?v=9bfa25fcd0",
-    "./src/librarySilent.js": "./src/librarySilent.js?v=eb78adc31a",
+    "./src/librarySilent.js": "./src/librarySilent.js?v=112fde73b8",
     "./src/libraryStudy.js": "./src/libraryStudy.js?v=3f02e3b760",
     "./src/libraryUpper.js": "./src/libraryUpper.js?v=685442078d",
     "./src/libraryWings.js": "./src/libraryWings.js?v=754f17baa6",
-    "./src/main.js": "./src/main.js?v=7bcd0d3ec5",
+    "./src/main.js": "./src/main.js?v=2b1c7badc0",
     "./src/mansion.js": "./src/mansion.js?v=b0c4d4583c",
     "./src/map.js": "./src/map.js?v=b6d086a6dd",
     "./src/mechanical.js": "./src/mechanical.js?v=5c27c7fcbb",
@@ -184,7 +184,7 @@
     "./src/sherfieldDining.js": "./src/sherfieldDining.js?v=078fa8df98",
     "./src/sherfieldEntrance.js": "./src/sherfieldEntrance.js?v=1070b05a83",
     "./src/sherfieldGuide.js": "./src/sherfieldGuide.js?v=e46ec4b207",
-    "./src/sherfieldLower.js": "./src/sherfieldLower.js?v=dad5646857",
+    "./src/sherfieldLower.js": "./src/sherfieldLower.js?v=2c7e72dc19",
     "./src/sherfieldStudents.js": "./src/sherfieldStudents.js?v=ce794f4df2",
     "./src/sherfieldTeaching.js": "./src/sherfieldTeaching.js?v=6dad59d255",
     "./src/shortRise.js": "./src/shortRise.js?v=e4814b7c19",
@@ -197,13 +197,13 @@
     "./src/studyLifts.js": "./src/studyLifts.js?v=aaa52dfa8e",
     "./src/studyLight.js": "./src/studyLight.js?v=07c9097823",
     "./src/studyLinks.js": "./src/studyLinks.js?v=d4a5e5ea0b",
-    "./src/studyMaps.js": "./src/studyMaps.js?v=035e8511d0",
+    "./src/studyMaps.js": "./src/studyMaps.js?v=57f13c6c7d",
     "./src/studyPlan.js": "./src/studyPlan.js?v=2b5bc3b711",
     "./src/studyRooms.js": "./src/studyRooms.js?v=8a7e2681e0",
     "./src/studySeats.js": "./src/studySeats.js?v=b9fefd9324",
     "./src/studySight.js": "./src/studySight.js?v=a843b47712",
     "./src/studyStairs.js": "./src/studyStairs.js?v=931c5b1f3b",
-    "./src/studyWalks.js": "./src/studyWalks.js?v=9f3b299d80",
+    "./src/studyWalks.js": "./src/studyWalks.js?v=802e214297",
     "./src/studyWalls.js": "./src/studyWalls.js?v=301aa836d1",
     "./src/surfaces.js": "./src/surfaces.js?v=a22f837ab0",
     "./src/terrainCuts.js": "./src/terrainCuts.js?v=028cb94e1d",
@@ -242,6 +242,8 @@
     <div id="title-online" class="title-online"></div>
     <p id="title-note" class="title-note" role="status"></p>
     <button type="button" class="pill" id="retry-load" hidden>Try again</button>
+    <a class="floor-guide" href="floors/">View Library and Sherfield plans without 3D</a>
+    <noscript><a class="floor-guide" href="floors/">View Library and Sherfield plans without 3D</a></noscript>
   </div>
   <div class="fact" id="fact"></div>
   <div class="corner-credit"><span>Student project</span> · <span>© OpenStreetMap contributors</span> · <span>LiDAR © Environment Agency</span></div>
@@ -449,6 +451,7 @@
     <div class="tab hidden" data-tab="about">
       <p>A walkable, stylised model of Imperial College London's South Kensington campus. Buildings, paths, parks and street furniture come from OpenStreetMap. Ground slopes, building heights, roof shapes and trees come from Environment Agency LiDAR scans. The guide has 600 stops and 56 walks. Press M or tap Map to explore the floor plans.</p>
       <p>The interiors draw on Imperial’s public building guides, photographs and room panoramas. Some layouts and furniture are estimates. The Great Hall, Read and Pippard show earlier layouts. For directions on campus, follow Imperial’s signs.</p>
+      <p><a class="floor-guide" href="floors/" target="_blank" rel="noopener">Library and Sherfield floor guide ↗</a></p>
       <p>Online, other players appear as "Student" and a number. Only where you are, how you move and your outfit are shared. There is no chat.</p>
       <p>Map data © OpenStreetMap contributors, available under the Open Database Licence. LiDAR © Environment Agency copyright and/or database right, under the Open Government Licence. Weather from Open-Meteo.</p>
     </div>
@@ -490,7 +493,7 @@
   </div>
 </div>
 
-<script id="module-recovery" data-src="release/campus.js?v=6ffea3d296" data-integrity="sha384-T0wJS3VuLj/uGdT1avl4vJVUAkGwI0kheOyOZgBj4fdCmrbYBXIkooHmjfbaSrL+" data-entry="src/main.js?v=7bcd0d3ec5">
+<script id="module-recovery" data-src="release/campus.js?v=fc9bd7f8f2" data-integrity="sha384-LLABFWx+Pb0jeBeppZckH8bDi8d4hZBBpJz4V/UTqqs1rSU7KNaPNjyJYDu42TW5" data-entry="src/main.js?v=2b1c7badc0">
 // Keep the launcher in the page so that it still works if a download fails.
 // On the development server edits to individual files are visible immediately.
 {

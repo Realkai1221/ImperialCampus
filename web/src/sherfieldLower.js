@@ -256,6 +256,7 @@ export function westFoyer(f){
   }
   for(let j=0;j<2;j++)vending(f,132.711+j*1.071,-20.862,j);
   sign('West lifts    ↑',119.146,y+2.973,-13.683,2.112,.304,pi);
+  sign('Queen’s Lawn    ↑',119.146,y+2.973,-13.647,2.112,.304);
   sign('←    h-bar   /   Level 0',127.36,y+3.027,-16.652,2.862,.297,pi);
   sign('West entrance    ·    Level 1',124.287,y+2.566,-5.64,2.95,.309,pi);
   f.label(111.102,131.408,-21.35,-5.159,'Sherfield · West foyer');

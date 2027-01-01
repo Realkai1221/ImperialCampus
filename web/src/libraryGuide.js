@@ -78,7 +78,7 @@ export function libraryGuide(level){
       'Find this room along the short glazed frontage beside the rear aisle. Its position within the cluster is approximate.','library',
       [l,r,-44.95,-39.76],n,'group study');
   }
-  two('library-books','Books and reading corner',[-11.766,-48.997,-16.934,-49.131,-.093],
+  two('library-books','Books and reading corner',[-11.766,-48.997,-16.934,-49.515,-.171],
     'Turn back towards the shelves for mathematics and the early science classes. The reading corner is beside the west windows.','library',
     [-18.396,-10.761,-51.989,-46.25],'Books','mathematics astronomy shelves');
   three('library-physics','Physics shelves',[-15.466,-30.188,-32.4,-49.501,-.051],
@@ -117,7 +117,7 @@ export function libraryGuide(level){
   four('library-wellbeing','Wellbeing Room',[-15.511,-10.943,-14.087,-7.075,-.129],
     'The low sofas, games cupboard and book display surround the window side of the room. Go through the second door for the quieter space.','wellbeing',
     [-18.554,-12.442,-14.971,-4.935],'Wellbeing','games rest sofa wellbeing room','study',3);
-  four('library-contemplation','Contemplation Room',[-10.891,-10.941,-6.611,-7.397,-.163],
+  four('library-contemplation','Contemplation Room',[-10.891,-10.941,-7.421,-8.217,-.534],
     'Inside the Wellbeing Room, the inner doorway leads past the shoe cubbies to a space with window shades and mats.','library',
     [-12.439,-4.52,-14.976,-4.937],'Quiet','prayer wellbeing');
   four('library-chemistry','Chemistry and geology',[-19.294,-30.266,-23.335,-39.973,-.101],
@@ -158,7 +158,7 @@ export function libraryGuide(level){
   five('library-tables','Reading tables',[-34.87,-30.226,-35.473,-43.156,-.091],
     'Two long runs of tables follow the south windows. The inner aisle runs back to the stair and lift lobby.','library',
     [-38.377,-32.126,-49.713,-7.428],'Reading tables','whispering window seats desks','study',3);
-  five('library-scores','Music scores',[-6.831,-45.638,-9.069,-49.546,-.186],
+  five('library-scores','Music scores',[-6.831,-45.638,-5.24,-48.626,-.211],
     'The display shelves hold music scores. Look for the task lights and reading places beside them.','library',
     [-10.988,-4.504,-51.933,-45.047],'Scores','music books shelves');
   five('library-bay','Glazed study bay',[-10.591,-41.484,-6.218,-39.253,-.173],

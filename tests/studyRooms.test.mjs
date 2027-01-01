@@ -1,6 +1,7 @@
 // Run against the full campus to catch overlap with the existing façade,
 // the older ground-floor foyers, the Walkway and outdoor collision data.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {THREE,world,player,stand,at,places,guideLanding,walkPoints} from './campusFixture.mjs';
 
@@ -22,6 +23,26 @@ function settle(where){
   assert.ok(player.onGround,where+' in air');
   near(player.pos.distanceTo(before),0,where+' moved');
 }
+
+test('the single-page floor guide includes every room and walk without loading other files',async()=>{
+  const {makeFloorGuide}=await import('../tools/floor_guide.mjs');
+  const html=readFileSync(new URL('../web/floors/index.html',import.meta.url),'utf8');
+  assert.ok(html===await makeFloorGuide(world,places),'Update the floor guide with node tools/floor_guide.mjs');
+  assert.doesNotMatch(html,/<script|<img|<iframe|<link rel="stylesheet"|@import|url\(/i);
+  const floors=[...html.matchAll(/<section id="([^"]+)"(.*?)<\/section>/gs)];
+  assert.equal(floors.length,13);
+  const links=text=>[...text.matchAll(/href="\.\.\/#([^"]+)"/g)].map(m=>m[1]).sort();
+  const routes=[];
+  for(const [,key,body]of floors){
+    const [diagram,list]=body.split('</svg>');
+    const [group,level]=key.split('-');
+    const rooms=studyZones[group==='library'?'Library':'Sherfield'][level].map(z=>z.id).sort();
+    assert.deepEqual(links(diagram),rooms,key+' labels');
+    assert.deepEqual(links(list).filter(id=>!id.endsWith('-walk')),rooms,key+' list');
+    routes.push(...links(list).filter(id=>id.endsWith('-walk')));
+  }
+  assert.deepEqual(routes.sort(),studyRoutes.map(([id])=>id).sort());
+});
 
 test('library and Sherfield resolve all destinations on the selected floor, including Level 0',()=>{
   const rooms=findRooms('');

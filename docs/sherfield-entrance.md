@@ -20,7 +20,7 @@ The [second view along the café](https://www.google.com/maps/@?api=1&map_action
 
 - [AccessAble’s Sherfield guide](https://www.accessable.co.uk/imperial-college-london/south-kensington-campus/access-guides/sherfield-building) identifies the two approaches from the lawn, level access to the first numbered storey and automatic double doors. The outer leaves are modelled in an open position.
 - [Imperial’s self-guided tour, stops 11 and 12](https://www.imperial.ac.uk/media/imperial-college/administration-and-support-services/campus-services/public/23-03-self-guided-walking-tour_flat_Digital.pdf#page=2) places the Queen’s Tower Rooms on the right after entering. [Imperial Venues](https://www.imperialvenues.co.uk/events/central-london/sherfield/foyer-and-concourse/) describes the connection to the Great Hall, lifts and stairs.
-- The porch is approximately 6.4 m square with a 3 m soffit. Door widths, cladding joints, lighting and the first few metres of the foyer are visual estimates. The signs, floor finish and reflections are generated locally. The playable area ends at the inner doors. The rooms, lifts and interior route between floors are outside this model.
+- The porch is approximately 6.4 m square with a 3 m soffit. Door widths, cladding joints, lighting and the first few metres of the foyer are visual estimates. The signs, floor finish and reflections are generated locally. Beyond the inner doors you can take the stairs to the Walkway or explore the [Tower Rooms, west lifts and upper floors](library-sherfield.md).
 
 ## Verification
 

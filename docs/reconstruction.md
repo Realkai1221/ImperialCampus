@@ -1,5 +1,7 @@
 # South Kensington reconstruction notes
 
+[The Abdus Salam Library and Sherfield](library-sherfield.md) includes 19 walks, public plans, room photographs and a floor-by-floor guide to the study areas, theatres and connecting galleries.
+
 [Blackett Levels 1–3 and Huxley Computing](interiors.md) covers the entrance stairs, teaching spaces, lab layouts, room search, comparison photos and the estimated parts of each floor plan.
 
 [Follow the link between Bessemer and Mines](mines-link.md). Walk beneath the central clock or take the four flights above it for the first-floor corridor.

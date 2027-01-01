@@ -15,8 +15,8 @@ Approach from Sherfield along the café windows. Enter under the blue sign on th
 
 ## Geometry and limits
 
-The two short path stubs in the repository’s OpenStreetMap data meet the façade near (−67.8, −1.9) and (−66.5, 6.8) m east and south of Queen’s Tower. [The entrance model](../web/src/libraryEntrance.js) aligns the opposing doors through these approaches, centred on (−67.71, −2.06) and (−66.67, 6.29). The west opening leads into a short model of the welcome area. The upper collision outline remains in place over the lobby.
+The two short path stubs in the repository’s OpenStreetMap data meet the façade near (−67.8, −1.9) and (−66.5, 6.8) m east and south of Queen’s Tower. [The entrance model](../web/src/libraryEntrance.js) aligns the opposing doors through these approaches, centred on (−67.71, −2.06) and (−66.67, 6.29). The west opening leads towards the café, the platform lift and the six steps up to the welcome area.
 
-The glass is transparent and reflects the changing sky, with two rows of visibility dots. The blue signs, notices, direction plates, paving and furniture are made locally. The clear opening at the main entrance is also used on the south return. The leaves stay open so the walk works in both directions. The welcome counter and inner reader gates mark the end of the playable interior. The route is a simulation and does not establish access arrangements at the real library.
+The glass is transparent and reflects the changing sky, with two rows of visibility dots. The blue signs, notices, direction plates, paving and furniture are made locally. The clear opening at the main entrance is also used on the south return. The leaves stay open so the walk works in both directions. Pass the welcome counter and reader gates to reach the [Information Hub, study areas and stairs](library-sherfield.md). The route is a simulation and does not establish access arrangements at the real library.
 
 Run `node --test tests/libraryEntrance.test.mjs tests/lawn.test.mjs` to check the route, thresholds, side glass, turn to the welcome area, rain shelter, first-floor boundary and the neighbouring Sherfield entrance.

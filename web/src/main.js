@@ -1,6 +1,6 @@
 // Imperial Simulator: boot, game states, HUD and the main loop.
 import * as THREE from 'three';
-import { CampusGuide, places, readView, landing, guideLanding } from './guide.js';
+import { CampusGuide, places, readView, landing, guideLanding, walkingFov } from './guide.js';
 import { campusRenderer } from './photography.js';
 import { campusVisibility,prepareInteriors } from './visibility.js';
 import { World } from './world.js';
@@ -109,8 +109,7 @@ async function loadTerrain(data) {
 async function main() {
   const canvas = $('game');
   if (!document.createElement('canvas').getContext('webgl2')) {
-    note('This browser has no WebGL 2, which the game needs.');
-    return;
+    throw Error('This browser has no WebGL 2, which the 3D view needs.');
   }
   if (!['high', 'medium', 'low'].includes(settings.quality)) settings.quality = 'high';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.quality !== 'low', powerPreference: 'high-performance' });
@@ -122,9 +121,11 @@ async function main() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.3, 3000);
+  let eyeFov=walkingFov(camera.aspect);
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
+    eyeFov=walkingFov(camera.aspect);
     camera.updateProjectionMatrix();
     if (env) env.resize();
   });
@@ -669,6 +670,18 @@ async function main() {
       input.takeWheel();
     }
 
+    // Keep the same lens on handover from a guided walk to first person.
+    // Overlays retain the framing behind them, including the map preview.
+    const mode=state==='time'?timeReturn:state;
+    if(mode==='guide'||mode==='play'||mode==='title'||mode==='avatar'){
+      const onFoot=mode==='guide'?!guide.aerial:mode==='play'&&rig.first;
+      const fov=onFoot?eyeFov:62;
+      if(camera.fov!==fov){
+        camera.fov=fov;
+        camera.updateProjectionMatrix();
+        env.resize();
+      }
+    }
     world.updateEntrance?.(focus, dt, false);
     env.update(dt, focus, camera);
     if (env.rainMesh.visible && world.sheltered(camera.position)) env.rainMesh.visible = false;

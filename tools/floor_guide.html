@@ -1,0 +1,150 @@
+<!doctype html>
+<!-- Generated with node tools/floor_guide.mjs from the simulator's floor geometry. -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102f45">
+<link rel="icon" href="data:,">
+<title>Library and Sherfield floor guide · Imperial Simulator</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102f45;--teal:#016666;--muted:#465f70;--paper:#f6f7f4;--edge:#cfdbdb;--page:min(1120px,90vw)}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+a{color:var(--teal);text-underline-offset:.21em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,.diagram:focus-visible{outline:3px solid #ce8a24;outline-offset:3px;border-radius:3px}
+h1,h2,p,ul,figure{margin:0}
+h1,h2{font:normal clamp(34px,4vw,56px)/1.06 Georgia,serif;letter-spacing:-.036em;text-wrap:balance}
+h1{font-size:clamp(43px,6vw,78px);margin:22px 0 14px;color:white}
+h3,.heading p,.brand{font-weight:700;letter-spacing:.105em;text-transform:uppercase;font-size:12px;color:var(--teal)}
+h3{margin:0 0 10px}
+header,footer{background:var(--ink);color:#e3eeef;padding:34px 0 36px}
+.wrap,main,nav{width:var(--page);margin:auto}
+header a,footer a{color:#abedde}
+.brand,.heading,nav,nav div,figcaption{display:flex;align-items:center;justify-content:space-between}
+.brand{color:#abedde;gap:16px}
+.brand a,.heading a{font-size:14px;letter-spacing:0;text-transform:none;font-weight:550}
+header .intro{max-width:740px;font-size:clamp(15px,1.5vw,18px)}
+.directory{background:white;box-shadow:0 1px var(--edge);position:sticky;top:0;z-index:3}
+nav{padding:14px 0;gap:9px}
+nav div{gap:7px}
+nav strong{margin-right:7px}
+nav a{color:var(--ink);display:grid;place-items:center;text-decoration:none;width:39px;height:39px;border:1px solid var(--edge);border-radius:50%;font-size:15px;font-weight:600}
+nav a:hover,nav a:focus-visible{color:white;background:var(--teal)}
+section{padding:48px 0;border-bottom:1px solid #b5c7c8;scroll-margin-top:66px}
+section:last-child{border:none}
+.heading{margin:0 0 9px;gap:5px}
+.heading a{white-space:nowrap}
+h2{font-size:clamp(30px,3.7vw,46px)}
+.caption{margin:12px 0 24px;font-size:17px;max-width:780px;color:var(--muted)}
+.content{display:grid;grid-template-columns:minmax(0,1fr);gap:21px}
+.library .content{grid-template-columns:1.12fr 1fr;gap:clamp(28px,4vw,60px)}
+figure{align-self:start;background:white;border:1px solid var(--edge);border-radius:12px;overflow:hidden;min-width:0}
+.diagram{padding:14px 16px 6px;overflow:auto}
+svg{font-family:Arial,sans-serif;display:block;width:100%;height:auto}
+svg a:hover rect{fill:#944f13}
+svg a:hover text{fill:white}
+.sherfield svg{min-width:875px}
+#library-6 svg{max-height:390px}
+figcaption{gap:9px 18px;justify-content:flex-start;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:12px 20px 16px}
+.key,.north{display:flex;gap:6px;align-items:center}
+.key:before{content:"";background:#c9e4ec;width:12px;height:12px;border:1px solid #85a5b6}
+.key.class:before{background:#bcd8ed}
+.key.lift:before{background:#59aeaa}
+.key.stair:before{background:#f4d7a1;border-color:#bd935b}
+.north{margin-left:auto}
+.north:before{content:"↑";transform:rotate(var(--north));font-size:20px;font-weight:bold;color:var(--ink)}
+.index{align-self:start}
+.walks{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:24px}
+.walks a{background:var(--ink);color:white;text-decoration:none;padding:10px 15px;border-radius:6px;font-weight:550;font-size:15px}
+.walks a:after{content:" →";color:#adf1e2}
+.walks a:hover{background:var(--teal)}
+ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;padding:0;gap:0 20px}
+.library ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+li{border-bottom:1px solid var(--edge);font-size:15px;line-height:1.27}
+li a{display:flex;align-items:center;min-height:44px;padding:9px 0;text-decoration:none}
+li a:hover{text-decoration:underline}
+footer{font-size:15px}
+footer p{max-width:840px;margin:0 0 10px}
+footer small{color:#c9dbde}
+@media(max-width:940px){
+  nav div{gap:4px}nav a{width:33px;height:33px}
+  ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .library .content{grid-template-columns:1fr 1fr;gap:20px}
+  .library ul{grid-template-columns:1fr}
+  figcaption{font-size:12px;gap:6px 12px}
+  .sherfield figure:after{content:"Scroll the plan sideways to see the other end.";display:block;font-size:13px;color:var(--muted);padding:0 14px 14px}
+}
+@media(max-width:780px){
+  .library .content{grid-template-columns:minmax(0,1fr)}
+  .library ul,ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  header{padding:24px 0 28px}
+  .brand{font-size:11px}.brand a{font-size:13px}
+  .directory{position:relative}
+  nav{display:grid;padding:17px 0;gap:12px}
+  nav div{display:grid;grid-template-columns:minmax(64px,1fr) repeat(7,1fr);gap:4px}
+  nav strong{font-size:14px;margin:0}
+  nav a{width:min(9vw,42px);height:min(9vw,42px)}
+  section{scroll-margin-top:0;padding:32px 0}
+  .caption{font-size:16px;margin-bottom:18px}
+  .diagram{padding:7px 8px 0}
+  figcaption{padding:10px 12px 12px;font-size:11px;gap:8px}
+  .key{gap:4px}.key:before{width:9px;height:9px}
+  .heading p{font-size:11px}
+}
+@media(max-width:370px){nav a{height:8.4vw;width:8.4vw}.brand{font-size:10px;letter-spacing:.06em}li{font-size:14px}}
+@media print{
+  @page{size:A4;margin:12mm}
+  @page long{size:A4 landscape;margin:12mm}
+  :root{--page:100%}
+  body{background:#fff;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  header,.directory,footer,.heading a,.index h3,.sherfield figure:after{display:none}
+  .walks{gap:4mm;margin-bottom:3mm}
+  .walks a{background:transparent;color:var(--teal);text-decoration:underline;font-size:10pt;padding:0}
+  .walks a:after{display:none}
+  h2{font-size:24pt}
+  section{break-before:page;padding:0;border:none;break-inside:avoid}
+  section:first-child{break-before:auto}
+  section:after{content:"Imperial Simulator  /  Approximate model layout. Follow campus signage in the real buildings.";display:block;color:var(--muted);font-size:9pt;margin-top:16pt}
+  .caption{font-size:11pt}
+  .library .content{grid-template-columns:minmax(0,1fr)}
+  .library ul,ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .library svg{max-height:135mm}
+  #library-5 svg{max-height:111mm}
+  .sherfield{page:long}
+  .sherfield h2{font-size:23pt}
+  .sherfield .caption{max-width:none;margin-bottom:10px}
+  .sherfield .diagram{padding:5px 9px 0}
+  .sherfield svg{min-width:0}
+  .sherfield figcaption{padding:0 14px 7px}
+  .sherfield ul{grid-template-columns:repeat(5,minmax(0,1fr))}
+  li{font-size:9pt}li a{min-height:18pt;padding:4pt 0}
+}
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="wrap">
+    <div class="brand">Imperial Simulator <a href="../">Open the simulator →</a></div>
+    <h1>Library &amp; Sherfield</h1>
+    <p class="intro">Choose a floor to see its layout. Select a room or walk to open it in 3D. The plans show the simulator, including some estimated and historical areas. On campus, follow Imperial’s signs.</p>
+  </div>
+</header>
+<div class="directory">
+<nav aria-label="Choose a floor">
+<!-- navigation -->
+</nav>
+</div>
+<main>
+<!-- floors -->
+</main>
+<footer>
+  <div class="wrap">
+    <p>These diagrams use the same room outlines as the game. You can read or print them without starting the 3D scene. The mezzanine is marked M.</p>
+    <p><a href="https://github.com/Realkai1221/ImperialCampus/blob/main/docs/library-sherfield.md">Compare the model with public sources</a> · <a href="https://www.imperial.ac.uk/safety/safety-by-topic/fire-safety/geeps/">Imperial’s published diagrams</a> · <a href="#top">All floors ↑</a></p>
+    <small>Student project · Map data © OpenStreetMap contributors · LiDAR © Environment Agency</small>
+  </div>
+</footer>
+</body>
+</html>

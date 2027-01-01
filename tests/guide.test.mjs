@@ -12,6 +12,16 @@ const {
 }=await import('../web/src/walk.js');
 const {lectureRoute,studyRoute,theatresRoute,roomsRoute,labsRoute,teachingRoute,westRoute,northLevel}=await import('../web/src/northWalks.js');
 const {studyRoutes,studyStop}=await import('../web/src/studyIndex.js');
+const {walkingFov}=await import('../web/src/guide.js');
+
+test('portrait walking views keep the doorway in frame without changing the desktop lens',()=>{
+  for(const aspect of [16/9,4/3,1,.75])assert.equal(walkingFov(aspect),62);
+  for(const aspect of [390/844,414/896,1/2]){
+    const across=360/Math.PI*Math.atan(aspect*Math.tan(walkingFov(aspect)*Math.PI/360));
+    assert.ok(Math.abs(across-42)<.01);
+  }
+  assert.equal(walkingFov(1/3),81);
+});
 
 test('every guide location has unique street and aerial links',()=>{
   assert.equal(new Set(places.map(p=>p.id)).size, places.length);

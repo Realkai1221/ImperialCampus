@@ -88,7 +88,7 @@ walk('library-physics-walk','Library · From the docks to physics','Abdus Salam 
   l(-19.76,-47.15,-16.21,-50.57,-.052,'library-reading'),
   l(-19.76,-49.112,-10.076,-47.511,-.111),
   l(-14.41,-49.112,-15.301,-44.742,-.133),
-  l(-12.47,-49.112,-20.836,-48.384,-.104)
+  l(-12.47,-49.112,-17.694,-42.27,-.177)
 ]);
 
 walk('library-wellbeing-walk','Library · Group study to Wellbeing','Abdus Salam Library · Level 4',
@@ -112,8 +112,8 @@ walk('library-wellbeing-walk','Library · Group study to Wellbeing','Abdus Salam
   l(-19.29,-14.78,-18.427,-10.47,-.047),
   l(-19.29,-10.94,-14.23,-10.25,-.12,'library-wellbeing'),
   l(-15.5,-10.94,-13.76,-8.18,-.136),
-  l(-12.32,-10.94,-7.769,-10.828,-.118,'library-contemplation'),
-  l(-8.68,-10.94,-7.126,-7.924,-.19)
+  l(-12.32,-10.94,-8.532,-8.708,-.294,'library-contemplation'),
+  l(-8.68,-10.94,-8.374,-8.117,-.631)
 ]);
 
 walk('library-bridge-walk','Library · Reading room bridge','Abdus Salam Library · Levels 4 and 5',
@@ -149,14 +149,14 @@ walk('enterprise-walk','Enterprise Lab · Wells Way to the Studio','Wells Way �
   l(8.606,-34.64,8.451,-30.07,-.051),
   l(8.606,-31.029,10.544,-29.659,-.109,'elab-studio'),
   l(8.606,-29.52,13.027,-30.077,-.132),
-  l(10.254,-29.52,14.87,-32.561,-.12)
+  l(10.254,-29.52,14.87,-31.108,-.155)
 ]);
 
 function foyer(fromLawn=true){
   const arrival=fromLawn?
-    [s(120.19,-20.9,116.898,-14.153,-.063,'sherfield-west',1.21),
-     s(120.2,-17.2,117.047,-14.166,.012,'sherfield-west')]:
-    [s(119.93,-3.711,119.93,-13.1,-.047,'sherfield-ayrton'),
+    [s(120.19,-20.9,120.013,-14.153,-.047,'sherfield-west',1.21),
+     s(120.2,-17.2,117.837,-14.166,.012,'sherfield-west')]:
+    [s(119.93,-3.711,119.93,-13.1,-.16,'sherfield-ayrton'),
      s(119.93,-10.21,119.43,-15.768,-.067)];
   return [...arrival,s(120.2,-15.42,114.63,-15.18,-.026)];
 }
@@ -171,7 +171,7 @@ walk('tower-rooms-walk','Sherfield · Queen’s Tower Rooms','Sherfield · Level
   s(81.7,-15.42,77.94,-18.353,-.101),
   s(74.2,-15.42,67.93,-14.137,-.045,'rasoi'),
   s(68.714,-15.42,66.378,-12.65,-.065),
-  s(68.714,-12.684,65.871,-11.625,-.166)
+  s(68.714,-12.684,65.393,-12.677,-.075)
 ]);
 
 walk('great-hall-walk','Sherfield · South doors to the Great Hall','Sherfield · Levels 1 and 2',
@@ -202,7 +202,7 @@ walk('great-hall-walk','Sherfield · South doors to the Great Hall','Sherfield �
 
 walk('sherfield-bar-walk','Sherfield · West stair to h-bar','Sherfield · Levels 1 and 0',
   'From the west lifts, descend past the platform landing. Walk beside the booths to Kokoro, then around the corner to the bar.',[
-  s(122.91,-8.21,126.008,-7.34,-.081,'sherfield-west-lift-1'),
+  s(122.91,-8.21,132.008,-9.762,-.081,'sherfield-west-lift-1'),
   s(125.86,-8.34,125.94,-14.03,-.235),
   s(125.86,-12.16,126.05,-15.607,-.17),
   s(125.86,-14.55,127.941,-14.811,-.066),
@@ -222,7 +222,7 @@ walk('sherfield-bar-walk','Sherfield · West stair to h-bar','Sherfield · Level
 
 walk('sherfield-teaching-walk','Sherfield · Teaching rooms to 323','Sherfield · Level 3',
   'Step inside 309, cross through the booths at 322W1 and turn along the breakout tables. Enter 323 and follow the ramp to the last row.',[
-  s(109.25,-7.2,109.327,-3.427,-.136,'sherfield-303'),
+  s(109.25,-7.2,107.929,-4.414,-.181,'sherfield-303'),
   s(106.24,-7.2,100.51,-4.738,-.083),
   s(101.015,-7.2,98.12,-3.915,-.077),
   s(96.263,-7.2,91.753,-5.692,-.061),
@@ -252,7 +252,7 @@ walk('sherfield-teaching-walk','Sherfield · Teaching rooms to 323','Sherfield �
 
 function westLift(level){
   return [
-    s(122.91,-9.734,123.24,-6.563,-.034,'sherfield-west-lift-'+level),
+    s(122.91,-9.734,level===4?124.437:125.273,-5.634,-.065,'sherfield-west-lift-'+level),
     s(122.91,-7.17,130.56,-7.13,-.05),
     s(127.764,-7.17,130.985,-8.43,-.065),
     s(130.262,-7.17,130.237,-16.7,-.036)
@@ -277,7 +277,7 @@ walk('sherfield-link-walk','Sherfield · Library teaching wing','Sherfield → A
 
 walk('student-space-walk','Sherfield · Inside Student Space','Sherfield · Level 4',
   'Leave the west lifts and follow the run of window seats. Turn past the workstations for the tea point, group rooms and booths.',[
-  s(122.91,-9.801,122.14,-5.919,-.053,'sherfield-west-lift-4'),
+  s(122.91,-9.801,118.995,-5.602,-.081,'sherfield-west-lift-4'),
   s(122.91,-7.2,116.973,-5.006,-.081),
   s(116.98,-7.2,110.98,-6.342,-.03),
   s(109.32,-7.2,102.82,-4.522,-.057,'student-windows'),
@@ -363,7 +363,7 @@ walk('salc-walk','SALC · Gallery to mezzanine','Blyth Gallery → SALC · Level
 
 walk('library-rooms-walk','Library · Study rooms and books','Abdus Salam Library · Level 2',
   'Start at the computer desks in 204. Walk round the stair to the west end of the floor. Pass the glass doors to 2B and 2C and finish beside the books.',[
-  l(-5.49,-10.75,-6.09,-14.659,-.122,'library-204'),
+  l(-5.49,-10.75,-12.248,-12.258,-.173,'library-204'),
   l(-5.49,-14.977,-6.4,-16.6,-.047),
   l(-6.16,-14.977,-6.47,-17.82,-.068),
   l(-6.16,-16.87,-11.542,-17.261,-.057),
@@ -378,12 +378,12 @@ walk('library-rooms-walk','Library · Study rooms and books','Abdus Salam Librar
   l(-11.763,-39.1,-11.633,-45.33,-.109),
   l(-11.763,-45.371,-13.99,-49.329,-.123,'library-books'),
   l(-11.763,-49.375,-15.12,-49.218,-.092),
-  l(-13.181,-49.375,-16.94,-48.311,-.113)
+  l(-13.181,-49.375,-17.779,-49.31,-.162)
 ]);
 
 walk('library-scores-walk','Library · Back stairs to music scores','Abdus Salam Library · Levels 3 to 5',
   'Walk from the physics reading room to the enclosed stair. Climb two floors and pass the glazed study bay to reach the music shelves.',[
-  l(-14.27,-49.112,-20.836,-48.384,-.104,'library-reading'),
+  l(-14.27,-49.112,-18.875,-40.716,-.166,'library-reading'),
   l(-19.76,-49.112,-19.61,-39.2,-.065),
   l(-19.76,-42.683,-22.807,-38.483,-.086,'library-physics'),
   l(-19.76,-39.1,-26.464,-39.278,-.063),
@@ -405,8 +405,8 @@ walk('library-scores-walk','Library · Back stairs to music scores','Abdus Salam
   l(-19.29,-40.68,-16.443,-41.972,-.079,'library-bay'),
   l(-19.29,-45.63,-11.674,-45.867,-.062),
   l(-13.263,-45.63,-8.728,-46.531,-.117,'library-scores'),
-  l(-6.83,-45.63,-6.528,-50.299,-.117),
-  l(-6.83,-48.44,-9.39,-50.875,-.196)
+  l(-6.83,-45.63,-5.456,-48.712,-.16),
+  l(-6.83,-48.44,-5.254,-48.436,-.182)
 ]);
 
 walk('sherfield-services-walk','Sherfield · Careers and Student Hub','Sherfield · Level 5',
@@ -422,12 +422,12 @@ walk('sherfield-services-walk','Sherfield · Careers and Student Hub','Sherfield
   s(111.593,-17.4,108.417,-18.983,-.102),
   s(109.7,-17.4,102.74,-20.74,-.033,'student-hub'),
   s(102.739,-17.4,102.615,-20.72,-.121),
-  s(102.739,-19.294,102.85,-21.711,-.192)
+  s(102.739,-19.294,98.598,-20.947,-.187)
 ]);
 
 walk('sherfield-dining-walk','Sherfield · Between the common rooms','Sherfield · Level 2',
   'Use the internal doors beside the east lifts. Cross the Senior Common Room and leave by the other end for the Great Hall foyer.',[
-  s(42.71,-9.528,45.97,-10.633,-.094,'sherfield-junior'),
+  s(42.71,-9.528,49.35,-9.545,-.075,'sherfield-junior'),
   s(43.62,-9.528,49.45,-9.59,-.059),
   s(48.874,-9.528,51.279,-8.661,-.042,'sherfield-east-lift-2'),
   s(50.377,-8.15,57.098,-8.192,-.06),

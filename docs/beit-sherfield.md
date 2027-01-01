@@ -33,7 +33,7 @@ The paths, vault and steps are walkable. The residence and Union interiors are o
 
 - **0–36 m**. From [Queen’s Lawn](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4982451,-0.1773393&heading=338&pitch=9) find the long horizontal façade. Follow [the terrace west](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4984907,-0.1772402&heading=276&pitch=6) towards the library. The 2016 imagery predates parts of today’s plaza. The model keeps the newer stepped terrace and diagonal lawn path.
 - **62–74 m**. Compare the [library corner](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.4984296,-0.1776087&heading=276&pitch=6&fov=75) with the [view straight at the sign](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.498475,-0.1775672&heading=276&pitch=6&fov=75). The sign faces east. Walking underneath takes you to a recess with glazing at the back. Its position follows the building lines and the path junction because the nearest panorama’s reported position lies farther east than its view suggests.
-- **85–93 m**. Turn right beside the pillar box and enter the south-facing folding doors. The short level 1 foyer ends at the inner doors. See [construction details and assumptions](sherfield-entrance.md).
+- **85–93 m**. Turn right beside the pillar box and enter the south-facing folding doors. The guided walk ends here. Choose **Walk here** to continue through the inner doors to [the west foyer and stairs](library-sherfield.md). See [construction details and assumptions](sherfield-entrance.md).
 
 ## Sherfield Walkway · level 2
 

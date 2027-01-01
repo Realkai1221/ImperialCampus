@@ -2,7 +2,7 @@
 
 [Start outside Blackett](https://imperial-simulator.pages.dev/#blackett-study-walk) or [enter Computing from Huxley reception](https://imperial-simulator.pages.dev/#labs-walk). Choose **Walk here** to leave the guided route. Press **M** or tap the minimap to open **Floor plans**. The selector covers Blackett Levels 1, 2 and 3 and Huxley Levels 2 and 3.
 
-**Find room** searches 40 destinations across the five plans. Try **LT 3**, **219B**, **Quiet lab** or **Huxley 311**. Results include the building and level. The two rooms numbered 311 are a Physics tutorial room and a Huxley lecture theatre.
+**Find room** searches 212 destinations across 18 plans, including 40 in Blackett and Huxley. Try **LT 3**, **219B**, **Quiet lab** or **Huxley 311**. Results include the building and level. Room 311 can mean a Physics tutorial room, a Huxley lecture theatre or a [Sherfield teaching room](library-sherfield.md).
 
 The images below are renders of the simulator. The comparison pairs show the same part of the walk in the previous release and in this one. Camera positions changed with the routes.
 

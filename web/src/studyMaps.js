@@ -185,7 +185,10 @@ function sheet(world,lib,vertical=false){
       const up=kind==='lift',step=kind==='stair';
       const small=size>2.07||mini;
       const em=size*(priority>=3?.982:small?.84:.886);
-      const txt=up&&!lib?(mini?'Lift':short+' lift'):small?abbreviate(short):short;
+      // The half-landing platform has its own stop beside the West lift.
+      // Label it separately so both fit on the same line.
+      const txt=id==='sherfield-platform'?'Platform':
+        up&&!lib?(mini?'Lift':short+' lift'):small?abbreviate(short):short;
       g.font=(priority>=3?700:600)+' '+em+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';
       const w=g.measureText(txt).width*.5+em*.287,h=em*.666;
       const dx=rotate?d-c:b-a,dz=rotate?b-a:d-c;

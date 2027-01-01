@@ -380,6 +380,25 @@ function readingCorner(f,u,v) {
   const {y,box,round,block}=f;
   f.sofa(u,v-1.88,0,3,'#456b83');
   f.sofa(u,v+1.88,P,3,'#455565');
+  // A single-sided reading shelf on the solid office return. Keep the
+  // aisle through the two seats clear of the end of the display.
+  const x=-17.876;
+  block(x,v,.404,3.43,y-.05,y+2.021);
+  f.shade(x,y+.008,v,.93,3.723,.4);
+  box('#574330',x-.176,y+1.01,v,.045,2.02,3.42,'timber');
+  box('#574330',x,y+.046,v,.352,.086,3.377,'timber');
+  for(let i=-1.5;i<=1.5;i++)box(OAK,x,y+1.019,v+1.129*i,.394,2.038,.033,'timber');
+  for(let j=0;j<=6;j++){
+    const b=y+.104+.318*j;
+    box(OAK,x,b,v,.388,.031,3.41,'timber');
+    if(j===6)break;
+    for(let i=-1;i<=1;i++){
+      const gap=(j+2*i+3)%5===0?.241:0;
+      box(WHITE,x+.014,b+.151,v+i*1.129+gap/2,1.095-gap,.27,.271,'books',{ry:R});
+      if(gap)box(STEEL,x+.015,b+.098,v+i*1.129-.551+gap,.273,.167,.02,'steel');
+    }
+  }
+  f.sign('Reading corner',x+.182,y+2.156,v,2.041,.232,R,NAVY);
   block(u,v,1.272,.733,y-.017,y+.458);
   f.shade(u,y+.007,v,1.566,1.047,.36);
   for(const sign of [-1,1]){

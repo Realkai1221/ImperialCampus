@@ -28,7 +28,7 @@ The earlier Bone marker suggested an entrance from a courtyard. [Imperial’s pl
 
 ## Blackett to Huxley
 
-[Explore the other seven indoor walks](interiors.md) through the Physics theatres, lower study foyer, tutorial room and Computing labs. Press **M** or tap the minimap for all five plans.
+[Explore the other seven indoor walks](interiors.md) through the Physics theatres, lower study foyer, tutorial room and Computing labs. Press **M** or tap the minimap for the five Blackett and Huxley plans or the [Library and Sherfield plans](library-sherfield.md).
 
 | Place | Earlier model | Updated model |
 | --- | --- | --- |
